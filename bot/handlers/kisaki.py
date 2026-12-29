@@ -1,4 +1,5 @@
 """🐍 Kisaki: o'yinchi javobi va admin sahifasi."""
+import re
 from contextlib import suppress
 
 from aiogram import F, Router
@@ -34,6 +35,18 @@ async def cb_answer(cb: CallbackQuery, player):
     await reply(cb, f"{text}\n\n<i>⏳ Bu suhbat {KIS_BYE_SEC // 60} daqiqadan keyin o'chadi.</i>")
 
 
+@router.callback_query(F.data.startswith("kis:do:"))
+async def cb_do(cb: CallbackQuery, player):
+    if not player or not cb.data[7:].isdigit():
+        return
+    text, again = await kisaki.obey(cb.bot, player["user_id"], int(cb.data[7:]))
+    if again:           # sabab ko'rinadi, tugma joyida qoladi
+        await alert(cb, re.sub(r"<[^>]+>", "", text.split("\n\n", 1)[-1])[:200])
+        return
+    await kisaki.fade(cb.message.chat.id, cb.message.message_id, KIS_KEEP_MIN * 60)
+    await reply(cb, text)
+
+
 async def reply(cb, text, rows=()):
     """Maxfiy xabarning o'zini yangilaydi. Yangilanmasa, yangi (himoyasiz) xabar yubormaydi."""
     with suppress(TelegramBadRequest):
@@ -53,9 +66,10 @@ async def view() -> tuple:
         text = ("🐍 <b>Kisaki hikoyasi</b> — boshlanmagan\n\n"
                 "1. Dondan tashqari eng kuchlilarga shaxsiy taklif yuboradi.\n"
                 f"2. Rozi bo'lganlarga {KIS_PARTS} marta mayda bezori va pul beradi. Ular reytingda ko'rinmaydi.\n"
-                "3. Urush ochilganda hammani Don hududlariga bir vaqtda, keyin Shibuyaga tashlaydi. Buyruq faqat urush paytida va faqat Donga qarshi beriladi.\n"
+                "3. Urush ochilganda hammani Don hududlariga bir vaqtda, keyin Shibuyaga tashlaydi. Avval rad etganlarning ko'chasiga ham bittadan zarba beradi. Hammasi faqat urush paytida.\n"
+                "🎲 Sherik nishonni bilmaydi: unga o'yin, yuk yoki bezorilar haqida bahona va tugma boradi. O'zi bosgach, kimga hujum qilganini ko'radi.\n"
                 "🎭 Hujumda sheriklar soxta to'da nomi bilan ko'rinadi, haqiqiysini faqat siz bilasiz.\n"
-                f"🐍 Bitimni bekor qilib bo'lmaydi: sherik signaldan keyin {KIS_FORCE_MIN} daqiqada hujum qilmasa, Kisaki uning hamma odami va personajlarini o'zi olib chiqadi.\n"
+                f"🐍 Bitimni bekor qilib bo'lmaydi: sherik tugmani {KIS_FORCE_MIN} daqiqada bosmasa, Kisaki uning hamma odami va personajlarini o'zi olib chiqadi.\n"
                 f"4. Don yiqilsa, {KIS_BETRAY_MIN} daqiqadan keyin odamlarini yig'ib, taxtni o'zi egallaydi.\n\n"
                 f"🤝 Sheriklar: <b>{d['most']} tagacha</b>\n🥷 Har biriga: <b>{d['men']} odam</b>\n💴 Har biriga: <b>{game.money(d['yuan'])}</b>\n\n"
                 f"🎭 Keyingi niqobi: <b>{f['icon']} {f['name']}</b> (odam ×{f['mul'][0]:g}, pul ×{f['mul'][1]:g}). Har safar almashadi, asl ismi oxirida ochiladi.\n"
@@ -93,8 +107,8 @@ async def crew_page() -> tuple:
             lines.append(f"🎭 Hujumdagi soxta nomi: <b>«{esc(d['alias'])}»</b>")
         for j in await db.all("SELECT j.*, t.name street, t.special FROM kisaki_jobs j JOIN territories t ON t.id=j.territory_id WHERE j.user_id=? ORDER BY j.at", d["user_id"]):
             a = await db.one("SELECT done, result FROM attacks WHERE attacker_id=? AND territory_id=? AND created>=? ORDER BY id DESC LIMIT 1", d["user_id"], j["territory_id"], s.get("h", 0) - KIS_PREP_MIN * 60)
-            how = ("⚔️ hujumda" if not a["done"] else "🏆 yutdi" if a["result"] in ("att", "free") else "🏁 jang tugadi") if a else "📣 signal berildi, hali hujum qilmadi" if j["sent"] == 1 else "🚫 hujum bo'lmadi" if j["sent"] else f"⏳ {game.left(max(0, j['at'] - game.now()) + 59)}dan keyin"
-            lines.append(f"🎯 {'🎩 Don taxti' if j['special'] else esc(j['street'])}: {how}" + (" (🐍 Kisaki majburladi)" if j["sent"] == 3 else ""))
+            how = ("⚔️ hujumda" if not a["done"] else "🏆 yutdi" if a["result"] in ("att", "free") else "🏁 jang tugadi") if a else "📣 bahona yuborildi, hali bosmadi" if j["sent"] == 1 else "🚫 hujum bo'lmadi" if j["sent"] else f"⏳ {game.left(max(0, j['at'] - game.now()) + 59)}dan keyin"
+            lines.append(f"🎯 {'🎩 Don taxti' if j['special'] else esc(j['street'])}{' (rad etganniki)' if j['foe'] else ''}: {how}" + (" (🐍 Kisaki majburladi)" if j["sent"] == 3 else " (🎲 aldanib bosdi)" if j["sent"] == 4 else ""))
     if not crew:
         lines += ["", "Hali hech kim rozi bo'lmagan."]
     for state, title in (("offer", "⏳ Javobi kutilyapti"), ("no", "✋ Rad etganlar"), ("late", "⌛ Ulgurmaganlar")):

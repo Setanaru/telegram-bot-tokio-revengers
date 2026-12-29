@@ -495,6 +495,7 @@ MIGRATIONS = [
     ("heroes", "iq", "INTEGER NOT NULL DEFAULT 0"),
     ("attacks", "alias", "TEXT NOT NULL DEFAULT ''"),         # Kisaki sherigi: jangda ko'rinadigan soxta to'da nomi
     ("kisaki_deals", "alias", "TEXT NOT NULL DEFAULT ''"),
+    ("kisaki_jobs", "foe", "INTEGER NOT NULL DEFAULT 0"),      # 0 — nishon Don; aks holda rad etgan sardor raqami
     ("attacks", "fight", "INTEGER NOT NULL DEFAULT 0"),          # jang qachon tugaydi (0 — hali yo'lda yoki kutyapti)
     ("territories", "special", "INTEGER NOT NULL DEFAULT 0"),    # 1 = Don qarorgohi
     ("members", "invasion_id", "INTEGER"),

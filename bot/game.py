@@ -642,16 +642,16 @@ def count_members(rows) -> dict:
     return c
 
 
-async def add_members(uid, utype, n, status="home", territory_id=None, until=None):
-    await db.many("INSERT INTO members(id, owner_id, type, status, territory_id, until) VALUES((SELECT MAX(last, (SELECT COALESCE(MAX(id), 0) FROM members))+1 "
-                  "FROM member_seq),?,?,?,?,?)",
-                  [(uid, utype, status, territory_id, until)] * n)
+async def add_members(uid, utype, n, status="home", territory_id=None, until=None, secret=0):
+    await db.many("INSERT INTO members(id, owner_id, type, status, territory_id, until, secret) VALUES((SELECT MAX(last, (SELECT COALESCE(MAX(id), 0) FROM members))+1 "
+                  "FROM member_seq),?,?,?,?,?,?)",
+                  [(uid, utype, status, territory_id, until, secret)] * n)
 
 
 # ------------------------------------------------------------------ oziq sarfi
 async def daily_food(uid) -> int:
     """Butun to'da bir kunda yeydigan oziq: qo'riqdagilar to'liq, qolganlar HOME_FOOD qismini yeydi."""
-    rows = await db.all("SELECT type, status='guard' g, COUNT(*) c FROM members WHERE owner_id=? "
+    rows = await db.all("SELECT type, status='guard' g, COUNT(*) c FROM members WHERE owner_id=? AND secret=0 "
                         "AND status NOT IN ('hospital','jail') GROUP BY type, g", uid)
     return int(sum(UNITS[r["type"]]["food"] * r["c"] * (1 if r["g"] else HOME_FOOD) for r in rows))
 
@@ -661,14 +661,14 @@ async def hunger(bot, ts):
     from .progress import claim, day_key
     for p in await db.all("SELECT user_id FROM players WHERE banned=0 AND food_tick<?", ts - 3600):
         await consume_food(p["user_id"])
-    for p in await db.all("SELECT p.user_id, p.stock, (SELECT COUNT(*) FROM members m WHERE m.owner_id=p.user_id) c, "
-                          "(SELECT COUNT(*) FROM members m WHERE m.owner_id=p.user_id AND m.status='home') home FROM players p "
+    for p in await db.all("SELECT p.user_id, p.stock, (SELECT COUNT(*) FROM members m WHERE m.owner_id=p.user_id AND m.secret=0) c, "
+                          "(SELECT COUNT(*) FROM members m WHERE m.owner_id=p.user_id AND m.status='home' AND m.secret=0) home FROM players p "
                           "WHERE p.food<=0 AND p.banned=0"):
         extra = p["c"] - STARVE_KEEP
         if extra <= 0 or not p["home"] or not await claim(p["user_id"], f"d:{day_key(ts)}:starve"):
             continue
         n = max(1, int(extra * STARVE_LEAVE))
-        gone = await db.change("DELETE FROM members WHERE id IN (SELECT id FROM members WHERE owner_id=? AND status='home' "
+        gone = await db.change("DELETE FROM members WHERE id IN (SELECT id FROM members WHERE owner_id=? AND status='home' AND secret=0 "
                                "ORDER BY RANDOM() LIMIT ?)", p["user_id"], n)
         await notify(bot, p["user_id"], f"🍙 <b>Oziq tugadi!</b> Och qolgan {gone} kishi to'dani tashlab ketdi.\n"
                                         + (f"📦 Omborda {food_str(p['stock'])} turibdi: 🏦 Bank → 📦 Oziq omboridan oling!" if p["stock"] else
@@ -741,14 +741,15 @@ def power_of(rows) -> int:
 
 
 async def power(uid) -> int:
-    return power_of(await db.all("SELECT type FROM members WHERE owner_id=? AND status!='hospital'", uid))
+    return power_of(await db.all("SELECT type FROM members WHERE owner_id=? AND status!='hospital' AND secret=0", uid))
 
 
 # ------------------------------------------------------------------ mototsikllar
 async def free_bikes(p):
     busy = await db.one("SELECT COALESCE(SUM(b_eski),0) e, COALESCE(SUM(b_kocha),0) k, COALESCE(SUM(b_kuchli),0) s "
                         "FROM attacks WHERE attacker_id=? AND done=0", p["user_id"])
-    return {"eski": max(0, p["bikes_eski"] - busy["e"]), "kocha": max(0, p["bikes_kocha"] - busy["k"]),
+    ride = await db.val("SELECT COUNT(*) FROM members WHERE owner_id=? AND secret=1 AND type!='mopedchi'", p["user_id"])      # Kisaki odamlari o'z mototsiklida
+    return {"eski": max(0, p["bikes_eski"] + ride - busy["e"]), "kocha": max(0, p["bikes_kocha"] - busy["k"]),
             "kuchli": max(0, p["bikes_kuchli"] - busy["s"])}
 
 
@@ -857,7 +858,7 @@ def garrison(t):
 def npc_name(t) -> str:
     """Egasiz hududni kim qo'riqlayapti."""
     g = garrison(t)
-    return f"Bosqinchi {g['don']} ({g['city']})" if g else "Mahalliy to'da"
+    return "Kisaki to'dasi" if g and g.get("kis") else f"Bosqinchi {g['don']} ({g['city']})" if g else "Mahalliy to'da"
 
 
 def npc_counts(t) -> dict:
@@ -919,7 +920,8 @@ async def launch_attack(p, tid, counts, hero=0):
         return False, reason, None
     if await attacks_out(uid) >= ATTACKS_MAX:
         return False, ATTACKS_FULL, None
-    if not t["special"] and await slots_used(uid) >= MAX_TERRITORIES:
+    from . import kisaki
+    if not t["special"] and await slots_used(uid) >= MAX_TERRITORIES and not await kisaki.ordered(uid, tid):
         return False, (f"Sizda {MAX_TERRITORIES} ta hudud (yoki yo'ldagi hujumlar bilan) to'la. "
                        "Avval bittasidan voz keching yoki soting."), None
     if await db.val("SELECT COUNT(*) FROM attacks WHERE attacker_id=? AND territory_id=? AND done=0", uid, tid):
@@ -948,7 +950,7 @@ async def launch_attack(p, tid, counts, hero=0):
     for u, n in counts.items():
         if n:
             await db.run("UPDATE members SET status='attack', attack_id=? WHERE id IN "
-                         "(SELECT id FROM members WHERE owner_id=? AND status='home' AND type=? LIMIT ?)", aid, uid, u, n)
+                         "(SELECT id FROM members WHERE owner_id=? AND status='home' AND type=? ORDER BY secret DESC, id LIMIT ?)", aid, uid, u, n)
     if hero:
         await db.run("UPDATE heroes SET status='attack', attack_id=? WHERE id=? AND user_id=? AND status='home'", aid, hero, uid)
     if owner:       # birovga hujum qilgan to'da himoyadan chiqadi
@@ -989,10 +991,10 @@ async def handle_wounded(units_down, fatal, rate=DEATH_BASE):
         to_bed, lost = hurt[:free], hurt[free:]
         rec = LOST.get()
         if rec is not None:
-            was = {r["id"]: r for r in await db.all("SELECT id, type, status, territory_id, until FROM members WHERE id IN (SELECT value FROM json_each(?))", json.dumps(ids))}
+            was = {r["id"]: r for r in await db.all("SELECT id, type, status, territory_id, until, secret FROM members WHERE id IN (SELECT value FROM json_each(?))", json.dumps(ids))}
             post = lambda r: [r["territory_id"], r["until"]] if r["status"] == "guard" or r["status"] == "border" and r["territory_id"] else [None, None]      # qo'riqdagi o'rni (chegaraga o'sha yerdan borgan bo'lsa ham)
             rec["hurt"] += [[i, *post(was[i])] for i in to_bed if i in was]
-            rec["dead"] += [[owner, was[i]["type"], *post(was[i])] for i in dead + lost if i in was]
+            rec["dead"] += [[owner, was[i]["type"], *post(was[i])] for i in dead + lost if i in was and not was[i]["secret"]]
         await db.conn.executemany("UPDATE members SET status='hospital', territory_id=NULL, attack_id=NULL, invasion_id=NULL, "
                                   "until=? WHERE id=? AND owner_id=?", [(until, i, owner) for i in to_bed])
         await db.conn.executemany("DELETE FROM members WHERE id=? AND owner_id=?", [(i, owner) for i in dead + lost])
@@ -1456,7 +1458,13 @@ async def resolve_attack(bot, aid):
                     lines.append("😡 Qochgan bezorilar qasos olishga qasam ichdi: ertaga ular guruh-guruh bo'lib to'dalar ko'chalariga bosqin qiladi!")
         else:
             await db.run("UPDATE territories SET damage=?, shield_until=? WHERE id=?", dmg_new, now() + DEFENDED_SHIELD_MIN * 60, tid)
-            lines.append(f"🏆 <b>{gang}</b> yutdi, lekin hududlari soni to'la — ko'chani talab, tashlab ketdi.")
+            from . import kisaki
+            if def_p and await kisaki.ordered(cu, tid):       # Kisaki rejasi: Don ko'chani baribir yo'qotadi
+                await free_territory(tid)
+                await db.run("UPDATE territories SET open=1 WHERE id=?", tid)
+                lines.append(f"🏆 <b>{gang}</b> yutdi! Hududlari to'la bo'lgani uchun ko'chani olmadi, u <b>egasiz</b> qoldi.")
+            else:
+                lines.append(f"🏆 <b>{gang}</b> yutdi, lekin hududlari soni to'la — ko'chani talab, tashlab ketdi.")
         if taker:
             await track(cu, "capture")
         if loot or floot:

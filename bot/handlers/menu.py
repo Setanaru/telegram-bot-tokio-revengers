@@ -10,7 +10,7 @@ from aiogram.filters import Command, CommandStart
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 
-from .. import bank, db, discount, festival, game, invasion, news, premium, progress, staff
+from .. import bank, db, discount, festival, game, invasion, kisaki, news, premium, progress, staff
 from .. import don as don_
 from ..config import ADMIN_IDS
 from ..data import *  # noqa: F401,F403
@@ -47,7 +47,7 @@ async def menu_view(p):
             f"💴 {money(p['yuan'])}   🍙 {game.food_str(p['food'])}\n"
             f"🗺 {tcount}/{MAX_TERRITORIES} hudud\n"
             f"⚔️ Urush: {war_s}\n"
-            f"{'👑 Haqiqiy Don' if real else '🎩 Tokio Doni'}: {'<b>' + esc(don['gang']) + '</b>' if don else '🥷 bosqinchi qo`lida!' if game.garrison(hq) else 'taxt bo`sh'}")
+            f"{'👑 Haqiqiy Don' if real else '🎩 Tokio Doni'}: {'<b>' + esc(don['gang']) + '</b>' if don else ('🐍 Kisaki qo`lida!' if held.get('kis') else '🥷 bosqinchi qo`lida!') if (held := game.garrison(hq)) else 'taxt bo`sh'}")
     loan = await bank.get(uid, "loan")
     if loan:
         text += (f"\n🚨 <b>QARZ MUDDATI O'TGAN: {money(loan['due'])}</b> — har topganingizni bank oladi!" if loan["late"] else
@@ -210,6 +210,7 @@ async def status_text(uid, public=False):
             f"🍙 Oziq: {game.food_str(p['food'])}" + ("\n" if public else f" (to'da kuniga {await game.daily_food(uid)} ta yeydi)\n"
             f"🗺 Hududlar: {await game.territory_count(p['user_id'])}/{MAX_TERRITORIES}\n"
             f"👥 A'zolar: {total} ta — {game.count_str({u: sum(st[u].values()) for u in UNIT_ORDER})}\n"
+            + (f"{extra}\n" if (extra := await kisaki.own_line(p["user_id"])) else "") +
             f"🏍 Mototsikllar: eski {p['bikes_eski']}, ko'cha {p['bikes_kocha']}, kuchli {p['bikes_kuchli']}\n"
             f"💪 Kuch: {await game.power(p['user_id'])}\n"))
     w = await db.one("SELECT COALESCE(MAX(CASE event WHEN 'battle_win' THEN n END),0) b, "
@@ -270,7 +271,7 @@ async def top_rows(tab):
     if tab == "p":
         rows = await db.all(
             "SELECT p.user_id, p.gang, p.badge, p.vip_until, COALESCE(m.n,0) n, CAST(COALESCE(m.pw,0) AS INTEGER) pw FROM players p "
-            f"LEFT JOIN (SELECT owner_id, COUNT(*) n, SUM({pw}) pw FROM members m WHERE status='home' GROUP BY owner_id) m "
+            f"LEFT JOIN (SELECT owner_id, COUNT(*) n, SUM({pw}) pw FROM members m WHERE status='home' AND secret=0 GROUP BY owner_id) m "
             "ON m.owner_id=p.user_id WHERE p.banned=0 ORDER BY pw DESC, n DESC, p.user_id")
         for r in rows:
             r["val"] = f"💪 {game.num(r['pw'])}  🏠 {r['n']} kishi"
@@ -419,6 +420,8 @@ async def cb_gang(cb: CallbackQuery, player):
     hosp = sum(st[u]["hospital"] for u in UNIT_ORDER)
     jail = sum(st[u]["jail"] for u in UNIT_ORDER)
     lines.append(f"\nJami: {await game.member_total(uid)} kishi")
+    if extra := await kisaki.own_line(uid):
+        lines.append(extra)
     await game.consume_food(uid)
     p = await game.get_player(uid)
     lines.append(f"🏥 Kasalxona: {hosp}/{p['beds']} palata band — joy yetmasa, yaradorlar o'ladi yoki ketadi")

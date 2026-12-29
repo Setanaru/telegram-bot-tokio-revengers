@@ -31,7 +31,7 @@ async def score_rows(fresh=False):
         "SELECT p.user_id, p.gang, p.name, p.badge, p.vip_until, p.xp, COALESCE(t.c,0) tc, COALESCE(t.d,0) don, "
         "CAST(COALESCE(m.pw,0) AS INTEGER) pw FROM players p "
         "LEFT JOIN (SELECT owner_id, SUM(special=0) c, SUM(special) d FROM territories GROUP BY owner_id) t ON t.owner_id=p.user_id "
-        f"LEFT JOIN (SELECT owner_id, SUM({game.POWER_SQL}) pw FROM members m GROUP BY owner_id) m ON m.owner_id=p.user_id "
+        f"LEFT JOIN (SELECT owner_id, SUM({game.POWER_SQL}) pw FROM members m WHERE secret=0 GROUP BY owner_id) m ON m.owner_id=p.user_id "
         "WHERE p.banned=0")
     for r in rows:
         r["score"] = r["xp"] + r["pw"] // SEASON_POWER_DIV + r["tc"] * SEASON_TERR + r["don"] * SEASON_DON
@@ -71,7 +71,7 @@ async def ensure_don(bot):
         return
     if ts < int(await db.get_setting("don_from", 0) or 0) or await game.active_attack_on(hq["id"]):
         return
-    cand = await db.all(f"SELECT p.*, (SELECT COALESCE(SUM({game.POWER_SQL}),0) FROM members m WHERE m.owner_id=p.user_id) pw "
+    cand = await db.all(f"SELECT p.*, (SELECT COALESCE(SUM({game.POWER_SQL}),0) FROM members m WHERE m.owner_id=p.user_id AND m.secret=0) pw "
                         "FROM players p WHERE p.banned=0 AND p.last_seen>? AND p.user_id IS NOT ? ORDER BY pw DESC, p.xp DESC, p.user_id",
                         active, old)
     if len(cand) < DON_MIN_PLAYERS:
@@ -135,8 +135,9 @@ async def new_season(bot) -> int:
         await db.set_setting("don_decree_at", 0)
         await game.set_war(False)
         await db.set_setting("war_until", 0)
-        for table in ("members", "attacks", "police", "missions", "invasion", "inv_undo", "market", "sales", "counters", "spies", "invites", "raids"):
+        for table in ("members", "attacks", "police", "missions", "invasion", "inv_undo", "market", "sales", "counters", "spies", "invites", "raids", "kisaki_deals", "kisaki_jobs"):
             await db.run(f"DELETE FROM {table}")
+        await db.set_setting("kisaki", "")
         await bank.wipe()
         from . import heroes
         await heroes.wipe()

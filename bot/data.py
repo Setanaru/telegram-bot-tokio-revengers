@@ -364,6 +364,18 @@ INV_DAMAGE = (20, 40)             # mag'lubiyatda ko'chalar zarari: (yordam berg
 INV_GARRISON = 0.30               # yengilsak, bosqinchi Don Shibuya chorrahasiga shahardagi hamma odamning shuncha qismicha qo'riqchi qo'yadi
 INV_STREETS = 0.50                # mag'lubiyatda hujum qilinadigan ko'chalarning eng kam ulushi (bitta ko'chasi borlarga tegilmaydi)
 
+# --- Kisaki 🐍 (kisaki.py): kuchlilarga yashirin yordam, Donga fitna va xiyonat ------
+KIS_ACTIVE_DAYS = 3               # shuncha kundan beri kirmaganlarga taklif bormaydi
+KIS_OFFER_H = 12                  # taklif shuncha soat turadi, keyin navbatdagi kuchliga yuboriladi
+KIS_GATHER_H = 24                 # sherik to'lmasa ham shuncha soatdan keyin borlari bilan boshlaydi
+KIS_PARTS, KIS_GAP_H = 3, 4       # odam va pul necha marta va necha soat oralatib beriladi
+KIS_PREP_MIN = 10                 # reja tarqatilgach, zarbagacha
+KIS_HQ_MIN, KIS_WAVE_MIN = 10, 9  # ko'chalardan keyin Shibuyaga birinchi to'lqin va to'lqinlar orasi (yo'l 5 + jang 3 daqiqa: sheriklar bir-biri bilan urishib qolmasin)
+KIS_LAST_MIN = 25                 # oxirgi signaldan keyin shuncha kutiladi
+KIS_TRIES = 3                     # Don shuncha urushda turib bersa, Kisaki qochadi
+KIS_BETRAY_MIN = 10               # yangi Don taxtda shuncha o'tiradi
+KIS_THRONE_PART, KIS_THRONE_MIN = 0.15, 60      # o'z odamlariga qo'shimcha yig'adigani: shahar odamlarining shuncha ulushicha, kamida shuncha
+
 # --- Mavsum ---------------------------------------------------------------
 SEASON_DAYS = 30                  # mavsum necha kun davom etadi (tugagach top 10 o'zi aniqlanadi)
 SEASON_TERR = 200                 # mavsum ochkosi = obro' + kuch/5 + har ko'cha uchun 200 + Don uchun 1000

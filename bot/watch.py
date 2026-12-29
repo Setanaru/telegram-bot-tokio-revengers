@@ -57,6 +57,7 @@ GAINS = {
     "admin":   ("🛠 Admin", "move", None, None, None),
     "season":  ("♻️ Yangi mavsum", "move", None, None, None),
     "reg":     ("🆕 Ro'yxatdan o'tish", "move", None, None, None),
+    "kisaki":  ("🐍 Kisaki yordami", "move", None, None, None),
     "watch":   ("📡 Kuzatuv tuzatishi", "move", None, None, None),
 }
 TITLES_OUT = {"recruit": "👥 Odam yollash", "bike": "🏍 Mototsikl", "bed": "🛏 Palata", "heal": "🏥 Davolash", "bail": "⛓ Garov",
@@ -80,7 +81,7 @@ LOCKABLE = ["income", "quest", "gift", "mission", "arena", "street", "race", "fe
             "recruit", "bike", "bed", "heal", "bail", "build", "train", "spy", "attack", "inv", "work", "rename"]
 FIELDS = ("yin", "yout", "fin", "fout", "xp", "goods", "n")
 CHECKED = ("limit", "income", "goods")
-GOODS_OK = {"recruit", "bike", "pack", "admin", "season", "reg"}      # odam yoki mototsikl shu yerlardan kelishi mumkin
+GOODS_OK = {"recruit", "bike", "pack", "admin", "season", "reg", "kisaki"}      # odam yoki mototsikl shu yerlardan kelishi mumkin
 
 DAYS: dict[tuple, list] = {}               # (uid, src) -> bugungi jami
 PENDING: dict[tuple, list] = {}            # (uid, soat, src) -> bazaga hali yozilmagan

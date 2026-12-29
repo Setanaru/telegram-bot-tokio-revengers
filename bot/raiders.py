@@ -198,7 +198,7 @@ async def strong_targets(groups) -> list:
     """Kuch bo'yicha eng yuqori to'dalardan har biriga bitta ko'cha: [(uid, tid)]. Don hududi va oxirgi ko'chaga tegilmaydi."""
     ts = now()
     gangs = await db.all(
-        f"SELECT p.user_id, (SELECT COALESCE(SUM({game.POWER_SQL}),0) FROM members m WHERE m.owner_id=p.user_id) pw FROM players p "
+        f"SELECT p.user_id, (SELECT COALESCE(SUM({game.POWER_SQL}),0) FROM members m WHERE m.owner_id=p.user_id AND m.secret=0) pw FROM players p "
         "WHERE p.banned=0 AND p.shield_until<=? AND (SELECT COUNT(*) FROM territories t WHERE t.owner_id=p.user_id)>=2 "
         "AND NOT EXISTS(SELECT 1 FROM raids x WHERE x.target=p.user_id AND x.done=0) ORDER BY pw DESC", ts)
     pool = gangs[:max(groups, math.ceil(len(gangs) * ROAM_TOP))]

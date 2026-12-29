@@ -165,10 +165,10 @@ async def cb_don(cb: CallbackQuery, player, state: FSMContext):
     rows = []
     held = game.garrison(hq)
     if held:
-        lines += [f"🥷 <b>{esc(hq['name'])}</b>ni bosqinchi <b>{esc(held['don'])}</b> ({esc(held['city'])}) egallab turibdi!",
+        lines += [f"🐍 <b>{esc(hq['name'])}</b>ni <b>Kisaki</b> xiyonat bilan egalladi!" if held.get("kis") else f"🥷 <b>{esc(hq['name'])}</b>ni bosqinchi <b>{esc(held['don'])}</b> ({esc(held['city'])}) egallab turibdi!",
                   f"👥 Himoyasida: <b>{num(sum(held['units'].values()))} kishi</b>",
-                  "\nTokioning Doni yo'q. Bosqinchini yengib, chorrahani ozod qilgan sardor yangi Don bo'ladi.\n"
-                  "Yiqilgan bosqinchilar o'rniga yangisi kelmaydi: navbatma-navbat hujum qilib charchatish" + (" yoki ittifoq bilan birga urish" if ALLIANCE_ON else "") + " mumkin."]
+                  "\nTokioning Doni yo'q. Ularni yengib, chorrahani ozod qilgan sardor yangi Don bo'ladi.\n"
+                  "Yiqilganlar o'rniga yangisi kelmaydi: navbatma-navbat hujum qilib charchatish" + (" yoki ittifoq bilan birga urish" if ALLIANCE_ON else "") + " mumkin."]
         war = await game.war_enabled()
         rows.append(([("⚔️ OZOD QILISH!", f"ac:{hq['id']}:0:0:0:0")] if war else []) + [("🕵️ Josus yuborish", f"spv:{hq['id']}")])
         if not war:

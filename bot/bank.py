@@ -164,7 +164,7 @@ async def seize(uid, due):
     bikes = got = 0
     for k in BIKE_ORDER:
         price = int(BIKES[k]["price"] * LOAN_SEIZE_RATE)
-        n = min((await game.free_bikes(await game.get_player(uid)))[k], math.ceil(left_() / price)) if left_() > 0 else 0
+        n = min((await game.free_bikes(q := await game.get_player(uid)))[k], q["bikes_" + k], math.ceil(left_() / price)) if left_() > 0 else 0
         if n > 0 and await db.change(f"UPDATE players SET bikes_{k}=bikes_{k}-? WHERE user_id=? AND bikes_{k}>=?", n, uid, n):
             await cash(n * price)
             bikes, got = bikes + n, got + n * price
@@ -173,7 +173,7 @@ async def seize(uid, due):
         short.append(f"{bikes} ta mototsikl")
 
     if left_() > 0:             # uydagilar, keyin qo'riqdagilar; jang, ish, chegaradagilar qaytganda olinadi
-        rows = await db.all("SELECT id, type, status FROM members WHERE owner_id=? AND status IN ('home','guard')", uid)
+        rows = await db.all("SELECT id, type, status FROM members WHERE owner_id=? AND secret=0 AND status IN ('home','guard')", uid)
         rows.sort(key=lambda m: (m["status"] != "home", UNITS[m["type"]]["price"]))
         ids, got = [], 0
         for m in rows[:max(0, await game.member_total(uid) - START_MEMBERS)]:

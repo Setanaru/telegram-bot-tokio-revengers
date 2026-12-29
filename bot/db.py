@@ -339,6 +339,19 @@ CREATE TABLE IF NOT EXISTS spies(
     text TEXT NOT NULL,           -- hisobot ('' — ushlangan)
     at INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS kisaki_deals(
+    user_id INTEGER PRIMARY KEY,
+    state TEXT NOT NULL,             -- offer | in | no | late
+    at INTEGER NOT NULL,
+    got INTEGER NOT NULL DEFAULT 0   -- nechta yuk oldi
+);
+CREATE TABLE IF NOT EXISTS kisaki_jobs(
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL,
+    territory_id INTEGER NOT NULL,
+    at INTEGER NOT NULL,
+    sent INTEGER NOT NULL DEFAULT 0
+);
 CREATE TABLE IF NOT EXISTS invites(
     inviter INTEGER NOT NULL,       -- qo'mondon (yoki qo'mondon bo'lmoqchi sardor)
     user_id INTEGER NOT NULL,       -- kim taklif qilingan
@@ -458,6 +471,7 @@ MIGRATIONS = [
     ("territories", "open", "INTEGER NOT NULL DEFAULT 0"),
     ("territories", "shield_until", "INTEGER NOT NULL DEFAULT 0"),
     ("members", "mission_id", "INTEGER"),
+    ("members", "secret", "INTEGER NOT NULL DEFAULT 0"),        # 1 — Kisaki bergan odam: reytingda ko'rinmaydi
     ("attacks", "result", "TEXT"),
     ("attacks", "dead", "INTEGER NOT NULL DEFAULT 0"),
     ("invasion", "opts", "TEXT NOT NULL DEFAULT ''"),           # {"bike": "kuchli", "home": 1, "streets": -1, "loot": 1}

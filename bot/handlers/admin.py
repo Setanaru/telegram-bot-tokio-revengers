@@ -50,7 +50,7 @@ async def panel():
     sig = await db.val("SELECT COUNT(*) FROM signals WHERE done=0")
     onoff = lambda x: "✅" if x else "⏸"
     rows += grid(([] if on else [("🔥 Cheksiz", "adm_war:99")]) + [("🗓 Avto-urush", "adm_sched"), ("💥 x2", "adm_x2"), ("🚨 Bosqin", "adm_inv"),
-                                                                    ("🥷 Bezorilar", "adm_raid"), ("🏮 Festival", "adm_fest")])
+                                                                    ("🥷 Bezorilar", "adm_raid"), ("🐍 Kisaki", "adm_kis"), ("🏮 Festival", "adm_fest")])
     rows += [[("📡 Real-time view game" + (f" — 🚨 {sig}" if sig else ""), "rt")],
              [("🔎 O'yinchi", "adm_find"), ("👥 O'yinchilar", "adm_list:0"), ("💴 Pul berish", "adm_give")],
              [("🎁 Sovg'a", "adm_gift"), ("🎟 Promokod", "adm_promo"), ("📢 Xabar", "adm_bc")],

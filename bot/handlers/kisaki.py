@@ -1,0 +1,95 @@
+"""🐍 Kisaki: o'yinchi javobi va admin sahifasi."""
+from aiogram import F, Router
+from aiogram.fsm.context import FSMContext
+from aiogram.types import CallbackQuery
+
+from .. import db, game, kisaki
+from ..config import ADMIN_IDS
+from ..data import *  # noqa: F401,F403
+from ..ui import BACK, alert, show
+from .admin import log
+
+router = Router()
+owner = F.from_user.id.in_(ADMIN_IDS)
+esc = game.esc
+STAGES = {"offer": "🤝 taklif va odam yig'ish", "ready": "⏳ urush ochilishi kutilyapti", "strike": "⚔️ Don hududlariga zarba", "crowned": "🎩 Don yiqildi, xiyonatga oz qoldi", "throne": "🐍 Kisaki taxtda"}
+NAMES = {"most": "🤝 Sherik", "men": "🥷 Odam", "yuan": "💴 Pul"}
+
+
+@router.callback_query(F.data.in_({"kis:yes", "kis:no", "kis:why"}))
+async def cb_answer(cb: CallbackQuery, player):
+    if not player:
+        return
+    uid, act = player["user_id"], cb.data[4:]
+    d = await kisaki.deal(uid)
+    if act == "why" and d and d["state"] == "offer":
+        await show(cb, f"{kisaki.WHO}\n\n— Evaziga? Hozircha hech narsa. Vaqti kelganda <b>bitta ish</b> buyuraman, xolos.\n\nO'ylab ko'r: men seni tanladim. Rad etsang, boshqasini tanlayman. "
+                       "Ertaga u senga tepadan qaraydi.", [[("🤝 Roziman", "kis:yes"), ("✋ Yo'q", "kis:no")]])
+        return
+    await show(cb, await kisaki.answer(cb.bot, uid, act != "no"), [[BACK]])
+
+
+async def view() -> tuple:
+    s, end = await kisaki.state(), [("🛠 Admin panel", "adm")]
+    if not s:
+        d = await kisaki.opts()
+        who = await kisaki.candidates(2 * d["most"])
+        text = ("🐍 <b>Kisaki hikoyasi</b> — boshlanmagan\n\n"
+                "1. Dondan tashqari eng kuchlilarga shaxsiy taklif yuboradi.\n"
+                f"2. Rozi bo'lganlarga {KIS_PARTS} marta mayda bezori va pul beradi. Ular reytingda ko'rinmaydi.\n"
+                "3. Urush ochilganda hammani Don hududlariga bir vaqtda, keyin Shibuyaga tashlaydi.\n"
+                f"4. Don yiqilsa, {KIS_BETRAY_MIN} daqiqadan keyin odamlarini yig'ib, taxtni o'zi egallaydi.\n\n"
+                f"🤝 Sheriklar: <b>{d['most']} tagacha</b>\n🥷 Har biriga: <b>{d['men']} odam</b>\n💴 Har biriga: <b>{game.money(d['yuan'])}</b>\n\n"
+                "📨 Taklif oladiganlar:\n" + ("\n".join(f"{i}. {esc(p['gang'])} — 💪 {game.num(int(p['pw']))}" for i, p in enumerate(who, 1)) or "hozircha hech kim"))
+        return text, [[(("✅ " if d[k] == v else "") + f"{NAMES[k].split()[0]} {v}", f"adm_kis:o:{k}:{v}") for v in vs] for k, vs in kisaki.OPTS.items()] + [[("🚀 Boshlash", "adm_kis:go")], end]
+    crew = await kisaki.partners()
+    have = {r["state"]: r["c"] for r in await db.all("SELECT state, COUNT(*) c FROM kisaki_deals GROUP BY state")}
+    left = await db.all("SELECT owner_id, COUNT(*) c FROM members WHERE secret=1 GROUP BY owner_id")
+    left = {r["owner_id"]: r["c"] for r in left}
+    text = (f"🐍 <b>Kisaki hikoyasi</b>\n\nBosqich: <b>{STAGES[s['stage']]}</b>\n🤝 Sheriklar: {len(crew)}/{s['most']} · kutilyapti {have.get('offer', 0)} · rad etgan {have.get('no', 0)}\n"
+            f"⚔️ Donga urinish: {s['tries']}/{KIS_TRIES}\n\n" + "\n".join(f"• {esc(d['gang'])}: yuk {d['got']}/{KIS_PARTS}, 🥷 {left.get(d['user_id'], 0)} kishi" for d in crew))
+    if s["stage"] == "crowned":
+        text += f"\n\n⏱ Xiyonatgacha: {game.left(max(0, s['at'] - game.now()) + 1)}"
+    held = game.garrison(await game.get_hq())
+    if s["stage"] == "throne" and held:
+        text += f"\n\n🎩 {DON_STREET[1]}da: {game.count_str(held['units'])}"
+    rows = {"offer": [[("⏩ Yig'ishni tugatish", "adm_kis:fast")]], "ready": [[("⚔️ Zarbani boshlash", "adm_kis:hit")]], "crowned": [[("🎭 Hozir xiyonat qilsin", "adm_kis:now")]]}.get(s["stage"], [])
+    return text, rows + [[("🔄 Yangilash", "adm_kis"), ("🛑 To'xtatish", "adm_kis:stop")], end]
+
+
+@router.callback_query(owner, F.data.startswith("adm_kis"))
+async def cb_admin(cb: CallbackQuery, state: FSMContext):
+    await state.clear()
+    s, act, rest = await kisaki.state(), *(cb.data.split(":", 2) + ["", ""])[1:3]
+    note = ""
+    if act == "o" and not s:
+        k, v = rest.split(":")
+        if k in kisaki.OPTS and int(v) in kisaki.OPTS[k]:
+            import json
+            await db.set_setting("kisaki_set", json.dumps(await kisaki.opts() | {k: int(v)}))
+    elif act == "go":
+        note = await kisaki.start(cb.bot) or "🐍 Takliflar yuborildi."
+        await log(cb.from_user.id, "Kisaki: " + note)
+    elif act == "fast" and s and s["stage"] == "offer":
+        if await kisaki.partners():
+            await kisaki.gather(cb.bot, s, rush=True)
+            await log(cb.from_user.id, "Kisaki: yig'ish tugatildi")
+        else:
+            note = "Hali hech kim rozi bo'lmagan."
+    elif act == "hit" and s and s["stage"] == "ready":
+        note = await kisaki.strike(cb.bot, s) or "⚔️ Reja sheriklarga tarqatildi."
+        await log(cb.from_user.id, "Kisaki: " + note)
+    elif act == "now" and s and s["stage"] == "crowned":
+        note = "🎭 Kisaki taxtni egalladi." if await kisaki.betray(cb.bot, s) else "Chorrahada jang ketyapti, tugashini kuting."
+        await log(cb.from_user.id, "Kisaki: " + note)
+    elif act == "stop" and s:
+        await show(cb, "🛑 <b>Kisaki hikoyasi to'xtatilsinmi?</b>\n\nBergan odamlari to'dalardan ketadi, pul qoladi. Kisaki taxtda bo'lsa, taxtga eng kuchli faol sardor o'tiradi.",
+                   [[("✅ Ha, to'xtatilsin", "adm_kis:off"), ("❌ Yo'q", "adm_kis")]])
+        return
+    elif act == "off" and s:
+        n = await kisaki.stop(cb.bot)
+        note = f"🛑 To'xtatildi: {n} kishi qaytarib olindi."
+        await log(cb.from_user.id, "Kisaki: " + note)
+    if note:
+        await alert(cb, note)
+    await show(cb, *await view())

@@ -82,7 +82,7 @@ async def cb_inv(cb: CallbackQuery, state: FSMContext):
     held = game.garrison(await game.get_hq())
     if held and boss:
         text += f"\n\n🎩 {DON_STREET[1]} <b>{esc(held['don'])}</b> qo'lida: {game.count_str(held['units'])}"
-        rows.append([("🎩 Bosqinchini chorrahadan chiqarish", "adm_ifree")])
+        rows.append([("🐍 Kisaki", "adm_kis") if held.get("kis") else ("🎩 Bosqinchini chorrahadan chiqarish", "adm_ifree")])
     rows += ([[("⏸ Shanba avtomatikni o'chirish" if auto else "▶️ Shanba avtomatikni yoqish", "adm_inv:auto")]] if boss else []) + [[("🛠 Admin panel", "adm")]]
     await show(cb, f"🚨 <b>Bosqin nazorati</b>\n\n{text}\n\n🗓 Har shanba 18:00 da avtomatik bosqin: <b>" + ("yoniq" if auto else "o'chiq") + "</b>", rows)
 
@@ -120,7 +120,7 @@ async def cb_inv_act(cb: CallbackQuery, state: FSMContext):
 @router.callback_query(owner, F.data.in_({"adm_ifree", "adm_ifree:yes"}))
 async def cb_free_hq(cb: CallbackQuery, state: FSMContext):
     held = game.garrison(await game.get_hq())
-    if not held:
+    if not held or held.get("kis"):
         await alert(cb, "Chorrahada bosqinchi yo'q.")
     elif cb.data == "adm_ifree":
         await show(cb, f"🎩 <b>{esc(held['don'])}</b> odamlari {DON_STREET[1]}dan chiqarilsinmi?\n\nTaxtga hozirgi eng kuchli faol sardor o'tiradi. "

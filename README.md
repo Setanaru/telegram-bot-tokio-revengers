@@ -71,6 +71,7 @@ Zipda `.env` va `tokyo.db` yo'q, shuning uchun ustidan ochsangiz ham sozlama va 
 | `bot/premium.py`, `bot/handlers/looks.py` | ✨ Premium emoji, profil rasmi/videosi, unvon, nom almashtirish |
 | `bot/handlers/life.py` | Vazifalar, ishlar, arena, mashg'ulot, promokod, taklif, qo'llanma |
 | `bot/raiders.py` | 😡 Egasiz ko'chadan quvilgan bezorilar ertasi kuni o'yinchilarga bosqin qiladi (`RAID_*` sozlamalari) |
+| `bot/kisaki.py` | 🐍 Kisaki hikoyasi: kuchlilarga maxfiy taklif, yashirin odamlar (`members.secret`), Don hududlariga birdan zarba, xiyonat va taxt (`KIS_*` sozlamalari) |
 | `bot/demote.py` | 📉 Admin kartasidan o'yinchini 10–50% pasaytirish |
 | `bot/guide.py` | 📖 Qo'llanma mavzulari (raqamlar `data.py` dan o'zi olinadi) |
 | `bot/handlers/menu.py` | Start, ro'yxatdan o'tish, menyu, profil, to'da, do'kon, reyting, ish |
@@ -208,6 +209,7 @@ Bot o'z kodini o'zgartirmaydi: «📄 Xatoning to'liq matni»ni dasturchiga yubo
 - **🏙 Egasizlar** — egasiz ko'chalar soni (0–150) va **🏮 Festival** (yoqish/o'chirish, qayta e'lon).
 - **🤖 AI yordamchi (ixtiyoriy)** — `GEMINI_API_KEY` yozilsa, admin botga shaxsiy chatda `/ai` bilan savol beradi, `/aiexit` bilan chiqadi. Fon tekshiruvi yangi xatolarni adminga xabar qiladi. Modelga token, email, karta, ID va o'yinchi ismlari yuborilmaydi. Bepul limit: `AI_DAILY_LIMIT`.
 - **🥷 Bezorilar** — mayda bezorilar yuborish: necha kishi va nechta guruh ekanini tanlaysiz. Kuchli to'dalarning ko'chasiga boradi; 4 soat haydalmasa, ko'cha egasiz qoladi (`ROAM_*` sozlamalari).
+- **🐍 Kisaki** — maxfiy hikoyani boshlash: sheriklar soni, har biriga odam va pul; bosqichlar o'zi davom etadi, xohlasangiz tezlatasiz yoki to'xtatasiz.
 - **🏠 Hududsizga ko'cha** — hududi yo'q hammaga bittadan.
 - **📢 Obuna** — majburiy obuna: kanal va guruhni `.env` siz ulash: botni admin qilib qo'shing yoki `@nomi` ni yozing (yopiq guruhda `/ulash`).
 - **💾 Baza** — nusxasi faqat admin shaxsiy chatiga keladi; server ham har kuni `tokyo.db.backup` ni yangilaydi.

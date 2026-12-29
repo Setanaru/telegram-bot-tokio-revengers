@@ -2,7 +2,7 @@
 import random
 import re
 
-from . import quiz_game, quiz_more
+from . import quiz_city, quiz_game, quiz_more
 from .data import *  # noqa: F401,F403
 
 
@@ -300,7 +300,6 @@ GAME += [
     _num("Botimizda mahalliy to'daning har a'zosi uchun necha ¥ o'lja beriladi?", NPC_LOOT, 5, 20, 30, 50),
     ("Botimizda ittifoqdoshlar bir-biriga nima qila olmaydi?", "Hujum qila olmaydi", "Xabar yoza olmaydi", "Yordam bera olmaydi", "Reytingini ko'ra olmaydi"),
     ("Botimizda ittifoqdan ruxsatsiz chiqish nima deb ataladi?", "Xiyonat", "Ta'til", "Qochish", "Sotilish"),
-    ("Botimizda urushni kim ochadi?", "Admin", "Don", "Qo'mondon", "Istagan o'yinchi"),
     ("Botimizda birinchi personaj qanday olinadi?", "Bepul, random chiqadi", "Faqat urushda", "Bozordan sotib olib", "Arenada yutib"),
     ("Botimizda personaj jangda yiqilsa nima bo'ladi?", "Bir necha soat dam oladi", "Butunlay o'ladi", "Raqibga o'tadi", "Qamoqqa tushadi"),
     ("Botimizda oziq tugab qolsa, qo'riqchilar nima qiladi?", "Postni tashlaydi", "Kuchliroq bo'ladi", "Raqibga hujum qiladi", "Hech narsa o'zgarmaydi"),
@@ -321,7 +320,7 @@ GAME += [
     ("Botimizda hamma ko'chasini yo'qotgan sardor nima qila oladi?", "Ishga borib pul topadi", "Faqat kutadi", "O'yindan chiqariladi", "Don bo'ladi"),
 ]
 
-GAME += quiz_game.Q
+GAME += quiz_game.Q + quiz_city.Q
 if not ALLIANCE_ON:
     GAME = [q for q in GAME if not (q[0].startswith("Botimiz") and re.search("ittifoq|kapitan|qo'mondon", f"{q[0]} {q[1]}", re.I))]
 

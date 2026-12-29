@@ -8,7 +8,7 @@ from contextlib import suppress
 from aiogram import BaseMiddleware
 from aiogram.types import CallbackQuery, Message
 
-from . import bank, chats, db, flash, game, premium, staff, watch
+from . import bank, chats, db, flash, game, premium, quiz, staff, watch
 from .config import ADMIN_IDS
 from .ui import Reg, alert, kb
 
@@ -103,6 +103,14 @@ class GateMiddleware(BaseMiddleware):
                 return          # oddiy guruh superguruhga aylandi — raqami o'zgaradi
             text = (event.text or "").split()
             command = text[0].split("@")[0].lower() if text else ""
+            if quiz.silent(event):          # quiz ketyapti: guruhda hech kim, admin ham yoza olmaydi
+                try:
+                    if command == "/quiz" and (user.id in ADMIN_IDS or staff.can(user.id, "quiz")):
+                        await handler(event, data)          # /quiz stop ishlayveradi, keyin u ham o'chadi
+                finally:
+                    if quiz.RUN:
+                        quiz.hush(data["bot"], event)
+                return
             if command == "/quiz" and event.sender_chat and event.sender_chat.id == event.chat.id:
                 await event.reply("🧠 Anonim admin sifatida yozdingiz — kimligingizni ko'ra olmayapman. "
                                   "Anonimlikni o'chiring yoki botning shaxsiy chatida /quiz 10 deb yozing.")

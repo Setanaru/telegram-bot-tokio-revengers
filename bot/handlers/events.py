@@ -24,7 +24,7 @@ esc = lambda s: html.escape(str(s), quote=False)
 # ------------------------------------------------------------------ quiz
 @router.poll_answer()
 async def on_answer(ans: PollAnswer):
-    await quiz.answer(ans.poll_id, ans.user, ans.option_ids)
+    await quiz.answer(ans.poll_id, ans.user, ans.option_ids, getattr(ans, "option_persistent_ids", None) or ())
 
 
 @router.message(can_quiz, Command("quiz"))

@@ -4,8 +4,9 @@ import json
 import logging
 import random
 import time
+from contextlib import suppress
 
-from aiogram.exceptions import TelegramRetryAfter
+from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError, TelegramRetryAfter
 from aiogram.methods import SendPoll
 
 from . import db, game, msg, quiz_data
@@ -16,8 +17,11 @@ from .progress import track
 log = logging.getLogger(__name__)
 esc, money = game.esc, game.money
 SEC, PAUSE, INTRO = QUIZ_SEC, 3, 5
+SWEEP = 0.4            # quizda yozilgan xabarlar shuncha soniyada to'planib, birga o'chiriladi
 # yangi Bot API'da to'g'ri javob ro'yxat qilib beriladi, eski aiogram'da — bitta raqam
 RIGHT = "correct_option_ids" if "correct_option_ids" in SendPoll.model_fields else "correct_option_id"
+# guruhda jim turish: quiz ketayotganda bularga tegilmaydi (kirdi-chiqdi xabarlari va kanaldan o'zi kelgan postlar)
+SERVICE = ("new_chat_members", "left_chat_member", "pinned_message", "is_automatic_forward")
 RUN: dict = {}          # ayni paytdagi quiz (bir vaqtda bitta)
 
 
@@ -70,7 +74,7 @@ async def start(bot, chat_id, n) -> str:
     n, won = max(1, min(n, QUIZ_MAX)), await prizes()
     if RUN:
         return "🧠 Quiz allaqachon ketyapti."
-    RUN.update(chat=chat_id, polls={}, score={}, names={}, stop=asyncio.Event(), asked=0, prizes=won)
+    RUN.update(chat=chat_id, polls={}, score={}, names={}, stop=asyncio.Event(), asked=0, prizes=won, mute=False, trash=[])
     RUN["task"] = asyncio.create_task(_run(bot, chat_id, n))
     return ""
 
@@ -89,14 +93,71 @@ async def _wait(sec):
         pass
 
 
+async def _mute(bot, chat_id):
+    """Quiz davomida guruh jim turadi: hammaning, adminlarning ham xabari o'chadi. Buning uchun botda o'chirish huquqi bo'lishi kerak."""
+    can = True
+    with suppress(Exception):
+        m = await bot.get_chat_member(chat_id, bot.id)
+        can = getattr(m, "can_delete_messages", None) is not False and m.status in ("administrator", "creator")
+    RUN["mute"] = can
+    if not can:
+        await _tell_admins(bot, "🤫 Quizda guruhdagi xabarlarni o'chira olmayapman. Guruh sozlamalarida botni admin qilib, «Xabarlarni o'chirish» huquqini bering.")
+
+
+async def _tell_admins(bot, text):
+    from .config import ADMIN_IDS
+    for a in ADMIN_IDS:
+        await msg.notify(bot, a, text)
+
+
+def silent(m) -> bool:
+    """Shu xabar yozilgan guruhda hozir quiz ketyaptimi (demak, xabar o'chirilishi kerakmi)."""
+    if not RUN or not RUN.get("mute") or any(getattr(m, k, None) for k in SERVICE):
+        return False
+    chat = str(RUN["chat"])
+    return chat == str(m.chat.id) or chat.startswith("@") and chat[1:].lower() == (m.chat.username or "").lower()
+
+
+def hush(bot, m):
+    """Xabarni o'chirish navbatiga qo'yadi: ko'p yozilsa ham Telegram chekloviga tushmaslik uchun to'plab o'chiriladi."""
+    RUN["trash"].append(m.message_id)
+    if len(RUN["trash"]) == 1:
+        RUN["sweep"] = asyncio.create_task(_sweep(bot, m.chat.id, RUN["trash"]))
+
+
+async def _sweep(bot, chat_id, trash):
+    while trash:
+        await asyncio.sleep(SWEEP)
+        ids = trash[:100]
+        try:
+            await bot.delete_messages(chat_id, ids)
+        except TelegramRetryAfter as e:
+            await asyncio.sleep(e.retry_after + 0.5)
+            continue
+        except (TelegramBadRequest, TelegramForbiddenError) as e:          # huquq yo'q: guruh jim turmaydi, odatdagidek ishlayveradi
+            log.warning("quiz: xabarlar o'chmadi: %s", e)
+            if RUN.get("trash") is trash and RUN["mute"]:
+                RUN["mute"] = False
+                await _tell_admins(bot, f"🤫 Quizda guruhdagi xabarlarni o'chira olmadim: {esc(e)}\nBotga «Xabarlarni o'chirish» huquqini bering.")
+            trash.clear()
+            return
+        except Exception as e:          # tarmoq uzildi: shu to'plam qoladi, keyingilari o'chaveradi
+            log.warning("quiz: xabarlar o'chmadi: %s", e)
+        del trash[:len(ids)]
+
+
 async def _ask(bot, chat_id, i, n, q):
     order = list(q[1:])
     random.shuffle(order)
     for _ in range(3):
         try:
-            m = await bot.send_poll(chat_id, f"🧠 {i}/{n}. {q[0]}"[:300], order, type="quiz", is_anonymous=False,
-                                    **{RIGHT: [order.index(q[1])] if RIGHT.endswith("s") else order.index(q[1])}, open_period=SEC if SEC >= 5 else None)
-            RUN["polls"][m.poll.id] = (order.index(q[1]), time.monotonic(), set())
+            right = order.index(q[1])
+            # shuffle_options: javoblar tartibi har bir odamda boshqacha, «1-chisi» deb aytib bo'lmaydi. Eski aiogram'da ham Telegram'ga shunday ketadi
+            m = await bot(SendPoll(chat_id=chat_id, question=f"🧠 {i}/{n}. {q[0]}"[:300], options=order, type="quiz", is_anonymous=False, shuffle_options=True,
+                                   **{RIGHT: [right] if RIGHT.endswith("s") else right}, open_period=SEC if SEC >= 5 else None))
+            opts = getattr(m.poll, "options", None) or []
+            key = getattr(opts[right], "persistent_id", None) if len(opts) == len(order) and opts[right].text == q[1] else None
+            RUN["polls"][m.poll.id] = (right, time.monotonic(), set(), key)
             RUN["asked"] += 1
             return
         except TelegramRetryAfter as e:
@@ -112,9 +173,11 @@ async def _run(bot, chat_id, n):
         ts = await topics()
         on = [t for t, _, x in ts.values() if x]
         about = "hamma mavzudan aralash" if len(on) == len(ts) else ", ".join(on)
+        await _mute(bot, chat_id)
         await bot.send_message(chat_id, f"🧠 <b>QUIZ BOSHLANADI!</b>\n\n❓ Savollar: {n} ta, har biriga {SEC} soniya\n📚 Mavzu: {about}\n\n"
                                         f"{prizes_text(RUN['prizes'])}\n\nTo'g'ri javoblar teng bo'lsa, tezroq javob bergan yutadi. "
-                                        "Mukofot botda ro'yxatdan o'tgan o'yinchilarga beriladi. Tayyormisiz?")
+                                        "Mukofot botda ro'yxatdan o'tgan o'yinchilarga beriladi.\n\n🔀 Javoblar tartibi har kimda boshqacha."
+                                        + ("\n🤫 Quiz tugaguncha guruhda yozilgan xabarlar o'chiriladi." if RUN["mute"] else "") + "\n\nTayyormisiz?")
         await _wait(INTRO)
         for i, q in enumerate(qs, 1):
             if RUN["stop"].is_set():
@@ -126,9 +189,7 @@ async def _run(bot, chat_id, n):
         raise
     except Exception as e:
         log.exception("quiz")
-        from .config import ADMIN_IDS
-        for a in ADMIN_IDS:
-            await msg.notify(bot, a, f"⚠️ Quiz to'xtab qoldi: {esc(e)}\nBotning guruhda so'rovnoma (poll) yuborish huquqi borligini tekshiring.")
+        await _tell_admins(bot, f"⚠️ Quiz to'xtab qoldi: {esc(e)}\nBotning guruhda so'rovnoma (poll) yuborish huquqi borligini tekshiring.")
         if RUN.get("score"):
             await _finish(bot, chat_id)
     finally:
@@ -137,16 +198,16 @@ async def _run(bot, chat_id, n):
         RUN.clear()
 
 
-async def answer(poll_id, user, option_ids):
-    """Bir savolga bitta odamdan bitta javob hisoblanadi."""
+async def answer(poll_id, user, option_ids, keys=()):
+    """Bir savolga bitta odamdan bitta javob hisoblanadi. keys — variantlarning o'zgarmas belgilari: tartib aralashsa ham adashmaydi."""
     if not RUN or poll_id not in RUN["polls"] or user is None or user.is_bot or not option_ids:
         return
-    right, sent, seen = RUN["polls"][poll_id]
+    right, sent, seen, key = RUN["polls"][poll_id]
     if user.id in seen:
         return
     seen.add(user.id)
     RUN["names"][user.id] = user.full_name
-    if option_ids[0] == right:
+    if keys[0] == key if key and keys else option_ids[0] == right:
         s = RUN["score"].setdefault(user.id, [0, 0.0])
         s[0] += 1
         s[1] += time.monotonic() - sent

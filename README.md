@@ -67,7 +67,7 @@ Zipda `.env` va `tokyo.db` yo'q, shuning uchun ustidan ochsangiz ham sozlama va 
 | `bot/msg.py` | Xabarlar navbati (Telegram limitlari uchun) |
 | `bot/middleware.py` | Navbat, obuna, blok va ro'yxatdan o'tish tekshiruvi |
 | `bot/handlers/city.py` | Hudud bozori, Don, mavsum va bosqin sahifalari |
-| `bot/news.py`, `bot/quiz.py`, `bot/quiz_data.py`, `bot/quiz_more.py`, `bot/quiz_game.py`, `bot/handlers/events.py` | 📰 Kanal yangiliklari, 📜 urush solnomasi, 🧠 quiz va savollar |
+| `bot/news.py`, `bot/quiz.py`, `bot/quiz_data.py`, `bot/quiz_more.py`, `bot/quiz_game.py`, `bot/quiz_city.py`, `bot/handlers/events.py` | 📰 Kanal yangiliklari, 📜 urush solnomasi, 🧠 quiz va savollar |
 | `bot/premium.py`, `bot/handlers/looks.py` | ✨ Premium emoji, profil rasmi/videosi, unvon, nom almashtirish |
 | `bot/handlers/life.py` | Vazifalar, ishlar, arena, mashg'ulot, promokod, taklif, qo'llanma |
 | `bot/raiders.py` | 😡 Egasiz ko'chadan quvilgan bezorilar ertasi kuni o'yinchilarga bosqin qiladi (`RAID_*` sozlamalari) |
@@ -163,7 +163,7 @@ Qoida: qimmatroq pack shu pulga olinadigan arzonlarining har qanday to'plamidan 
 
 ### 🧠 Quiz
 
-Admin guruhda `/quiz 10` yozadi (1–50 savol), `/quiz stop` to'xtatadi. Har savolga 20 soniya. Oxirida natijalar guruhga chiqadi:
+Admin guruhda `/quiz 10` yozadi (1–50 savol), `/quiz stop` to'xtatadi. Har savolga 20 soniya. Javoblar tartibi har bir odamda boshqacha. Quiz davomida guruhda yozilgan hamma xabar (adminlarniki ham) o'chiriladi: botda «Xabarlarni o'chirish» huquqi bo'lsin. Oxirida natijalar guruhga chiqadi:
 1-o'rin 500 ¥, 2-o'rin 300 ¥, 3-o'rin 200 ¥, 4–10-o'rin 50 ¥ dan (botda ro'yxatdan o'tganlarga). Ball teng bo'lsa, tezroq javob bergan yutadi.
 Mavzular va mukofot miqdori: `/admin` → 🧠 Quiz → 📚 Mavzular / 🎁 Mukofot.
 O'z savolingizni qo'shish: `/admin` → 🧠 Quiz → ➕.

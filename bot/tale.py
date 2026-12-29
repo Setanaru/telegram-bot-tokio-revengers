@@ -371,10 +371,10 @@ class Tale:
         g, k = short(e.get("gang", "")), e["stage"]
         if k == "betray":
             parts = [f"{g} chorrahada g'alabani nishonlayotgan edi. Shunda ko'chalardan birin-ketin odamlar chiqib keldi. Hech biri baqirmadi. Shunchaki kelib, turishdi.",
-                     f"Orasidan ko'zoynakli yigit chiqdi. Oshxonamda choy ichgan o'sha yigit. Unga {e['crew']} ta sardor ishlagan ekan, har biri «faqat menga yordam beryapti» deb o'ylagan.", "Tokio bir kechada Donsiz qoldi. Chorrahada esa Kisaki turardi."]
+                     f"Orasidan ko'zoynakli yigit chiqdi. Oshxonamda choy ichgan o'sha yigit. Unga {e['crew']} ta sardor ishlagan ekan, har biri «faqat menga yordam beryapti» deb o'ylagan." + (f" Ular uni «{e['face']}» deb bilishardi." if e.get("face") else ""), "Tokio bir kechada Donsiz qoldi. Chorrahada esa Kisaki turardi."]
             say, head = "Eng kuchli — hammani ishlatgan odam.", "Xiyonat"
         elif k == "exposed":
-            parts = [f"{g} taxtni yana himoya qildi. Va ertalab hamma bir narsani tushundi: bu hujumlar tasodif emas ekan. Ortida bitta odam turgan. Ismi Kisaki.", f"U {e['crew']} ta sardorga yashirincha odam bergan. Endi hammasini yig'ib, tun qorong'isida g'oyib bo'ldi. Oshxonamdagi piyolasi yarim qolgan edi."]
+            parts = [f"{g} taxtni yana himoya qildi. Va ertalab hamma bir narsani tushundi: bu hujumlar tasodif emas ekan. Ortida bitta odam turgan. " + (f"Ba'zilar uni «{e['face']}» deb bilardi. " if e.get("face") else "") + "Ismi Kisaki.", f"U {e['crew']} ta sardorga yashirincha odam bergan. Endi hammasini yig'ib, tun qorong'isida g'oyib bo'ldi. Oshxonamdagi piyolasi yarim qolgan edi."]
             say, head = "Men yutqazadigan odam bilan ishlamayman.", "Fitna fosh bo'ldi"
         else:
             parts = [f"{g} chorrahaga kirganda, Kisakining yonida bittayam sherigi qolmagan edi.", "«Men hammasini hisoblagandim, — dedi u ko'zoynagini yerdan olib. — Faqat bitta narsani hisoblamabman: siz bir-biringizni kechirishingizni».", "U tor ko'chaga burildi va yo'qoldi. Politsiya u yerdan faqat singan ko'zoynak topdi."]

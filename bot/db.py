@@ -352,6 +352,13 @@ CREATE TABLE IF NOT EXISTS kisaki_deals(
     at INTEGER NOT NULL,
     got INTEGER NOT NULL DEFAULT 0   -- nechta yuk oldi
 );
+CREATE TABLE IF NOT EXISTS kisaki_msgs(
+    user_id INTEGER NOT NULL,
+    msg_id INTEGER NOT NULL,
+    del_at INTEGER NOT NULL,         -- shu vaqtda o'chiriladi
+    offer INTEGER NOT NULL DEFAULT 0, -- 1 — taklif xabari
+    PRIMARY KEY(user_id, msg_id)
+);
 CREATE TABLE IF NOT EXISTS kisaki_jobs(
     id INTEGER PRIMARY KEY,
     user_id INTEGER NOT NULL,

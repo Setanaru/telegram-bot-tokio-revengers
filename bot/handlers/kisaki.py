@@ -1,12 +1,15 @@
 """🐍 Kisaki: o'yinchi javobi va admin sahifasi."""
+from contextlib import suppress
+
 from aiogram import F, Router
+from aiogram.exceptions import TelegramBadRequest
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery
 
 from .. import db, game, kisaki
 from ..config import ADMIN_IDS
 from ..data import *  # noqa: F401,F403
-from ..ui import BACK, alert, cut, grid, show
+from ..ui import alert, cut, grid, kb, show
 from .admin import log
 
 router = Router()
@@ -20,20 +23,33 @@ NAMES = {"most": "🤝 Sherik", "men": "🥷 Odam", "yuan": "💴 Pul"}
 async def cb_answer(cb: CallbackQuery, player):
     if not player:
         return
-    uid, act = player["user_id"], cb.data[4:]
-    d = await kisaki.deal(uid)
-    if act == "why" and d and d["state"] == "offer":
-        await show(cb, f"{kisaki.WHO}\n\n— Evaziga? Hozircha hech narsa. Vaqti kelganda <b>bitta ish</b> buyuraman, xolos. Lekin rozi bo'lsang, <b>ortga yo'l yo'q</b>: buyruqni o'zing bajarmasang, odamlaringni men olib chiqaman.\n\nO'ylab ko'r: men seni tanladim. Rad etsang, boshqasini tanlayman. "
-                       "Ertaga u senga tepadan qaraydi.", [[("🤝 Roziman", "kis:yes"), ("✋ Yo'q", "kis:no")]])
+    uid, act, m = player["user_id"], cb.data[4:], cb.message
+    s, d = await kisaki.state(), await kisaki.deal(uid)
+    if act == "why" and s and s["stage"] == "offer" and d and d["state"] == "offer":
+        await reply(cb, f"{kisaki.label(s)}\n\n{kisaki.face(s)['why']}", kisaki.buttons(s, why=False))
         return
-    await show(cb, await kisaki.answer(cb.bot, uid, act != "no"), [[BACK]])
+    text = await kisaki.answer(cb.bot, uid, act == "yes")
+    await kisaki.fade(m.chat.id, m.message_id, KIS_BYE_SEC)
+    await db.run("UPDATE kisaki_msgs SET del_at=MIN(del_at, ?) WHERE user_id=? AND offer=1", game.now() + KIS_BYE_SEC, uid)
+    await reply(cb, f"{text}\n\n<i>⏳ Bu suhbat {KIS_BYE_SEC // 60} daqiqadan keyin o'chadi.</i>")
+
+
+async def reply(cb, text, rows=()):
+    """Maxfiy xabarning o'zini yangilaydi. Yangilanmasa, yangi (himoyasiz) xabar yubormaydi."""
+    with suppress(TelegramBadRequest):
+        await cb.bot.edit_message_text(text, chat_id=cb.message.chat.id, message_id=cb.message.message_id, reply_markup=kb(rows) if rows else None)
+    with suppress(Exception):
+        await cb.answer()
 
 
 async def view() -> tuple:
     s, end = await kisaki.state(), [("🛠 Admin panel", "adm")]
     if not s:
         d = await kisaki.opts()
-        who = await kisaki.candidates(2 * d["most"])
+        who, f = await kisaki.candidates(2 * d["most"]), kisaki.FACES[await kisaki.next_face()]
+        on = await kisaki.auto()
+        at = await kisaki.coming() if on else 0
+        when = "o'chiq" if not on else f"<b>{kisaki.local(at):%d.%m %H:%M}</b> da keladi" if at else "bu hafta kelib bo'ldi yoki vaqt qolmadi, keyingi hafta keladi"
         text = ("🐍 <b>Kisaki hikoyasi</b> — boshlanmagan\n\n"
                 "1. Dondan tashqari eng kuchlilarga shaxsiy taklif yuboradi.\n"
                 f"2. Rozi bo'lganlarga {KIS_PARTS} marta mayda bezori va pul beradi. Ular reytingda ko'rinmaydi.\n"
@@ -42,13 +58,16 @@ async def view() -> tuple:
                 f"🐍 Bitimni bekor qilib bo'lmaydi: sherik signaldan keyin {KIS_FORCE_MIN} daqiqada hujum qilmasa, Kisaki uning hamma odami va personajlarini o'zi olib chiqadi.\n"
                 f"4. Don yiqilsa, {KIS_BETRAY_MIN} daqiqadan keyin odamlarini yig'ib, taxtni o'zi egallaydi.\n\n"
                 f"🤝 Sheriklar: <b>{d['most']} tagacha</b>\n🥷 Har biriga: <b>{d['men']} odam</b>\n💴 Har biriga: <b>{game.money(d['yuan'])}</b>\n\n"
+                f"🎭 Keyingi niqobi: <b>{f['icon']} {f['name']}</b> (odam ×{f['mul'][0]:g}, pul ×{f['mul'][1]:g}). Har safar almashadi, asl ismi oxirida ochiladi.\n"
+                f"🗓 Haftalik o'zi kelishi: {when}. Har hafta boshqa kun va boshqa odamlar, takliflar bittadan boradi.\n\n"
                 "📨 Taklif oladiganlar:\n" + ("\n".join(f"{i}. {esc(p['gang'])} — 💪 {game.num(int(p['pw']))}" for i, p in enumerate(who, 1)) or "hozircha hech kim"))
-        return text, [[(("✅ " if d[k] == v else "") + f"{NAMES[k].split()[0]} {v}", f"adm_kis:o:{k}:{v}") for v in vs] for k, vs in kisaki.OPTS.items()] + [[("🚀 Boshlash", "adm_kis:go")], end]
+        return text, [[(("✅ " if d[k] == v else "") + f"{NAMES[k].split()[0]} {v}", f"adm_kis:o:{k}:{v}") for v in vs] for k, vs in kisaki.OPTS.items()] + [
+            [("🎲 Boshqa niqob", "adm_kis:face"), ("⏸ Haftalik: o'chirish" if on else "▶️ Haftalik: yoqish", "adm_kis:auto")], [("🚀 Hozir boshlash", "adm_kis:go")], end]
     crew = await kisaki.partners()
     have = {r["state"]: r["c"] for r in await db.all("SELECT state, COUNT(*) c FROM kisaki_deals GROUP BY state")}
     left = await db.all("SELECT owner_id, COUNT(*) c FROM members WHERE secret=1 GROUP BY owner_id")
     left = {r["owner_id"]: r["c"] for r in left}
-    text = (f"🐍 <b>Kisaki hikoyasi</b>\n\nBosqich: <b>{STAGES[s['stage']]}</b>\n🤝 Sheriklar: {len(crew)}/{s['most']} · kutilyapti {have.get('offer', 0)} · rad etgan {have.get('no', 0)}\n"
+    text = (f"🐍 <b>Kisaki hikoyasi</b>\n\n🎭 Niqobi: {kisaki.label(s)}\nBosqich: <b>{STAGES[s['stage']]}</b>\n🤝 Sheriklar: {len(crew)}/{s['most']} · kutilyapti {have.get('offer', 0)} · rad etgan {have.get('no', 0)}\n"
             f"⚔️ Donga urinish: {s['tries']}/{KIS_TRIES}\n\n" + "\n".join(f"• {esc(d['gang'])}: yuk {d['got']}/{KIS_PARTS}, 🥷 {left.get(d['user_id'], 0)} kishi" for d in crew))
     if s["stage"] == "crowned":
         text += f"\n\n⏱ Xiyonatgacha: {game.left(max(0, s['at'] - game.now()) + 1)}"
@@ -98,6 +117,10 @@ async def cb_admin(cb: CallbackQuery, state: FSMContext):
         if k in kisaki.OPTS and int(v) in kisaki.OPTS[k]:
             import json
             await db.set_setting("kisaki_set", json.dumps(await kisaki.opts() | {k: int(v)}))
+    elif act == "face" and not s:
+        await kisaki.next_face(new=True)
+    elif act == "auto" and not s:
+        await db.set_setting("kisaki_auto", "0" if await kisaki.auto() else "1")
     elif act == "go":
         note = await kisaki.start(cb.bot) or "🐍 Takliflar yuborildi."
         await log(cb.from_user.id, "Kisaki: " + note)

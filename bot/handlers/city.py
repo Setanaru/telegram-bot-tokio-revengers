@@ -405,7 +405,8 @@ async def cb_border_send(cb: CallbackQuery, player):
     if sent:
         inv = await invasion.current()
         if inv:
-            await msg_.group_post(cb.bot, f"🛡 <b>{esc(player['gang'])}</b> chegaraga {sent} kishi yubordi!\n\n" + await invasion.summary(inv), minor=True, kind=None)
+            with msg_.about(inv["id"]):
+                await msg_.group_post(cb.bot, f"🛡 <b>{esc(player['gang'])}</b> chegaraga {sent} kishi yubordi!\n\n" + await invasion.summary(inv), minor=True, kind=None)
     await cb_invasion(cb, player, int(step))
 
 
@@ -445,7 +446,8 @@ async def cb_border_from_street(cb: CallbackQuery, player):
     await alert(cb, f"🛡 {sent} qo'riqchi chegaraga yo'l oldi!" if sent else "Yuboradigan qo'riqchi yo'q yoki chegara yopilgan.")
     inv = await invasion.current()
     if sent and inv:
-        await msg_.group_post(cb.bot, f"🛡 <b>{esc(player['gang'])}</b> chegaraga {sent} kishi yubordi!\n\n" + await invasion.summary(inv), minor=True, kind=None)
+        with msg_.about(inv["id"]):
+            await msg_.group_post(cb.bot, f"🛡 <b>{esc(player['gang'])}</b> chegaraga {sent} kishi yubordi!\n\n" + await invasion.summary(inv), minor=True, kind=None)
     await guards_page(cb, player, tid, int(step) if int(step) in STEPS else 1)
 
 
@@ -457,7 +459,8 @@ async def cb_border_hero(cb: CallbackQuery, player):
         await alert(cb, ("" if ok else "❗ ") + text)
         inv = await invasion.current()
         if ok and inv:
-            await msg_.group_post(cb.bot, f"<b>{esc(player['gang'])}</b> chegaraga <b>{heroes.name((await heroes.at_border())[uid])}</b>ni yubordi!\n\n" + await invasion.summary(inv), minor=True, kind=None)
+            with msg_.about(inv["id"]):
+                await msg_.group_post(cb.bot, f"<b>{esc(player['gang'])}</b> chegaraga <b>{heroes.name((await heroes.at_border())[uid])}</b>ni yubordi!\n\n" + await invasion.summary(inv), minor=True, kind=None)
         await cb_invasion(cb, player, 1)
         return
     inv = await invasion.current()

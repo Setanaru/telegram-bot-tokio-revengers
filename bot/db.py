@@ -247,12 +247,19 @@ CREATE TABLE IF NOT EXISTS invasion(
     arrive_at INTEGER NOT NULL,
     warned INTEGER NOT NULL DEFAULT 0,
     done INTEGER NOT NULL DEFAULT 0,
-    result TEXT                   -- win | lose | off (bekor qilingan) | undone (oqibati qaytarilgan)
+    result TEXT                   -- win | lose | off (bekor qilingan, izi qolmaydi) | undone (eski versiyada qaytarilgan: kitobda turibdi)
 );
 CREATE TABLE IF NOT EXISTS inv_undo(          -- oxirgi bosqin nimani o'zgartirgani: bekor qilish uchun
     inv_id INTEGER PRIMARY KEY,
     data TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS inv_msgs(          -- bosqin haqida yuborilgan xabarlar: bekor qilinsa, o'chiriladi
+    inv_id INTEGER NOT NULL,
+    chat TEXT NOT NULL,
+    mid INTEGER NOT NULL,
+    at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_inv_msgs ON inv_msgs(inv_id, chat);
 CREATE TABLE IF NOT EXISTS market(
     territory_id INTEGER PRIMARY KEY,
     seller INTEGER NOT NULL,

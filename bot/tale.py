@@ -80,7 +80,7 @@ class Tale:
         self.season, self.info = season, info
         self.deck, self.mem, self.wins, self.run, self.last = Deck(f"kitob:{season}"), defaultdict(list), Counter(), defaultdict(int), None
         self.titles, self.first_war, self.riku, self.boss = set(), True, 0, None
-        self.undone = {e["iid"] for e in events if e["kind"] == "undo"}         # oqibati qaytarilgan bosqin ham bo'lib o'tgan: kitobda qoladi
+        self.undone = {e["iid"] for e in events if e["kind"] == "undo"}         # eski versiyada qaytarilgan bosqin kitobda qolgan (endi bekor qilingani o'chadi)
         events = [e for e in events if e["kind"] != "undo"]
         self.chapters = [c for c in (self.chapter(i, part) for i, part in enumerate(self.split(events), 1)) if c]
 

@@ -28,6 +28,11 @@ async def add(kind, at=None, **data):
         log.exception("kitobga yozilmadi: %s", kind)
 
 
+async def forget(iid):
+    """Bosqin bekor qilindi: shu mavsum kitobidan boblari va natijasi o'chadi."""
+    await db.run("DELETE FROM book WHERE season=? AND kind IN ('saga','inv','undo') AND json_extract(data, '$.iid')=?", await game.season_no(), iid)
+
+
 async def fight(t, teams, def_p, npc, size, leaders, w, dead, power, st, bare_face=""):
     """Jang tugadi. teams — hujumchi tomonlar (attacks satrlari), npc — himoyachi o'yinchi bo'lmasa, turi. Niqobli to'da soxta nomi bilan yoziladi."""
     try:

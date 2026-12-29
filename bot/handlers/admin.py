@@ -661,8 +661,11 @@ async def reset_player(uid) -> str:
     from .. import invasion
     for inv in await invasion.undoable():       # bosqin keyin bekor qilinsa, nolga tushgan o'yinchiga eski odamlari qaytmasin
         rec = await invasion.record(inv)
-        if rec and any(d[0] == uid for d in rec["dead"]):
+        if rec and (uid in rec["yuan"] or uid in rec["xp"] or any(d[0] == uid for d in rec["dead"])):
             rec["dead"] = [d for d in rec["dead"] if d[0] != uid]
+            rec["track"] = [x for x in rec["track"] if x[0] != uid]
+            for k in ("yuan", "xp"):
+                rec[k].pop(uid, None)
             await invasion.save(inv["id"], rec)
     await heroes.wipe(uid)
     await db.run("UPDATE players SET yuan=?, food=?, food_tick=?, xp=0, week_xp=0, arena=1000, tr_atk=0, tr_def=0, "

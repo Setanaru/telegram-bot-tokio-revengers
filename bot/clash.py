@@ -10,7 +10,7 @@ import time
 
 from aiogram.exceptions import TelegramBadRequest, TelegramNetworkError, TelegramRetryAfter
 
-from . import db, game, heroes, invasion, saga
+from . import db, game, heroes, invasion, msg, saga
 from .chats import CHATS
 from .battle import matchup, side_power
 from .data import BARRICADE
@@ -221,15 +221,26 @@ def final(r, where, off=False) -> str:
 
 
 # ------------------------------------------------------------------ yuborish
+async def drop(tid):
+    """Bosqin bekor qilindi: jonli xabari kuzatuvdan chiqadi (o'zini msg.erase o'chiradi)."""
+    RESULTS.pop(tid, None)
+    if FIGHTS.pop(tid, None):
+        await save()
+
+
 async def put(bot, f, uid, text) -> bool:
-    """Xabarni yuboradi yoki yangilaydi. False — Telegram kutishni so'radi."""
+    """Xabarni yuboradi yoki yangilaydi. False — Telegram kutishni so'radi yoki bosqin bekor qilindi."""
     global _pause
+    if msg.ABOUT.get() in msg.GONE:
+        return False
     text = parts(text)[0]           # o'nlab to'da qatnashgan jang ham bitta xabarga sig'sin
     try:
         if f["v"].get(uid):
             await bot.edit_message_text(text, chat_id=uid, message_id=f["v"][uid])
         else:
-            f["v"][uid] = (await bot.send_message(uid, text, disable_notification=True)).message_id
+            m = await bot.send_message(uid, text, disable_notification=True)
+            f["v"][uid] = m.message_id
+            await msg.sent(bot, uid, m)
     except TelegramRetryAfter as e:
         _pause = time.monotonic() + e.retry_after + 1
         return False
@@ -311,7 +322,8 @@ async def refresh(bot):
     gap = max(GAP, 0.15 * sum(len(f["v"]) for f in FIGHTS.values()))
     for tid, end in live.items():
         if end > ts:
-            await safe(follow(bot, tid, end, gap), tid)
+            with msg.about(max(0, -tid)):       # manfiy raqam — bosqin
+                await safe(follow(bot, tid, end, gap), tid)
     for tid in [t for t in RESULTS if t not in FIGHTS and t not in live]:
         RESULTS.pop(tid)
     if json.dumps([[t, f["end"], f["v"]] for t, f in FIGHTS.items()]) != before:

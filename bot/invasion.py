@@ -12,6 +12,7 @@ log = logging.getLogger(__name__)
 OPTS = {"bike": "", "home": 1, "streets": -1, "loot": 1, "hq": 1, "heroes": (), "zl": INV_HERO_STAT}      # streets: -1 — odatdagidek, 0 — tegilmaydi, N — ko'pi bilan N ta ko'chaga hujum
 UNSURE = "🌫 Kim yutishini hech kim bilmaydi: buni faqat jang ko'rsatadi. Har bir odam hal qilishi mumkin!"
 esc, money, now, num = game.esc, game.money, game.now, game.num
+_busy = 0           # hozir natijasi hisoblanayotgan bosqin: tugamaguncha bekor qilib bo'lmaydi
 
 
 async def current():
@@ -198,10 +199,12 @@ async def spawn(bot, hours=3, level="2", plan=None):
     inv = await db.one("SELECT * FROM invasion WHERE id=?", iid)
     boss = await game.get_hq()
     ours = await game.get_player(boss["owner_id"]) if boss["owner_id"] else None
-    await announce(bot, f"🚨🚨 <b>BOSQIN! {esc(city.upper())}DAN {esc(don.upper())} KELYAPTI!</b>\n\n"
-                        f"U to'dalari bilan Tokioni egallash uchun yo'lga chiqdi.\n⏱ {game.left(hours * 3600)}dan keyin chegarada bo'ladi.\n\n"
-                        + await summary(inv) + "\n\n"
-                        + (f"🎩 Tokio Doni <b>{esc(ours['name'])}</b> hammani chegaraga chaqiradi!\n" if ours else "") + threat(o))
+    msg.GONE.discard(iid)           # yangi mavsumda raqamlar boshidan boshlanadi
+    with msg.about(iid):
+        await announce(bot, f"🚨🚨 <b>BOSQIN! {esc(city.upper())}DAN {esc(don.upper())} KELYAPTI!</b>\n\n"
+                            f"U to'dalari bilan Tokioni egallash uchun yo'lga chiqdi.\n⏱ {game.left(hours * 3600)}dan keyin chegarada bo'ladi.\n\n"
+                            + await summary(inv) + "\n\n"
+                            + (f"🎩 Tokio Doni <b>{esc(ours['name'])}</b> hammani chegaraga chaqiradi!\n" if ours else "") + threat(o))
     return inv
 
 
@@ -214,16 +217,25 @@ async def back_to_post(cond, *args) -> int:
 
 
 async def cancel(bot):
-    """Yo'ldagi bosqin bekor bo'ladi, chegaradagilar uyga qaytadi. Nechta odam qaytganini aytadi (None — bosqin yo'q)."""
+    """Yo'ldagi bosqin bekor bo'ladi: chegaradagilar uyga qaytadi, izi qolmaydi. Nechta odam qaytganini aytadi (None — bosqin yo'q)."""
     inv = await current()
     if not inv or not await db.change("UPDATE invasion SET done=1, result='off' WHERE id=? AND done=0", inv["id"]):
         return None
     n = await back_to_post("invasion_id=?", inv["id"])
     await heroes.send_home("status='border'")
+    await forget(bot, inv["id"])
     text = f"🕊 <b>Bosqin bekor qilindi!</b>\n\n{esc(inv['don'])} ({esc(inv['city'])}) yo'ldan qaytib ketdi. Chegaradagi hamma odam joyiga qaytdi."
     await msg.group_post(bot, text)
     await msg.broadcast(bot, text)
     return n
+
+
+async def forget(bot, iid):
+    """Bekor qilingan bosqindan iz qolmaydi: hikoyasi, kitobdagi boblari, jonli jangi va hamma xabarlari o'chadi."""
+    from . import clash
+    await clash.drop(-iid)
+    await saga.forget(iid)
+    await msg.erase(bot, iid)
 
 
 def fight_end(inv) -> int:
@@ -322,15 +334,18 @@ async def remind(bot, inv):
 
 
 async def resolve(bot, inv):
+    global _busy
     if not await db.change("UPDATE invasion SET done=1 WHERE id=? AND done=0", inv["id"]):
         return
     rec = blank("live", now())
-    token = game.LOST.set(rec)
+    token, _busy = game.LOST.set(rec), inv["id"]
     try:
-        await battle(bot, inv, rec)
+        with msg.about(inv["id"]):
+            await battle(bot, inv, rec)
     finally:
         game.LOST.reset(token)
         await save(inv["id"], rec)
+        _busy = 0
 
 
 def border_dead(units) -> list:
@@ -448,13 +463,14 @@ async def battle(bot, inv, rec):
             gift = pool * .2 / len(rank) + pool * .8 * power[u] / total
             if hq["owner_id"] == u:
                 gift *= 1.1
-            extra[u] = f"🎁 O'ljadan ulush: {money(gift)}, +60 obro'"
-            rec["yuan"][u] = int(gift)
-            await reward(u, gift, 0, 60)
+            extra[u] = f"🎁 O'ljadan ulush: {money(gift)}, +{INV_XP[0]} obro'"
+            rec["yuan"][u], rec["xp"][u] = int(gift), INV_XP[0]
+            await reward(u, gift, 0, INV_XP[0])
     else:
         for u in rank:
-            extra[u] = "✨ +20 obro' — kurashganingiz uchun"
-            await reward(u, 0, 0, 20)
+            extra[u] = f"✨ +{INV_XP[1]} obro' — kurashganingiz uchun"
+            rec["xp"][u] = INV_XP[1]
+            await reward(u, 0, 0, INV_XP[1])
         try:
             text, own = await sack(inv, [u for u in foe_u if u["hp"] > 0 and not u.get("hero")], {m["id"] for m in ours}, set(rank), rec)
         finally:                    # ko'chasi talonda ketgan bo'lsa, uyga qaytadi (bosqin bekor qilinsa — postiga)
@@ -463,8 +479,9 @@ async def battle(bot, inv, rec):
         rec["guards"] += [[m["id"], m["territory_id"], m["until"]] for m in ours if m["territory_id"] and m["id"] in home]
         head += "\n\n" + text
     for u in rank:
-        await track(u, "border")
-        await track(u, "kill", round(foe_down * power[u] / total))
+        for what, k in (("border", 1), ("kill", round(foe_down * power[u] / total))):
+            rec["track"].append([u, what, k])
+            await track(u, what, k)
         mine = f"☠️ Halok bo'ldi: {num(losses[u][0])} kishi, 💪 sog' qaytdi: {num(sent[u] - losses[u][0])}" if u in losses else "🩸 Hamma odamingiz sog' qaytdi"
         await msg.notify(bot, u, f"{head}\n\n<b>Sizdan {num(sent[u])} kishi qatnashdi</b>\n{mine}\n" + (f"{heroes.name(leads[u]['hero'])} ularga yetakchilik qildi\n" if u in leads else "")
                          + (hurt[u] + "\n" if u in hurt else "") + extra[u] + "".join(f"\n\n{x}" for x in own.get(u, [])))
@@ -707,9 +724,14 @@ async def add_foe_heroes(bot, inv):
 
 
 async def tick(bot):
+    await msg.store()
     inv = await current()
-    if not inv:
-        return
+    if inv:
+        with msg.about(inv["id"]):
+            await step(bot, inv)
+
+
+async def step(bot, inv):
     if inv["arrive_at"] > now():
         await add_foe_heroes(bot, inv)
     if fight_end(inv) <= now():
@@ -726,7 +748,7 @@ async def tick(bot):
 # ------------------------------------------------------------------ bosqinni bekor qilish: hammasi asliga qaytadi
 def blank(src, at) -> dict:
     """Bosqin yozuvi: nima, kimdan, qancha ketgani."""
-    return {"v": 2, "src": src, "at": at, "yuan": {}, "dead": [], "hurt": [], "guards": [], "heroes": [], "market": [], "damage": {}, "bars": {}, "streets": [], "hq": None}
+    return {"v": 2, "src": src, "at": at, "yuan": {}, "dead": [], "hurt": [], "guards": [], "heroes": [], "market": [], "damage": {}, "bars": {}, "streets": [], "hq": None, "xp": {}, "track": []}
 
 
 async def save(iid, rec):
@@ -735,8 +757,8 @@ async def save(iid, rec):
 
 async def undoable(iid=None) -> list:
     """Oqibatini qaytarish mumkin bo'lgan bosqinlar, yangisi birinchi (iid — faqat shunisi)."""
-    return await db.all("SELECT * FROM invasion i WHERE done=1 AND arrive_at>? AND id=COALESCE(?, id) AND (result='lose' OR result='win' "
-                        "AND EXISTS(SELECT 1 FROM inv_undo u WHERE u.inv_id=i.id)) ORDER BY id DESC LIMIT 3", now() - INV_UNDO_DAYS * 86400, iid)
+    return await db.all("SELECT * FROM invasion i WHERE done=1 AND arrive_at>? AND id=COALESCE(?, id) AND id!=? AND (result='lose' OR result='win' "
+                        "AND EXISTS(SELECT 1 FROM inv_undo u WHERE u.inv_id=i.id)) ORDER BY id DESC LIMIT 3", now() - INV_UNDO_DAYS * 86400, iid, _busy)
 
 
 async def record(inv):
@@ -754,11 +776,15 @@ async def record(inv):
             s["pending"], s["food_pending"] = await unpaid(s, inv["arrive_at"])
         if rec and not new["yuan"]:         # kuzatuv yozuvlari bir haftadan keyin o'chadi
             new["yuan"] = rec["yuan"]
+            new["xp"], new["track"] = rec.get("xp") or new["xp"], rec.get("track") or new["track"]
         rec = new
         await save(inv["id"], rec)
     if rec:
+        if "xp" not in rec:         # bu yangilanishdan oldingi yozuv: obro' va hisoblagichlar unda yo'q
+            mine = list(rec["yuan"]) if inv["result"] == "win" else [r["user_id"] for r in await gains(inv) if r["x"] > 0]
+            rec = rec | {"xp": dict.fromkeys(mine, INV_XP[inv["result"] != "win"]), "track": [[int(u), "border", 1] for u in mine]}
         rec = blank(rec["src"], rec["at"]) | rec
-        for k in ("yuan", "damage", "bars"):
+        for k in ("yuan", "damage", "bars", "xp"):
             rec[k] = {int(x): v for x, v in rec[k].items()}
         rec["damage"] = {t: v if isinstance(v, list) else [v, None] for t, v in rec["damage"].items()}
         rec["hurt"] = [m if isinstance(m, list) else [m, None, None] for m in rec["hurt"]]
@@ -767,6 +793,7 @@ async def record(inv):
 
 
 async def startup():
+    await db.run("DELETE FROM inv_msgs WHERE at<?", now() - 2 * 86400)
     await db.run("DELETE FROM inv_undo WHERE inv_id IN (SELECT id FROM invasion WHERE arrive_at<?)", now() - INV_UNDO_DAYS * 86400)
     for inv in await undoable():
         try:
@@ -840,15 +867,22 @@ async def unpaid(s, at) -> tuple:
     return await worth(s["owner_id"], s, (at - since) / 3600)
 
 
+async def gains(inv) -> list:
+    """Kuzatuv yozuvidan: shu bosqinda kim qancha pul yo'qotgan va obro' olgan."""
+    at = inv["arrive_at"]
+    later = await db.val("SELECT MIN(arrive_at) FROM invasion WHERE id>? AND result IN ('win','lose')", inv["id"]) or now() + 7200      # keyingi bosqin talagani aralashmasin
+    return await db.all("SELECT user_id, SUM(yout) y, SUM(xp) x FROM flow WHERE src='inv' AND hour>=? AND (hour=? OR hour<?) GROUP BY user_id",
+                        at // 3600, at // 3600, later // 3600)
+
+
 async def rebuild(inv) -> dict:
     """Yozuvsiz (eski) mag'lubiyat oqibatini tiklaydi."""
     at = inv["arrive_at"]
     base = old_base(inv, await game.season_no())
-    later = await db.val("SELECT MIN(arrive_at) FROM invasion WHERE id>? AND result IN ('win','lose')", inv["id"]) or now() + 7200      # keyingi bosqin talagani aralashmasin
-    flow = await db.all("SELECT user_id, SUM(yout) y, SUM(xp) x FROM flow WHERE src='inv' AND hour>=? AND (hour=? OR hour<?) GROUP BY user_id",
-                        at // 3600, at // 3600, later // 3600)
+    flow = await gains(inv)
     helped = {r["user_id"] for r in flow if r["x"] > 0}
-    rec = blank("base" if base else "hist", at) | {"yuan": {r["user_id"]: -r["y"] for r in flow if r["y"] > 0}}
+    rec = blank("base" if base else "hist", at) | {"yuan": {r["user_id"]: -r["y"] for r in flow if r["y"] > 0},
+                                                   "xp": dict.fromkeys(helped, INV_XP[1]), "track": [[u, "border", 1] for u in helped]}
     # talon paytida hamma ko'chaning hisobi yangilangan: egasiz qolganlarida o'sha vaqt muhrlanib qolgan
     hit = await db.val("SELECT MIN(last_tick) FROM territories WHERE last_tick>=?", at) or at
     gone = {t["id"] for t in await db.all("SELECT id FROM territories WHERE owner_id IS NULL AND open=1 AND special=0 AND last_tick BETWEEN ? AND ?", hit, hit + 90)}
@@ -985,10 +1019,10 @@ async def plan(rec, take=False) -> dict:
 
 
 async def undo(bot, iid, take=False) -> dict:
-    """Bosqin oqibatlarini to'liq qaytaradi. take — boshqalar olib qo'ygan ko'chalar ham egasiga qaytadi."""
+    """Bo'lib o'tgan bosqinni bekor qiladi: oqibati qaytadi, mukofoti olib qo'yiladi, izi o'chadi. take — boshqalar olib qo'ygan ko'chalar ham egasiga qaytadi."""
     inv = next(iter(await undoable(iid)), None)
     rec = await record(inv) if inv else None
-    if not rec or not await db.change("UPDATE invasion SET result='undone' WHERE id=? AND result IN ('win','lose')", inv["id"]):
+    if not rec or not await db.change("UPDATE invasion SET result='off' WHERE id=? AND result IN ('win','lose')", inv["id"]):
         return {}
     from .config import DB_PATH
     if DB_PATH != ":memory:":           # nimadir noto'g'ri chiqsa, shu nusxa bilan ortga qaytish mumkin
@@ -996,7 +1030,7 @@ async def undo(bot, iid, take=False) -> dict:
     with db.source("admin"):
         out = await give_back(bot, rec, take)
     await db.run("DELETE FROM inv_undo WHERE inv_id=?", inv["id"])
-    await book.add("undo", iid=inv["id"])
+    await forget(bot, inv["id"])
     for o in await undoable():          # keyingi bosqinda ketgan ko'cha bu bosqin zarari bilan yozilgan: u ham tuzatiladi
         other = await record(o) if o["id"] > inv["id"] else None
         for s in other["streets"] if other else []:
@@ -1005,9 +1039,16 @@ async def undo(bot, iid, take=False) -> dict:
                 s["barricade_hp"] = min(BARRICADE[s["barricade_level"]]["hp"], s["barricade_hp"] + rec["bars"][s["tid"]])
         if other:
             await save(o["id"], other)
-    await msg.group_post(bot, f"↩️ <b>Bosqin oqibatlari bekor qilindi!</b>\n\n{esc(inv['don'])} ({esc(inv['city'])}) bosqinidan oldingi holat tiklandi:\n"
-                              f"🏙 Egasiga qaytgan ko'chalar: {out['streets']}\n💴 Qaytarilgan pul: {money(out['yuan'])}\n👥 Safga qaytganlar: {num(out['men'])} kishi")
+    await msg.group_post(bot, f"↩️ <b>Bosqin bekor qilindi!</b>\n\n{esc(inv['don'])} ({esc(inv['city'])}) bosqinidan oldingi holat tiklandi:\n"
+                              f"🏙 Egasiga qaytgan ko'chalar: {out['streets']}\n💴 Qaytarilgan pul: {money(out['yuan'])}\n👥 Safga qaytganlar: {num(out['men'])} kishi"
+                              + (f"\n🎁 Qaytarib olingan mukofot: {money(out['took'])} va {num(out['xp'])} obro'" if out["took"] or out["xp"] else ""))
     return out
+
+
+async def uncount(uid, event, n, at):
+    """Bosqinda qo'shilgan hisoblagichni (vazifalar, rekordlar) orqaga suradi."""
+    for period in (f"d:{progress.day_key(at)}", f"w:{progress.week_key(at)}", "all"):
+        await db.run("UPDATE counters SET n=MAX(0, n-?) WHERE user_id=? AND period=? AND event=?", n, uid, period, event)
 
 
 async def give_back(bot, rec, take) -> dict:
@@ -1043,17 +1084,39 @@ async def give_back(bot, rec, take) -> dict:
             await db.run("UPDATE territories SET barricade_hp=? WHERE id=?", min(BARRICADE[t["barricade_level"]]["hp"], t["barricade_hp"] + hp), tid)
     await db.many("INSERT OR IGNORE INTO market(territory_id, seller, price, created) SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM territories WHERE id=? AND owner_id=?)",
                   [(*m, m[0], m[1]) for m in rec["market"]])
-    back = food = 0
+    back = food = took = xp = 0
+    short = []
     for uid, y in rec["yuan"].items():
-        if await db.change("UPDATE players SET yuan=MAX(0, yuan-?) WHERE user_id=?", y, uid):
-            back += max(0, -y)
-            tell(uid, f"💴 +{money(-y)}: talangan pul" if y < 0 else f"💴 −{money(y)}: o'lja ulushi qaytarib olindi")
+        if y < 0 and await db.change("UPDATE players SET yuan=yuan+? WHERE user_id=?", -y, uid):
+            back -= y
+            tell(uid, f"💴 +{money(-y)}: talangan pul")
     for box, title in (("income", "ko'chalar bermay qolgan daromad"), ("fix", "ta'mirlashga ketgan pul"), ("heal", "davolashga ketgan pul"), ("value", "")):
         for uid, (y, f) in todo[box].items():
             await db.run("UPDATE players SET yuan=yuan+?, food=food+? WHERE user_id=?", y, f, uid)
             back, food = back + y, food + f
             if title:
                 tell(uid, f"💴 +{money(y)}" + (f" va +{game.food_str(f)}" if f else "") + f": {title}")
+    # mukofot qaytarib olinadi: yuqoridagi pullar qo'shilgandan keyin, sarflab yuborgan bo'lsa — borini
+    for uid, y in rec["yuan"].items():
+        p = await game.get_player(uid) if y > 0 else None
+        if p:
+            got = min(y, max(0, int(p["yuan"])))
+            await db.run("UPDATE players SET yuan=MAX(0, yuan-?) WHERE user_id=?", got, uid)
+            took += got
+            tell(uid, f"🎁 −{money(got)}: bosqin o'ljasi qaytarib olindi")
+            if got < y:
+                short.append((p["gang"], y - got))
+    this_week = progress.week_key(rec["at"]) == progress.week_key()
+    for uid, n in rec["xp"].items():
+        if not await db.change("UPDATE players SET xp=MAX(0, xp-?), week_xp=MAX(0, week_xp-?) WHERE user_id=?", n, n if this_week else 0, uid):
+            continue
+        xp += n
+        tell(uid, f"✨ −{num(n)} obro': bosqin uchun berilgani")
+        if gift := await progress.lower(uid, n):
+            took += gift
+            tell(uid, f"⬇️ −{money(gift)}: shu obro' bilan olingan daraja sovg'asi")
+    for uid, what, n in rec["track"]:
+        await uncount(uid, what, n, rec["at"])
     # odamlar: tiriklar kasalxonadan chiqadi, halok bo'lganlar qaytadi, qo'riqchilar smenasi tugamagan bo'lsa postiga turadi
     ruler = {t["id"]: t["owner_id"] for t in await db.all("SELECT id, owner_id FROM territories WHERE owner_id IS NOT NULL")}
     healed = await db.change("UPDATE members SET status='home', until=NULL WHERE status='hospital' AND id IN (SELECT value FROM json_each(?))",
@@ -1070,12 +1133,12 @@ async def give_back(bot, rec, take) -> dict:
             total[uid] = total.get(uid, 0) + n
     for uid, n in total.items():
         tell(uid, f"👥 Halok bo'lgan {num(n)} kishi safga qaytdi")
-        for period in (f"d:{progress.day_key(rec['at'])}", f"w:{progress.week_key(rec['at'])}", "all"):
-            await db.run("UPDATE counters SET n=MAX(0, n-?) WHERE user_id=? AND period=? AND event='dead'", n, uid, period)
+        await uncount(uid, "dead", n, rec["at"])
     for i, tid, _ in rec["heroes"]:
         await db.run("UPDATE heroes SET status='home', territory_id=NULL, until=0 WHERE id=? AND status='rest' AND until<=?", i, rec["at"] + HERO_REST_H * 3600 + 60)
         await db.run("UPDATE heroes SET status='guard', territory_id=? WHERE id=? AND status='home' AND user_id=? "
                      "AND NOT EXISTS(SELECT 1 FROM heroes h WHERE h.status='guard' AND h.territory_id=?)", tid, i, ruler.get(tid), tid)
     for uid, lines in own.items():
-        await msg.notify(bot, uid, "↩️ <b>Bosqin oqibatlari bekor qilindi!</b>\n\n" + "\n".join(lines))
-    return {"streets": streets, "yuan": back, "food": food, "men": sum(total.values()) + healed, "skipped": skipped}
+        await msg.notify(bot, uid, "↩️ <b>Bosqin bekor qilindi!</b>\n\n" + "\n".join(lines))
+    return {"streets": streets, "yuan": back, "food": food, "men": sum(total.values()) + healed, "skipped": skipped,
+            "took": took, "xp": xp, "short": sorted(short, key=lambda x: -x[1])}

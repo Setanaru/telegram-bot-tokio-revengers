@@ -72,6 +72,17 @@ async def add_xp(uid, n):
             await reward_inviter(uid)
 
 
+async def lower(uid, n) -> int:
+    """n obro' qaytarib olingach: tushib ketgan darajalarning sovg'asini ham oladi (qayta chiqsa, yana beriladi). Olingan pul."""
+    p, took = await db.one("SELECT xp, yuan FROM players WHERE user_id=?", uid), 0
+    for lvl in range(level_of(p["xp"]) + 1, level_of(p["xp"] + n) + 1):
+        if await db.change("DELETE FROM claims WHERE user_id=? AND key=?", uid, f"lvl:{lvl}"):
+            took += min(LEVEL_REWARD_MAX, LEVEL_REWARD * lvl)
+    took = min(took, max(0, int(p["yuan"])))
+    await db.run("UPDATE players SET yuan=MAX(0, yuan-?) WHERE user_id=?", took, uid)
+    return took
+
+
 async def reward(uid, yuan=0, food=0, xp=0):
     if yuan or food:
         await db.run("UPDATE players SET yuan=yuan+?, food=food+? WHERE user_id=?", int(yuan), int(food), uid)

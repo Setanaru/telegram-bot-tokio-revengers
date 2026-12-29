@@ -135,7 +135,7 @@ async def new_season(bot) -> int:
         await db.set_setting("don_decree_at", 0)
         await game.set_war(False)
         await db.set_setting("war_until", 0)
-        for table in ("members", "attacks", "police", "missions", "invasion", "inv_undo", "market", "sales", "counters", "spies", "invites", "raids", "kisaki_deals", "kisaki_jobs"):
+        for table in ("members", "attacks", "police", "missions", "invasion", "inv_undo", "inv_msgs", "market", "sales", "counters", "spies", "invites", "raids", "kisaki_deals", "kisaki_jobs"):
             await db.run(f"DELETE FROM {table}")
         await db.set_setting("kisaki", "")
         await db.set_setting("saga", "")            # bosqin raqamlari boshidan boshlanadi: eski hikoya yangisiga aralashmasin

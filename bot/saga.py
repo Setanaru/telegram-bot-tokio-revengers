@@ -301,6 +301,14 @@ async def load(iid) -> dict:
     return s if s.get("id") == iid else {"id": iid, "n": 0, "log": []}
 
 
+async def forget(iid):
+    """Bosqin bekor qilindi: hikoyasi va yashirin natijasi ham o'chadi."""
+    for key in ("saga", "saga_out"):
+        if json.loads(await db.get_setting(key) or "{}").get("id") == iid:
+            await db.set_setting(key, "")
+    await book.forget(iid)
+
+
 async def outcome(iid):
     """Yopilgan chegaradagi jangning hisoblab qo'yilgan natijasi (bo'lmasa — None)."""
     o = json.loads(await db.get_setting("saga_out") or "{}")
@@ -466,6 +474,8 @@ async def tick(bot, inv):
     trio = opts_of(inv)["heroes"]
     d["hire"] = random.Random(inv["id"]).choice(CREW if d["crew"] else HIRE).format(trio=", ".join(f"<b>{heroes.name({'key': k})}</b>" for k in trio), **{k: d[k] for k in ("don", "city", "man", "lead", "wall", "back", "zl")}) if trio else ""
     title, text = tell(n, d, random.Random(inv["id"] * 100 + n), o)
+    if (await invasion.current() or {}).get("id") != inv["id"]:        # shu orada admin bekor qildi
+        return
     s["who"] = {k: d[k] for k in ("chief", "h1", "solo", "gangs", "ours")} if d["ours"] else {}
     s["n"], s["log"] = due, (s["log"] + [[n + 1, title, text]])[-2:]
     await db.set_setting("saga", json.dumps(s))        # avval saqlanadi: xato bo'lsa ham bob ikki marta chiqmaydi

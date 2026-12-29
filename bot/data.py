@@ -352,6 +352,7 @@ INV_HOME_PART = 0.7               # chegarani yorib o'tgan dushmanning shuncha q
 INV_HQ_PART = 0.3                 # chegarani yorib o'tgan dushmanning shuncha qismi Don hududiga boradi va qo'riqchilari bilan urishadi
 INV_SURPRISE = 0.5                # uyda o'tirganlar jangga tayyor emas: kuchining shuncha qismi bilan urishadi
 INV_HELPED = 0.5                  # chegaraga odam yuborgan to'daning uyiga shuncha baravar kam dushman boradi
+INV_XP = (60, 20)                 # bosqinda chegarada turganlarga obro': yutsa, yutqazsa
 INV_UNDO_DAYS = 10                # shuncha kungacha bo'lgan oxirgi bosqin oqibatini qaytarish mumkin
 INV_KEEP = 4                      # uylarga hujumda to'dada kamida shuncha odam qoladi
 INV_MIX = {"talaba": 0.35, "bezori": 0.30, "mopedchi": 0.15, "kaltakchi": 0.20}

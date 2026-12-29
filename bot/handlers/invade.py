@@ -1,4 +1,4 @@
-"""Admin: 🚨 bosqin nazorati — tarkibini tuzish, yo'ldagisini bekor qilish, oxirgisining oqibatini qaytarish."""
+"""Admin: 🚨 bosqin nazorati — tarkibini tuzish, yo'ldagisini va bo'lib o'tganini bekor qilish."""
 import json
 import re
 
@@ -16,7 +16,7 @@ from .admin import esc, find_player, log
 router = Router()
 router.message.filter(Can("inv"))
 router.callback_query.filter(Can("inv"))
-owner = F.from_user.id.in_(ADMIN_IDS)       # oqibatini qaytarish, chorrahani bo'shatish va avtomatikani faqat bosh admin boshqaradi
+owner = F.from_user.id.in_(ADMIN_IDS)       # bo'lib o'tganini bekor qilish, chorrahani bo'shatish va avtomatikani faqat bosh admin boshqaradi
 num, money = game.num, game.money
 NO = "yo'q"
 STEPS_INV = (1, 10, 50, 100, 500)
@@ -55,7 +55,7 @@ def when(inv) -> str:
 
 
 async def pick(iid):
-    """(bosqin, yozuvi) — oqibatini qaytarish mumkin bo'lsa, aks holda (None, None)."""
+    """(bosqin, yozuvi) — bekor qilish mumkin bo'lsa, aks holda (None, None)."""
     inv = next(iter(await invasion.undoable(iid)), None)
     return inv, await invasion.record(inv) if inv else None
 
@@ -76,9 +76,9 @@ async def cb_inv(cb: CallbackQuery, state: FSMContext):
         text = "Hozir bosqin yo'q."
         rows.append([("🛠 Yangi bosqin tayyorlash", "adm_ic")])
     if past:
-        text += "\n\n📜 Oxirgi bosqinlar — oqibatini qaytarish mumkin:\n" + "\n".join(
+        text += "\n\n📜 Oxirgi bosqinlar — bekor qilish mumkin:\n" + "\n".join(
             f"• {when(x)} — {esc(x['don'])} ({esc(x['city'])}): " + ("🏆 qaytarilgan" if x["result"] == "win" else "💀 yengilganmiz") for x in past)
-        rows += [[(f"↩️ {when(x)} bosqini zararini qaytarish", f"adm_iu:{x['id']}")] for x in past]
+        rows += [[(f"↩️ {when(x)} bosqinini bekor qilish", f"adm_iu:{x['id']}")] for x in past]
     held = game.garrison(await game.get_hq())
     if held and boss:
         text += f"\n\n🎩 {DON_STREET[1]} <b>{esc(held['don'])}</b> qo'lida: {game.count_str(held['units'])}"
@@ -109,11 +109,11 @@ async def cb_inv_act(cb: CallbackQuery, state: FSMContext):
     else:
         n = await invasion.cancel(cb.bot)
         if n is None:
-            await alert(cb, "Kech: jang allaqachon boshlangan. Oqibatini «↩️» tugmasi bilan qaytarish mumkin.")
+            await alert(cb, "Kech: jang tugab bo'lgan. Endi uni «↩️» tugmasi bilan bekor qiling.")
         else:
             await log(cb.from_user.id, f"Bosqin bekor qilindi: {inv['don']} ({inv['city']})")
             await staff.tell_owners(cb.bot, cb.from_user.id, "❌ bosqinni bekor qildi.")
-            await alert(cb, f"❌ Bosqin bekor qilindi. Chegaradan {n} kishi uyga qaytdi.")
+            await alert(cb, f"❌ Bosqin bekor qilindi. Chegaradan {n} kishi uyga qaytdi, xabarlari o'chirilyapti.")
     await cb_inv(cb, state)
 
 
@@ -124,7 +124,7 @@ async def cb_free_hq(cb: CallbackQuery, state: FSMContext):
         await alert(cb, "Chorrahada bosqinchi yo'q.")
     elif cb.data == "adm_ifree":
         await show(cb, f"🎩 <b>{esc(held['don'])}</b> odamlari {DON_STREET[1]}dan chiqarilsinmi?\n\nTaxtga hozirgi eng kuchli faol sardor o'tiradi. "
-                       "Eski Donni qaytarmoqchi bo'lsangiz, buning o'rniga bosqin zararini qaytaring.",
+                       "Eski Donni qaytarmoqchi bo'lsangiz, buning o'rniga bosqinni bekor qiling.",
                    [[("✅ Ha, chiqarilsin", "adm_ifree:yes"), ("❌ Yo'q", "adm_inv")]])
         return
     else:
@@ -251,7 +251,7 @@ async def msg_units(msg: Message, state: FSMContext):
     await msg.answer(f"✅ Dushman: {game.count_str(d['units'])}\n{await power_line(d)}", reply_markup=kb([[("🛠 Bosqinga qaytish", "adm_ic")]]))
 
 
-# ------------------------------------------------------------------ bosqin oqibatini qaytarish
+# ------------------------------------------------------------------ bo'lib o'tgan bosqinni bekor qilish
 @router.callback_query(owner, F.data.regexp(r"^adm_iu(:[0-9]{1,9}(:take)?)?$"))
 async def cb_undo(cb: CallbackQuery, state: FSMContext):
     await state.clear()
@@ -278,14 +278,15 @@ async def cb_undo(cb: CallbackQuery, state: FSMContext):
     lost, prize = -sum(y for y in rec["yuan"].values() if y < 0), sum(y for y in rec["yuan"].values() if y > 0)
     worn = sum([bool((await game.get_territory(tid))["damage"]) for tid in rec["damage"]])
     about = " (taxminan)" if rec["src"] != "live" else ""
-    text = (f"↩️ <b>Bosqin zararini qaytarish</b>\n\n{esc(inv['don'])} ({esc(inv['city'])}), {when(inv)}\n\n"
+    text = (f"↩️ <b>Bosqinni bekor qilish</b>\n\n{esc(inv['don'])} ({esc(inv['city'])}), {when(inv)}\n\n"
             f"🏙 <b>Ko'chalar: {len(lines)} ta</b>\n" + "\n".join(lines[:25] + ([f"… yana {len(lines) - 25} ta"] if len(lines) > 25 else [])) + ("\n" if lines else "")
-            + f"\n💸 Talangan pul: <b>{money(lost)}</b>" + (f"\n🎁 O'yinchilardan qaytib olinadigan o'lja: <b>{money(prize)}</b>" if prize else "")
+            + f"\n💸 Talangan pul: <b>{money(lost)}</b>" + (f"\n🎁 Qaytarib olinadigan mukofot: <b>{money(prize)}</b> va <b>{num(sum(rec['xp'].values()))} obro'</b>" if prize or rec["xp"] else "")
             + f"\n💴 Ko'chalar bermay qolgan daromad: <b>{money(total['income'][0])}</b> va {game.food_str(total['income'][1])}"
             + f"\n🔧 Ko'chalar zarari tuzatiladi: {worn} ta, ta'mirlaganlarga <b>{money(total['fix'][0])}</b>"
             + f"\n👥 Halok bo'lganlar tiriladi: <b>{num(len(rec['dead']))}</b> kishi{about}"
             + f"\n🏥 Yaradorlar tuzaladi: {num(len(rec['hurt']))} kishi, davolatganlarga <b>{money(total['heal'][0])}</b>"
             + (f"\n🛡 Qo'riqchilar postiga qaytadi: {num(len(rec['guards']))} kishi" if rec["guards"] else ""))
+    text += "\n\n🧹 Bosqinning kitobdagi boblari va oxirgi 2 kunda yuborilgan hamma xabarlari o'chadi."
     if rec["src"] == "hist":
         text += ("\n\n⚠️ Bosqindan oldingi baza nusxasi topilmadi, egalar janglar tarixidan taxmin qilindi. Nusxangiz bo'lsa, uni serverda "
                  "<code>eski.db</code> nomi bilan <code>tokyo.db</code> yoniga qo'ying va bu sahifani qayta oching.")
@@ -302,7 +303,7 @@ async def cb_undo(cb: CallbackQuery, state: FSMContext):
         rows.append([("🏴 Olinganlariga tegmaslik" if take else "🏴 Olinganlarini ham qaytarish", f"adm_iu:{iid}" if take else f"adm_iu:{iid}:take")])
     if total["value"][0]:
         text += f"\n💰 Qaytmaydigan ko'chalar egasiga qiymati pul bilan beriladi: <b>{money(total['value'][0])}</b>"
-    rows.append([("✅ Hammasini qaytarish", f"adm_iy:{iid}:{int(bool(take))}")])
+    rows.append([("✅ Ha, bekor qilinsin", f"adm_iy:{iid}:{int(bool(take))}")])
     await show(cb, text, rows + [BACK_INV])
 
 
@@ -350,7 +351,10 @@ async def cb_undo_yes(cb: CallbackQuery, state: FSMContext):
         await alert(cb, "Qaytariladigan bosqin yo'q yoki u allaqachon qaytarilgan.")
         await cb_inv(cb, state)
         return
-    await log(cb.from_user.id, f"Bosqin zarari qaytarildi: {out['streets']} ko'cha, {out['yuan']} ¥, {out['men']} kishi")
-    await show(cb, f"✅ <b>Bosqin zarari qaytarildi!</b>\n\n🏙 Ko'chalar: {out['streets']}\n💴 Pul: {money(out['yuan'])}\n🍙 Oziq: {game.food_str(out['food'])}\n👥 Safga qaytdi: {num(out['men'])} kishi"
+    await log(cb.from_user.id, f"Bosqin bekor qilindi: {out['streets']} ko'cha, {out['yuan']} ¥, {out['men']} kishi qaytdi, {out['took']} ¥ va {out['xp']} obro' olindi")
+    await show(cb, f"✅ <b>Bosqin bekor qilindi!</b>\n\n🏙 Ko'chalar: {out['streets']}\n💴 Pul: {money(out['yuan'])}\n🍙 Oziq: {game.food_str(out['food'])}\n👥 Safga qaytdi: {num(out['men'])} kishi"
+               + (f"\n🎁 Qaytarib olindi: {money(out['took'])} va {num(out['xp'])} obro'" if out["took"] or out["xp"] else "")
+               + ("\n\n💸 <b>Mukofotni sarflab yuborganlar</b> (yetmagan pul): " + ", ".join(f"{esc(g)} — {money(n)}" for g, n in out["short"][:15])
+                  + (f" va yana {len(out['short']) - 15} ta" if len(out["short"]) > 15 else "") if out["short"] else "")
                + ("\n\n⚠️ <b>Qaytmagan ko'chalar:</b>\n" + "\n".join(f"• {x}" for x in out["skipped"][:25]) if out["skipped"] else "")
-               + "\n\nO'yinchilarga shaxsiy xabar, guruhga umumiy xabar ketdi.", [BACK_INV])
+               + "\n\n🧹 Bosqin xabarlari o'chirilyapti. O'yinchilarga shaxsiy xabar, guruhga umumiy xabar ketdi.", [BACK_INV])

@@ -788,8 +788,36 @@ async def record(inv):
             rec[k] = {int(x): v for x, v in rec[k].items()}
         rec["damage"] = {t: v if isinstance(v, list) else [v, None] for t, v in rec["damage"].items()}
         rec["hurt"] = [m if isinstance(m, list) else [m, None, None] for m in rec["hurt"]]
-        rec["dead"] = [(m + [None, None])[:4] for m in rec["dead"]]
+        rec["dead"] = [(m + [None, None, 0][len(m) - 2:])[:5] for m in rec["dead"]]
     return rec
+
+
+async def lenders() -> set:
+    """Vaqtincha odam olganlar. Bitim tugagan bo'lsa, ular qaytmaydi."""
+    s = json.loads(await db.get_setting("kisaki") or "null")
+    return {r["user_id"] for r in await db.all("SELECT user_id FROM kisaki_deals WHERE state='in'")} if s and s["stage"] != "throne" else set()
+
+
+async def give_missed(bot):
+    """Bir martalik: 2026-12-29 dagi bosqin bekor qilinganda vaqtincha berilgan odamlarning halok bo'lgani qaytmay qolgan edi."""
+    if await db.get_setting("lent_back"):
+        return
+    await db.set_setting("lent_back", 1)
+    inv = await db.one("SELECT arrive_at FROM invasion WHERE result='off' AND arrive_at BETWEEN 1798530000 AND 1798551000 ORDER BY id DESC LIMIT 1")
+    s = json.loads(await db.get_setting("kisaki") or "null")
+    if not inv:
+        return
+    from .kisaki import face
+    from .raiders import compose
+    for d in await db.all("SELECT user_id, got FROM kisaki_deals WHERE user_id IN (SELECT value FROM json_each(?))", json.dumps(list(await lenders()))):
+        uid, all_ = d["user_id"], round(s["men"] * face(s)["mul"][0])
+        gone = all_ * d["got"] // KIS_PARTS - await db.val("SELECT COUNT(*) FROM members WHERE owner_id=? AND secret=1", uid)
+        n = min(gone, await db.val("SELECT n FROM counters WHERE user_id=? AND period=? AND event='dead'", uid, f"d:{progress.day_key(inv['arrive_at'])}") or 0)
+        if n > 0:
+            for u, k in compose(n).items():
+                await game.add_members(uid, u, k, secret=1)
+            await uncount(uid, "dead", n, inv["arrive_at"])
+            await msg.notify(bot, uid, f"👥 Bekor qilingan bosqinda halok bo'lgan yana {num(n)} kishi safingizga qaytdi.")
 
 
 async def startup():
@@ -1124,12 +1152,15 @@ async def give_back(bot, rec, take) -> dict:
     await db.many("UPDATE members SET status='guard', territory_id=?, until=? WHERE id=? AND status='home' AND owner_id=?",
                   [(tid, until, i, ruler[tid]) for i, tid, until in rec["hurt"] + rec["guards"] if tid in ruler and (until or 0) > ts])
     men, total = {}, {}
-    for uid, u, tid, until in rec["dead"]:
+    lent = await lenders()
+    for uid, u, tid, until, secret in rec["dead"]:
+        if secret and uid not in lent:
+            continue
         post = (tid, until) if tid and ruler.get(tid) == uid and (until or 0) > ts else (None, None)
-        men[uid, u, post] = men.get((uid, u, post), 0) + 1
-    for (uid, u, (tid, until)), n in men.items():
+        men[uid, u, post, secret] = men.get((uid, u, post, secret), 0) + 1
+    for (uid, u, (tid, until), secret), n in men.items():
         if await game.get_player(uid):
-            await game.add_members(uid, u, n, "guard" if tid else "home", tid, until)
+            await game.add_members(uid, u, n, "guard" if tid else "home", tid, until, secret)
             total[uid] = total.get(uid, 0) + n
     for uid, n in total.items():
         tell(uid, f"👥 Halok bo'lgan {num(n)} kishi safga qaytdi")

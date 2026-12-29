@@ -274,6 +274,10 @@ async def startup(bot):
     await watch.startup()
     await invasion.startup()        # kunlik nusxa yangilanmasidan oldin: undan bosqingacha bo'lgan holat o'qiladi
     await season.startup()
+    try:
+        await invasion.give_missed(bot)
+    except Exception:
+        log.exception("invasion.give_missed")
     await book.startup()
     await quiz.startup(bot)
     await premium.load_badges()

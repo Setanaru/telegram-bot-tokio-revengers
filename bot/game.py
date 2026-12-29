@@ -1015,7 +1015,7 @@ async def handle_wounded(units_down, fatal, rate=DEATH_BASE):
             was = {r["id"]: r for r in await db.all("SELECT id, type, status, territory_id, until, secret FROM members WHERE id IN (SELECT value FROM json_each(?))", json.dumps(ids))}
             post = lambda r: [r["territory_id"], r["until"]] if r["status"] == "guard" or r["status"] == "border" and r["territory_id"] else [None, None]      # qo'riqdagi o'rni (chegaraga o'sha yerdan borgan bo'lsa ham)
             rec["hurt"] += [[i, *post(was[i])] for i in to_bed if i in was]
-            rec["dead"] += [[owner, was[i]["type"], *post(was[i])] for i in dead + lost if i in was and not was[i]["secret"]]
+            rec["dead"] += [[owner, was[i]["type"], *post(was[i]), was[i]["secret"]] for i in dead + lost if i in was]
         await db.conn.executemany("UPDATE members SET status='hospital', territory_id=NULL, attack_id=NULL, invasion_id=NULL, "
                                   "until=? WHERE id=? AND owner_id=?", [(until, i, owner) for i in to_bed])
         await db.conn.executemany("DELETE FROM members WHERE id=? AND owner_id=?", [(i, owner) for i in dead + lost])

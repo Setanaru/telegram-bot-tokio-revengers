@@ -3,7 +3,7 @@ import asyncio
 import logging
 import random
 
-from . import bank, book, db, don, festival, game, heroes, invasion, kisaki, msg, news, premium, quiz, raiders, season, watch
+from . import bank, book, db, don, festival, game, heroes, invasion, kisaki, msg, news, premium, quiz, raiders, season, warplan, watch
 from .data import *  # noqa: F401,F403
 from .progress import day_key, local, reward, today, track, week_key
 
@@ -163,12 +163,13 @@ async def war_schedule(bot):
     if on and until and until <= now():
         await stop_war(bot)
         return
-    sched = await db.get_setting("war_sched")        # "20-2" — har kuni 20:00 da 2 soat
-    if sched and not on:
-        hour, dur = map(int, sched.split("-"))
-        if local().hour == hour and await db.get_setting("war_auto_day") != day_key():
-            await db.set_setting("war_auto_day", day_key())
-            await start_war(bot, dur)
+    for start, mins in await warplan.due():
+        await warplan.mark(start)
+        end = now() + mins * 60 if now() - start < 120 else start + mins * 60          # server kech yongan bo'lsa ham o'z vaqtida tugaydi
+        if not await game.war_enabled():
+            await start_war(bot, (end - now()) / 3600)
+        elif 0 < int(await db.get_setting("war_until", 0) or 0) < end:         # admin oldinroq ochgan: jadvaldagi vaqtgacha cho'ziladi
+            await db.set_setting("war_until", end)
 
 
 # ------------------------------------------------------------------ kun va hafta almashinuvi

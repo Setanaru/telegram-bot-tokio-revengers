@@ -51,7 +51,6 @@ class Admin(StatesGroup):
     mail_btn = State()
     promo = State()
     gift = State()
-    sched = State()
     season = State()
     chat = State()
     emoji = State()

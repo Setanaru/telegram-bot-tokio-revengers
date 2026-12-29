@@ -6,7 +6,7 @@ from aiogram import F, Router
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 
-from .. import db, game, heroes
+from .. import db, game, heroes, warplan
 from ..data import *  # noqa: F401,F403
 from ..ui import BACK, WarSearch, alert, cut, grid, kb, show
 from . import hero
@@ -24,7 +24,7 @@ async def cb_war(cb: CallbackQuery, player):
     home = await game.home_counts(p["user_id"])
     fb = await game.free_bikes(p)
     lines = ["⚔️ <b>To'dalar urushi</b>\n",
-             f"Holat: {'🔥 <b>OCHIQ</b>' if on else '🕊 yopiq — admin urushni yoqqanda e`lon qilinadi'}",
+             f"Holat: {'🔥 <b>OCHIQ</b>' if on else '🕊 yopiq — boshlanganda e`lon qilinadi'}",
              f"🏠 Hujumga tayyor (uyda): {game.count_str(home)}",
              f"🏍 Bo'sh mototsikllar: {sum(fb.values())} ta (🛵 mopedchilarga kerak emas)",
              f"⚔️ Yuborilgan hujumlar: {await game.attacks_out(p['user_id'])}/{ATTACKS_MAX}",
@@ -41,10 +41,8 @@ async def cb_war(cb: CallbackQuery, player):
             lines.insert(2, f"⏱ Tugashiga: {game.left(until - game.now())}")
         lines.append(f"🏙 Ochiq egasiz ko'chalar: {await game.open_count()} ta")
     else:
-        sched = await db.get_setting("war_sched")
-        if sched:
-            h, d = sched.split("-")
-            lines.append(f"🗓 Har kuni soat {h}:00 da {d} soat urush bo'ladi")
+        if nxt := await warplan.next_line():
+            lines.append(f"🗓 Keyingi urush: <b>{nxt}</b>")
         lines.append("\n🥊 Kutib o'tirmang — «💰 Pul topish» ichidagi Arena doim ochiq!")
     if p["shield_until"] > game.now():
         lines.append(shield_warn(p))

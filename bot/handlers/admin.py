@@ -9,7 +9,7 @@ from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, FSInputFile, Message
 
-from .. import bank, clash, db, demote, discount, festival, flash, game, heroes, news, progress, raiders, season, staff, world
+from .. import bank, clash, db, demote, discount, festival, flash, game, heroes, news, progress, raiders, season, staff, warplan, world
 from .. import msg as msg_
 from ..chats import CHATS
 from ..config import ADMIN_IDS
@@ -62,14 +62,14 @@ async def section(k) -> tuple:
     lines, rows, last = [], [], ("⬅️ Admin panel", "adm")
     onoff = lambda x: "✅" if x else "⏸"
     if k == "ev":
-        on, sched, hq = await game.war_enabled(), await db.get_setting("war_sched"), await game.get_hq()
+        on, hq = await game.war_enabled(), await game.get_hq()
         x2 = int(await db.get_setting("x2_until", 0) or 0) - game.now()
         don, held = await game.get_player(hq["owner_id"]) if hq["owner_id"] else None, game.garrison(hq)
-        lines = [await war_line(on), f"🗓 Avto-urush: {'har kuni ' + sched.replace('-', ':00 da, ') + ' soat' if sched else 'o`chiq'}",
+        lines = [await war_line(on), f"🗓 Keyingi urush: {await warplan.next_line() or 'rejalashtirilmagan'}",
                  f"💥 x2 daromad: {game.left(x2) + ' qoldi' if x2 > 0 else 'o`chiq'}", f"🏮 Festivallar: {'yoniq' if await festival.enabled() else 'o`chiq'}",
                  f"🎩 Don: {esc(don['gang']) if don else esc(held['don']) + ' (bosib olgan)' if held else 'yo`q'}"]
         rows = [war_buttons(on)]
-        btn = ([] if on else [("🔥 Cheksiz", "adm_war:99")]) + [("🗓 Avto-urush", "adm_sched"), ("💥 x2", "adm_x2"), ("🚨 Bosqin", "adm_inv"), ("🥷 Bezorilar", "adm_raid"), ("🐍 Kisaki", "adm_kis"),
+        btn = ([] if on else [("🔥 Cheksiz", "adm_war:99")]) + [("🗓 Urush jadvali", "adm_sched"), ("💥 x2", "adm_x2"), ("🚨 Bosqin", "adm_inv"), ("🥷 Bezorilar", "adm_raid"), ("🐍 Kisaki", "adm_kis"),
                                                                  ("🏮 Festival", "adm_fest"), ("🚫 Don olish", "adm_donx") if don else ("🎩 Yangi Don", "adm_don")]
     elif k == "pl":
         lines = [f"👥 Jami: {await db.val('SELECT COUNT(*) FROM players WHERE banned=0')} o'yinchi", f"🏙 Egasiz ochiq ko'chalar: {await game.open_count()}",
@@ -376,8 +376,6 @@ PROMPTS = {
     "adm_gift": (Admin.gift, "🎁 Hammaga sovg'a. Format: <code>yuan oziq</code>\nMasalan: <code>300 200</code>"),
     "adm_promo": (Admin.promo, "🎟 Yangi promokod. Format: <code>KOD yuan oziq necha_kishi</code>\n"
                                "Masalan: <code>TOKYO2026 500 300 50</code>\n\n/promos — mavjud kodlar, /delpromo KOD — o'chirish"),
-    "adm_sched": (Admin.sched, "🗓 Har kuni avtomatik urush (Toshkent vaqti). Format: <code>soat davomiyligi</code>\n"
-                               "Masalan: <code>20 2</code> — har kuni 20:00 dan 22:00 gacha.\nO'chirish uchun: <code>0</code>"),
     "adm_season": (Admin.season, "♻️ <b>Mavsum</b>\n\n🗓 Tugash muddatini belgilash uchun kun sonini yozing (masalan <code>30</code>) — "
                                  "o'yinchilar sanoqni ko'radi. Muddat tugaganda top 10 o'zi aniqlanib e'lon qilinadi, lekin hech narsa o'chmaydi: yangi mavsumni siz boshlaysiz.\n\n"
                                  "🏁 <b>Hozir yakunlash:</b> top, Don va rekordlar chempionlar tarixiga yoziladi, keyin hammaning puli, odamlari, bikelari, hududlari va darajasi "
@@ -765,23 +763,6 @@ async def msg_promo(msg: Message, state: FSMContext):
         await game.notify(msg.bot, ch, text, kb([[("🎁 Bonusni olish", await festival.link(msg.bot, "promo_" + m[1].upper()))]]))
     await msg.answer(f"✅ Promokod tayyor: <code>{m[1].upper()}</code>\n" + ("📢 Kanalga tugma bilan e'lon qilindi." if ch else
                      "⚠️ Kanal ulanmagan, e'lon chiqmadi (🛠 Admin panel → 📢 Obuna).") + f"\nQo'lda: /promo {m[1].upper()}", reply_markup=ADM_BACK)
-
-
-@router.message(Admin.sched, F.text, ~F.text.startswith("/"))
-async def msg_sched(msg: Message, state: FSMContext):
-    m = re.fullmatch(r"(\d{1,2})\s+(\d{1,2})", msg.text.strip())
-    if msg.text.strip() == "0":
-        await db.set_setting("war_sched", "")
-        text = "✅ Avto-urush o'chirildi."
-    elif m and int(m[1]) < 24 and 1 <= int(m[2]) <= 12:
-        await db.set_setting("war_sched", f"{int(m[1])}-{int(m[2])}")
-        text = f"✅ Har kuni soat {int(m[1])}:00 da {int(m[2])} soatlik urush boshlanadi (Toshkent vaqti)."
-    else:
-        await msg.answer("❗ Format: <code>20 2</code> yoki <code>0</code>", reply_markup=ADM_BACK)
-        return
-    await state.clear()
-    await log(msg.from_user.id, text[2:])
-    await msg.answer(text, reply_markup=ADM_BACK)
 
 
 @router.message(Admin.season, F.text, ~F.text.startswith("/"))

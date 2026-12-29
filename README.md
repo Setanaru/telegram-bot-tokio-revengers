@@ -209,7 +209,7 @@ Bot o'z kodini o'zgartirmaydi: «📄 Xatoning to'liq matni»ni dasturchiga yubo
 
 Bosh sahifada holat, urush tugmasi va 6 ta bo'lim bor: ⚔️ Voqealar, 👥 O'yinchilar, 💎 To'lovlar, 📢 E'lonlar, 📡 Kuzatuv, ⚙️ Sozlamalar (`SECTIONS`, bot/handlers/admin.py).
 
-- **Urush**: 1/2/3 soatlik (o'zi tugaydi) yoki cheksiz; «🗓 Avto-urush» — har kuni belgilangan soatda. Tugaganda guruhga hisobot.
+- **Urush**: 1/2/3 soatlik (o'zi tugaydi) yoki cheksiz; «🗓 Urush jadvali» — haftaning har kuniga alohida vaqt va davomiylik, bir martalik urushlar ham (`bot/warplan.py`). Tugaganda guruhga hisobot.
 - Kanaldagi har bir post ostida bot havolasi turadi (`BOT_LINK`, `bot/config.py`).
 - **Voqealar**: 💥 x2 daromad (2/6/24 soat), 🚨 bosqin nazorati (dushman soni, turi, mototsikli, vaqti va oqibatlarini tanlash, yo'ldagisini bekor qilish, oxirgi 3 tasidan istaganining zararini to'liq qaytarish — `tokyo.db.undo` qaytarishdan oldingi nusxa), 🎁 hammaga sovg'a, 🎟 promokod — kanalga tugma bilan avtomatik chiqadi (`/promos`, `/delpromo KOD`).
 - **📢 Xabar** — istalgan turdagi pochta (matn, rasm, video, fayl, ovoz, stiker, albom, so'rovnoma) havolali va o'yin tugmalari bilan; kimga borishi tanlanadi, kanal va guruhga ham chiqarsa bo'ladi (`bot/handlers/mail.py`).

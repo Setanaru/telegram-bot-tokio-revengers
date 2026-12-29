@@ -6,7 +6,7 @@ from aiogram import F, Router
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 
-from .. import db, game, heroes, twist, warplan
+from .. import db, game, heroes, trouble, twist, warplan
 from ..data import *  # noqa: F401,F403
 from ..ui import BACK, WarSearch, alert, cut, grid, kb, show
 from . import hero
@@ -29,6 +29,8 @@ async def cb_war(cb: CallbackQuery, player):
              f"🏍 Bo'sh mototsikllar: {sum(fb.values())} ta (🛵 mopedchilarga kerak emas)",
              f"⚔️ Yuborilgan hujumlar: {await game.attacks_out(p['user_id'])}/{twist.attacks_max()}",
              f"🗺 Hududlar + yo'ldagi hujumlar: {await game.slots_used(p['user_id'])}/{MAX_TERRITORIES}"]
+    if trouble.line(p):
+        lines.append(trouble.line(p))
     if on and twist.line():
         lines.insert(2, f"⚡️ <b>{twist.line()}</b>")
     mine = await db.all("SELECT * FROM attacks WHERE attacker_id=? AND done=0", p["user_id"])

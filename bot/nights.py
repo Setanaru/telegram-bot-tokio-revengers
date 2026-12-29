@@ -172,7 +172,8 @@ async def page(uid) -> tuple:
     """Bot ichidagi sahifa: hozirgi sahna va tugmalari."""
     s = await now_on()
     if not s:
-        nxt = next(((d, k, at) for d, k, at in await coming() if d not in await off()), None)
+        skip = await off()
+        nxt = next(((d, k, at) for d, k, at in await coming() if d not in skip), None)
         return "🎬 <b>Mavsum kechalari</b>\n\nHozir voqea ketmayapti." + (f"\n\nKeyingisi: <b>{warplan.when(nxt[2])}</b>\n<i>{tease(nxt[1])}</i>" if nxt else ""), []
     mine = await db.val("SELECT opt FROM night_votes WHERE night=? AND act=? AND user_id=?", s["id"], s["act"], uid)
     rows = [[(("✅ " if mine is not None and (i == mine or s["key"] == "cup" and s["act"] == 0) else "") + r[0][0], r[0][1])] for i, r in enumerate(buttons(s))]

@@ -796,6 +796,8 @@ def make_unit(m, mult=1.0, owner=None):
     if owner:
         mult *= 1 + TRAIN_BONUS.get(owner["tr_atk"], max(TRAIN_BONUS.values())) / 100
         hp *= 1 + TRAIN_BONUS.get(owner["tr_def"], max(TRAIN_BONUS.values())) / 100
+        if owner.get("nerf") == "flu" and owner["nerf_until"] > now():         # kulfat (trouble.py)
+            mult, hp = mult * (1 - TROUBLE_WEAK), hp * (1 - TROUBLE_WEAK)
     return {"id": m["id"], "owner": m["owner_id"], "type": m["type"], "hp": hp, "max": hp,
             "atk": u["atk"], "def": u["def"], "agi": u["agi"], "mult": mult}
 
@@ -810,7 +812,8 @@ def arm(a) -> None:
     from . import heroes, twist
     riders = sorted([m for m in a["m"] if m["type"] != "mopedchi"], key=lambda m: -UNITS[m["type"]]["atk"])
     bikes = ["kuchli"] * a["b_kuchli"] + ["kocha"] * a["b_kocha"] + ["eski"] * a["b_eski"]
-    bonus = {} if twist.on("rain") else {m["id"]: BIKES[b]["bonus"] for m, b in zip(riders, bikes)}         # jala: mototsikl zarbaga qo'shmaydi
+    k = TROUBLE_BIKES if a["p"].get("nerf") == "bikes" and a["p"]["nerf_until"] > now() else 1
+    bonus = {} if twist.on("rain") else {m["id"]: 1 + (BIKES[b]["bonus"] - 1) * k for m, b in zip(riders, bikes)}         # jala: mototsikl zarbaga qo'shmaydi
     a["u"] = [make_unit(m, bonus.get(m["id"], 1.0), a["p"]) for m in a["m"]]
     for h in a["h"]:
         heroes.join(h, a["u"])

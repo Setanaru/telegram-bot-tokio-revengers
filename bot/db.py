@@ -508,6 +508,7 @@ MIGRATIONS = [
     ("heroes", "agi", "INTEGER NOT NULL DEFAULT 0"),
     ("heroes", "iq", "INTEGER NOT NULL DEFAULT 0"),
     ("heroes", "weak_until", "INTEGER NOT NULL DEFAULT 0"),
+    ("players", "nerf", "TEXT NOT NULL DEFAULT ''"), ("players", "nerf_until", "INTEGER NOT NULL DEFAULT 0"),
     ("attacks", "alias", "TEXT NOT NULL DEFAULT ''"),         # Kisaki sherigi: jangda ko'rinadigan soxta to'da nomi
     ("kisaki_deals", "alias", "TEXT NOT NULL DEFAULT ''"),
     ("kisaki_jobs", "foe", "INTEGER NOT NULL DEFAULT 0"),      # 0 — nishon Don; aks holda rad etgan sardor raqami

@@ -665,6 +665,15 @@ NIGHT_YUAN, NIGHT_XP, NIGHT_END = 40, 5, (0, 100, 200)          # har ziyraklik 
 NIGHT_INV_H, NIGHT_INV_LONG = 2, {"2027-01-04": 12}           # bosqin: e'londan chegaraga yetib kelguncha soat; ayrim kunlarda uzoqroq
 CUP_REG_MIN, CUP_STEP_MIN, CUP_MAX, CUP_EDGE = 20, 15, 16, 1.2  # turnir: yozilish, davralar orasi, eng ko'p ishtirokchi, kuch farqining ta'siri
 CUP_PRIZES, CUP_GUESS = (1500, 800, 400), 80
+# --- kulfatlar (trouble.py): bosqin va oxirgi kundan boshqa urushsiz kunlarda
+TROUBLE_DAYS = [d for d, (k, _) in SEASON_NIGHTS.items() if k not in ("inv", "final")]
+TROUBLE_HAND_H = 3                            # admin qo'lda boshlasa, tanlovga shuncha soat
+TROUBLE_AT = (12 * 60 + 30, 19 * 60)          # kelishi va tanlov tugashi (kun boshidan daqiqa)
+TROUBLE_LUCK, TROUBLE_PRICE, TROUBLE_PRICE_MAX = 0.5, (40, 2), 500      # o'zi eplash ehtimoli; oldini olish narxi: (asos, har odamga), ko'pi bilan
+TROUBLE_ACTIVE_DAYS, TROUBLE_MIN_MEN = 2, 6   # shuncha kun kirmaganlarga va bundan kichik to'dalarga tegmaydi
+TROUBLE_WEAK, TROUBLE_BIKES = 0.10, 0.5       # gripp: zarba va jon; benzin: mototsikl buffining qoladigan qismi
+TROUBLE_FOOD, TROUBLE_CASH, TROUBLE_CASH_MAX = 0.20, 0.10, 800
+TROUBLE_FIRE, TROUBLE_FIRE_MAX, TROUBLE_JAIL, TROUBLE_JAIL_MAX = 20, 60, 0.08, 12
 # --- urush ichidagi burilishlar (twist.py): hammaga bir xil ta'sir qiladi
 TWIST_AT = ((0.28, 0.42), (0.62, 0.72))       # urush davomiyligining qaysi qismida chiqadi
 TWIST_MIN, TWIST_WAR_MIN = 20, 100            # burilish davomi (daqiqa); shundan qisqa urushda burilish bo'lmaydi

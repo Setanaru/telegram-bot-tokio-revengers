@@ -138,7 +138,7 @@ async def new_season(bot) -> int:
         for table in ("members", "attacks", "police", "missions", "invasion", "inv_undo", "inv_msgs", "market", "sales", "counters", "spies", "invites", "raids", "kisaki_deals", "kisaki_jobs"):
             await db.run(f"DELETE FROM {table}")
         await db.set_setting("kisaki", "")
-        for key in ("night", "twist", "stroll", "stroll_eyes"):
+        for key in ("night", "twist", "stroll", "stroll_eyes", "trouble"):
             await db.set_setting(key, "")
         await db.run("DELETE FROM night_votes")
         await db.set_setting("saga", "")            # bosqin raqamlari boshidan boshlanadi: eski hikoya yangisiga aralashmasin
@@ -151,7 +151,7 @@ async def new_season(bot) -> int:
                      "food_pending=0, barricade_level=0, barricade_hp=0, shield_until=0, weak_until=0, open=0, npc=100, garrison=''")
         await db.run("UPDATE players SET yuan=?, food=?, food_tick=?, beds=?, bikes_eski=0, bikes_kocha=0, bikes_kuchli=0, "
                      "role='sardor', commander_id=NULL, tax_earned=0, betrayals=0, last_work=0, xp=0, week_xp=0, tr_atk=0, tr_def=0, "
-                     "arena=1000, energy=12, energy_at=0, free_capture_at=0, homeless_since=0, comeback_at=0, shield_until=?",
+                     "arena=1000, nerf='', nerf_until=0, energy=12, energy_at=0, free_capture_at=0, homeless_since=0, comeback_at=0, shield_until=?",
                      START_YUAN, START_FOOD, ts, START_BEDS, ts + NEWBIE_SHIELD_H * 3600)
         players = await db.all("SELECT user_id FROM players WHERE banned=0")
         for p in players:

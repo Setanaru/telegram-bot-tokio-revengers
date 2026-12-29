@@ -59,13 +59,9 @@ async def menu_view(p):
     gift = p["streak_day"] != progress.day_key()
     sale = await discount.active()
     rows = [
-        [(f"📋 Vazifa 🎁{ready if ready < 10 else ''}" if ready else "📋 Vazifalar", "quests"), ("🎁 Sovg'a ❗" if gift else "🎁 Sovg'a", "gift"), ("💼 Ishlar", "miss")],
-        [("👥 To'dam", "gang"), ("🗺 Hududlar", "terr"), ("💴 Daromad", "income")],
-        [("⚔️ Urush", "war"), ("🕵️ Razvedka", "sp:0:0")] + ([("🤝 Ittifoq", "ally")] if ALLIANCE_ON else []),
-        [("🦸 Personajlar", "hx"), ("🏋️ Mashg'ulot", "train"), ("🥊 Arena", "arena")],
-        [("🌃 Tungi ko'cha", "street"), ("🏪 Hudud bozori", "mk:0")],
-        [("🛒 Do'kon", "shop"), ("🏦 Bank", "bank"), ("🎩 Don taxti", "don")],
-        [("🏆 Reyting", "top"), ("🗓 Mavsum", "season"), ("👤 Profil", "profile")],
+        [("⚔️ Urush 🔥" if war else "⚔️ Urush", "war"), ("👥 To'dam", "gang")] + ([("🤝 Ittifoq", "ally")] if ALLIANCE_ON else []),
+        [("💰 Pul topish" + (f" 🎁{ready + gift}" if ready or gift else ""), "earn"), ("🏪 Savdo", "trade")],
+        [("🏆 Reyting", "top"), ("👤 Profil", "profile")],
         [("💎 VIP" + (f" −{sale['pct']}%" if sale else " do'kon"), "vip"), ("⚙️ Yana", "more")] + ([("🛠 Admin panel", "adm")] if uid in ADMIN_IDS or uid in staff.STAFF else []),
     ]
     if sale:
@@ -119,6 +115,28 @@ async def run_pending(msg: Message, uid) -> bool:
     else:
         await msg.answer(await festival.join(uid), reply_markup=kb([[("🌃 Tungi ko'chalar", "street"), ("📋 Vazifalar", "quests")], [BACK]]))
     return True
+
+
+# ------------------------------------------------------------------ bosh menyu bo'limlari (⚔️ Urush — handlers/war.py)
+@router.callback_query(F.data == "earn")
+async def cb_earn(cb: CallbackQuery, player):
+    uid = player["user_id"]
+    p, ready = await game.get_player(uid), (await progress.overview(uid))["ready"]
+    gift, pend, food = p["streak_day"] != progress.day_key(), 0.0, 0.0
+    for t in await game.territories_of(uid):
+        pend += await game.settle(t)
+        food += t["food_pending"]
+    text = (f"💰 <b>Pul topish</b>\n\n💴 Pulingiz: {money(p['yuan'])}\n🗺 Hududlarda yig'ilgan: <b>{money(pend)}</b> va <b>{game.food_str(food)}</b>\n"
+            f"📋 Tayyor mukofotlar: {ready} ta\n🎁 Kunlik sovg'a: {'<b>sizni kutyapti!</b>' if gift else 'bugun olingan ✅'}")
+    await show(cb, text, [[("💴 Daromad", "income"), (f"📋 Vazifa 🎁{ready if ready < 10 else ''}" if ready else "📋 Vazifalar", "quests"), ("🎁 Sovg'a ❗" if gift else "🎁 Sovg'a", "gift")],
+                          [("💼 Ishlar", "miss"), ("🥊 Arena", "arena")], [("🌃 Tungi ko'cha", "street"), BACK]])
+
+
+@router.callback_query(F.data == "trade")
+async def cb_trade(cb: CallbackQuery, player):
+    p = await game.get_player(player["user_id"])
+    await show(cb, f"🏪 <b>Savdo</b>\n\n💴 Pulingiz: {money(p['yuan'])}\n\n🛒 <b>Do'kon</b> — odam, mototsikl va oziq\n🏘 <b>Hudud bozori</b> — ko'cha olish va sotish\n🏦 <b>Bank</b> — safe, ombor, kredit va omonat",
+               [[("🛒 Do'kon", "shop"), ("🏘 Hudud bozori", "mk:0")], [("🏦 Bank", "bank"), BACK]])
 
 
 @router.callback_query(F.data == "menu")
@@ -330,7 +348,7 @@ async def cb_top(cb: CallbackQuery, player):
     tab = cb.data.partition(":")[2]
     tab = tab if tab in TOPS else "p"
     tabs = [(("• " if k == tab else "") + v, f"top:{k}") for k, v in TOPS.items()]
-    await show(cb, await top_text(tab, player["user_id"]), [tabs[:3], tabs[3:], [BACK]])
+    await show(cb, await top_text(tab, player["user_id"]), [tabs[:3], tabs[3:], [("🗓 Mavsum", "season"), ("🎩 Don taxti", "don"), BACK]])
 
 
 @router.message(Command("top"), F.chat.type.in_({"group", "supergroup"}))

@@ -45,11 +45,11 @@ async def cb_war(cb: CallbackQuery, player):
         if sched:
             h, d = sched.split("-")
             lines.append(f"🗓 Har kuni soat {h}:00 da {d} soat urush bo'ladi")
-        lines.append("\n🥊 Kutib o'tirmang — Arena doim ochiq!")
+        lines.append("\n🥊 Kutib o'tirmang — «💰 Pul topish» ichidagi Arena doim ochiq!")
     if p["shield_until"] > game.now():
         lines.append(shield_warn(p))
-    await show(cb, "\n".join(lines), [[("🎯 Nishon", "wt:0"), ("🏙 Egasizlar", "wf"), ("🎩 Don taxti", "don")], [("🕵️ Razvedka", "sp:0:0"), BACK]] if on
-               else [[("🕵️ Razvedka", "sp:0:0"), ("🥊 Arena", "arena")], [("🌃 Tungi ko'cha", "street"), BACK]])
+    await show(cb, "\n".join(lines), ([[("🎯 Nishon", "wt:0"), ("🏙 Egasizlar", "wf")]] if on else [])
+               + [[("🗺 Hududlar", "terr"), ("🕵️ Razvedka", "sp:0:0")], [("🏋️ Mashg'ulot", "train"), ("🦸 Personajlar", "hx")], [("🎩 Don taxti", "don"), BACK]])
 
 
 @router.callback_query(F.data.startswith("wt:"))

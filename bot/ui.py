@@ -10,6 +10,10 @@ from .msg import parts, size
 
 log = logging.getLogger(__name__)
 BACK = ("⬅️ Bosh menyu", "menu")
+WAR, EARN, TRADE, TOP = ("⬅️ Urush", "war"), ("⬅️ Pul topish", "earn"), ("⬅️ Savdo", "trade"), ("⬅️ Reyting", "top")
+# bosh menyudagi bo'lim ichida turgan sahifalar: «orqaga» o'sha bo'limga qaytaradi (kalit — tugma ma'lumotining boshi)
+PARENT = {"terr": WAR, "sp": WAR, "train": WAR, "hx": WAR, "don": WAR, "quests": EARN, "gift": EARN, "miss": EARN, "income": EARN, "street": EARN, "arena": EARN,
+          "shop": TRADE, "bank": TRADE, "mk": TRADE, "season": TOP}
 SHORT = {"⬅️ Bosh menyu": "⬅️ Menyu", "🛠 Admin panel": "🛠 Admin", "📡 Jonli kuzatuv": "📡 Kuzatuv", "🦸 Personajlar": "🦸 Personaj"}      # uchta yonma-yon tursa
 WAIT_MAX = 5        # Telegram shuncha soniyagacha kuttirsa, sahifa o'zi kutib chiqadi
 
@@ -159,8 +163,17 @@ async def patient(call):
     return await call()
 
 
+def homeward(data, rows):
+    """Bo'lim ichidagi sahifada «Bosh menyu» o'rniga bo'limning o'ziga qaytish tugmasi turadi."""
+    up = PARENT.get(data) or PARENT.get((data or "").split(":")[0])
+    if not up or any(b[1] == up[1] for r in rows for b in r):
+        return rows
+    return [[up if b == BACK else b for b in r] for r in rows]
+
+
 async def show(cb: CallbackQuery, text: str, rows):
     """Xabarni joyida yangilaydi (inline menyu)."""
+    rows = homeward(cb.data, rows)
     (text, *rest), markup, m = parts(text), kb(rows), cb.message
     if rest:            # juda uzun sahifaning sig'gani ko'rinadi
         text += "\n…"

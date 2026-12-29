@@ -56,14 +56,14 @@ async def cb_season(cb: CallbackQuery):
             await log(cb.from_user.id, f"Kecha {'bekor' if off else 'qaytarildi'}: {d} {nights.title(key)}")
             await alert(cb, "⏸ Bu kecha bo'lmaydi." if off else "✅ Bu kecha yana taqvimda.")
         elif act == "g":
-            why = await nights.begin(cb.bot, key)
+            why = await nights.begin(cb.bot, key, d)
             if not why:
                 await nights.passed(d)
                 await log(cb.from_user.id, f"Kecha qo'lda boshlandi: {nights.title(key)}")
             await alert(cb, why or "▶️ Boshlandi, guruhga xabar ketdi.")
         if act != "g":
             off = d in await nights.off()
-            warn = f"\n\n⚠️ Bu haqiqiy bosqin: odamlar halok bo'lishi mumkin. E'londan {NIGHT_INV_H} soat keyin chegarada bo'ladi." if key == "inv" else \
+            warn = f"\n\n⚠️ Bu haqiqiy bosqin: odamlar halok bo'lishi mumkin. E'londan {nights.road(d)} soat keyin chegarada bo'ladi." if key == "inv" else \
                 f"\n\n🤕 Mushtlashgan personajlar {STROLL_REST_H} soat dam oladi." if key == "stroll" else "\n\n🕊 Hech kim hech narsa yo'qotmaydi."
             await show(cb, f"<b>{nights.title(key)}</b>\n🗓 {d[8:]}.{d[5:7]}, {hm}" + (" — ⏸ bekor qilingan" if off else "") + f"\n\n<i>{nights.tease(key)}</i>{warn}",
                        [[("▶️ Hozir boshlash", f"adm_ssn:g:{d}"), ("✅ Qaytarish" if off else "⏸ Bekor qilish", f"adm_ssn:s:{d}")], [("🎬 Taqvim", "adm_ssn"), ("🛠 Admin panel", "adm")]])

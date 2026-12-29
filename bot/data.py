@@ -657,12 +657,12 @@ HERO_MIN_FOOD = 35                       # qorni shu foizdan kam bo'lsa, hujum v
 HERO_REST_H = 4                          # yiqilgan personaj shuncha soat dam oladi
 # --- mavsum ssenariysi (nights.py): urush kunora, orasidagi kechalarda voqea. Vaqtlar Toshkent bo'yicha
 WAR_ALT = ("2026-12-30", 20 * 60, 120)        # birinchi urush kuni, kun boshidan daqiqa, davomiyligi; keyin har ikkinchi kun
-SEASON_NIGHTS = {"2026-12-31": ("yangiyil", "22:20"), "2027-01-02": ("poyezd", "20:00"), "2027-01-04": ("inv", "18:00"), "2027-01-06": ("xoin", "20:00"), "2027-01-08": ("cup", "20:00"),
+SEASON_NIGHTS = {"2026-12-31": ("yangiyil", "22:20"), "2027-01-02": ("poyezd", "20:00"), "2027-01-04": ("inv", "08:00"), "2027-01-06": ("xoin", "20:00"), "2027-01-08": ("cup", "20:00"),
                  "2027-01-10": ("stroll", "20:00"), "2027-01-12": ("poyga", "20:00"), "2027-01-14": ("chiroq", "20:00"), "2027-01-16": ("cup", "20:00"), "2027-01-18": ("inv", "18:00"),
                  "2027-01-20": ("oxirgi", "20:00"), "2027-01-22": ("final", "20:00")}
 NIGHT_STEP_MIN, NIGHT_LATE_MIN, NIGHT_TEASE_H = 20, 45, 12      # sahna davomiyligi; server o'chib tursa, shuncha kechikib ham boshlanadi; kunduzgi xabar soati
 NIGHT_YUAN, NIGHT_XP, NIGHT_END = 40, 5, (0, 100, 200)          # har ziyraklik ochkosiga yuan va obro'; shahar qanday tugatganiga qarab hammaga
-NIGHT_INV_H = 2                                                 # bosqin kechasi: e'londan chegaraga yetib kelguncha soat
+NIGHT_INV_H, NIGHT_INV_LONG = 2, {"2027-01-04": 12}           # bosqin: e'londan chegaraga yetib kelguncha soat; ayrim kunlarda uzoqroq
 CUP_REG_MIN, CUP_STEP_MIN, CUP_MAX, CUP_EDGE = 20, 15, 16, 1.2  # turnir: yozilish, davralar orasi, eng ko'p ishtirokchi, kuch farqining ta'siri
 CUP_PRIZES, CUP_GUESS = (1500, 800, 400), 80
 # --- urush ichidagi burilishlar (twist.py): hammaga bir xil ta'sir qiladi

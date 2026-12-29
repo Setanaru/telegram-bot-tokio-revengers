@@ -92,8 +92,13 @@ async def echo() -> str:
 
 
 # ------------------------------------------------------------------ boshlash
-async def begin(bot, key) -> str:
-    """Kechani boshlaydi. Boshlanmasa, sababi qaytadi."""
+def road(d) -> int:
+    """O'sha kungi bosqin necha soat yo'lda bo'ladi."""
+    return NIGHT_INV_LONG.get(d, NIGHT_INV_H)
+
+
+async def begin(bot, key, d="") -> str:
+    """Kechani boshlaydi (d — taqvimdagi kuni). Boshlanmasa, sababi qaytadi."""
     if await now_on():
         return "Hozir boshqa kecha ketyapti."
     if key == "stroll":
@@ -103,7 +108,7 @@ async def begin(bot, key) -> str:
         from . import invasion
         if await db.get_setting("season_closed") == str(await game.season_no()):
             return "Mavsum yakunlangan."
-        return "" if await invasion.spawn(bot, hours=NIGHT_INV_H) else "Hozir ham bosqin ketyapti."
+        return "" if await invasion.spawn(bot, hours=road(d)) else "Hozir ham bosqin ketyapti."
     ts = game.now()
     s = {"on": 1, "key": key, "id": ts, "act": 0, "next": ts + (CUP_REG_MIN if key == "cup" else NIGHT_STEP_MIN) * 60, "picks": [], "story": []}
     await save(s)
@@ -330,6 +335,8 @@ def tease(key) -> str:
 async def teaser(bot, d) -> None:
     """Kunduzi guruhga: bugun kechasi nima kutilyapti (voqeaning o'zi oshkor qilinmaydi)."""
     if d in SEASON_NIGHTS and d not in await off():
+        if game.now() >= opening(d):            # ertalab boshlangan bosqin: e'lon qilib bo'lingan
+            return
         await msg.group_post(bot, f"🎬 <b>BUGUN KECHASI, {SEASON_NIGHTS[d][1]}</b>\n\n{tease(SEASON_NIGHTS[d][0])}", channel=False)
         return
     w = await warplan.coming()
@@ -361,7 +368,7 @@ async def tick(bot) -> None:
     if d in SEASON_NIGHTS and not s and 0 <= ts - opening(d) < NIGHT_LATE_MIN * 60 and d not in await _list("night_done"):
         await passed(d)
         if d not in await off():
-            why = await begin(bot, SEASON_NIGHTS[d][0])
+            why = await begin(bot, SEASON_NIGHTS[d][0], d)
             if why:
                 log.warning("kecha boshlanmadi: %s", why)
 

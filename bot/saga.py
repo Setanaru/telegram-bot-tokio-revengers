@@ -363,7 +363,7 @@ def tell(n, d, rng, o=None) -> tuple:
         return title, (EMPTY[n] if n < SHUT else EMPTY_SHUT[n - SHUT]).format(**d)
     title, texts = OPEN[n] if n < SHUT else SEALED[n - SHUT]
     if (x := plots.scene(n, d.get("plot"), d["late"])) and not (n >= FOG and d["face"] in ("hold", "beat")):
-        return x[0], played(n, x[1], d, o)
+        return re.sub(r"<[^>]+>", "", x[0].format(**d)), played(n, x[1], d, o)
     if d.get("crew"):           # o'z shahri uchun kelgan jamoaga pul to'lanmaydi
         texts = [t for t in texts if "konvert" not in t]
     if d["late"] == n and n in range(1, CALL):

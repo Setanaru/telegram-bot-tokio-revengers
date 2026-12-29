@@ -2,7 +2,6 @@
 
 Kredit muddati o'tsa, bank kuch ishlatadi: seize() avval pulni, keyin oziq, moto, yigit va ko'chalarni oladi, squeeze() esa
 qarzdor nimadir bosishidan oldin topgan pulini ushlab qoladi (middleware). Qarz yopilguncha to'xtamaydi."""
-import asyncio
 import math
 import time
 
@@ -12,7 +11,6 @@ from .progress import level_of
 
 DAY = 86400
 LATE: set[int] = set()          # muddati o'tgan qarzdorlar — har bosishda bazaga qaramaslik uchun
-_debt = asyncio.Lock()          # qarz bir vaqtda ikki joydan undirilib, ortiqcha pul olinmasin
 _next = 0.0
 # amal: (qayerdan, qayerga)
 MOVES = {"si": ("yuan", "safe"), "so": ("safe", "yuan"), "fi": ("food", "stock"), "fo": ("stock", "food")}
@@ -28,6 +26,7 @@ def loan_limit(p) -> int:
 
 
 @db.tagged("safe")
+@db.whole
 async def move(uid, op, n) -> bool:
     """Qo'ldan safe/omborga yoki orqaga."""
     src, dst = MOVES[op]
@@ -39,6 +38,7 @@ async def move(uid, op, n) -> bool:
 
 
 @db.tagged("loan")
+@db.whole
 async def take_loan(uid, days, n) -> bool:
     p, ts = await game.get_player(uid), game.now()
     if not BANK_MIN <= n <= loan_limit(p):
@@ -51,6 +51,7 @@ async def take_loan(uid, days, n) -> bool:
     return True
 
 
+@db.whole
 async def reduce_debt(uid, n):
     """To'langan summani qarzdan ayiradi. Qolgan qarzni qaytaradi (0 — kredit yopildi)."""
     await db.run("UPDATE bank SET due=MAX(0, due-?) WHERE user_id=? AND kind='loan'", n, uid)
@@ -61,17 +62,18 @@ async def reduce_debt(uid, n):
 
 
 @db.tagged("loan")
+@db.whole
 async def pay_loan(uid, n):
     """O'yinchi o'zi to'laydi. Qolgan qarz yoki None (to'lab bo'lmadi)."""
-    async with _debt:
-        loan = await get(uid, "loan")
-        n = min(n, loan["due"]) if loan else 0
-        if n <= 0 or not await db.change("UPDATE players SET yuan=yuan-? WHERE user_id=? AND yuan>=?", n, uid, n):
-            return None
-        return await reduce_debt(uid, n)
+    loan = await get(uid, "loan")
+    n = min(n, loan["due"]) if loan else 0
+    if n <= 0 or not await db.change("UPDATE players SET yuan=yuan-? WHERE user_id=? AND yuan>=?", n, uid, n):
+        return None
+    return await reduce_debt(uid, n)
 
 
 @db.tagged("dep")
+@db.whole
 async def open_deposit(uid, days, n) -> bool:
     ts = game.now()
     if not BANK_MIN <= n <= DEPOSIT_MAX or await get(uid, "dep"):
@@ -84,6 +86,7 @@ async def open_deposit(uid, days, n) -> bool:
 
 
 @db.tagged("dep")
+@db.whole
 async def close_deposit(uid) -> int:
     """Omonatni qaytaradi: muddati tugagan bo'lsa foizi bilan, erta olinsa — foizsiz."""
     dep = await get(uid, "dep")
@@ -98,21 +101,24 @@ async def close_deposit(uid) -> int:
 async def return_big(bot):
     """Chegara pasaytirilsa, undan katta eski omonatlar shu kungacha yig'ilgan foizi bilan egasiga qaytadi."""
     ts = game.now()
-    for d in await db.all("SELECT * FROM bank WHERE kind='dep' AND amount>?", DEPOSIT_MAX):
+
+    async def back(d):
         uid, part = d["user_id"], min(1, max(0, ts - d["at"]) / max(1, d["until"] - d["at"]))
         gain = int((d["due"] - d["amount"]) * part)
         if not await db.change("DELETE FROM bank WHERE user_id=? AND kind='dep' AND amount=?", uid, d["amount"]):
-            continue
+            return
         await db.run("UPDATE players SET yuan=yuan+? WHERE user_id=?", d["amount"] + gain, uid)
         from .ui import kb
         await game.notify(bot, uid, f"🏦 <b>Hurmatli mijoz!</b>\n\nBankimizning xizmat shartlari yangilandi: endi omonatga ko'pi bilan <b>{game.money(DEPOSIT_MAX)}</b> qo'yish mumkin.\n\n"
                                     f"Omonatingiz yig'ilgan foizi bilan qo'lingizga qaytarildi:\n📈 Omonat: {game.money(d['amount'])}\n➕ Foiz: {game.money(gain)}\n"
                                     f"💴 Jami: <b>{game.money(d['amount'] + gain)}</b>\n\nXohlasangiz, qaytadan omonat qo'yishingiz mumkin.\n\n<i>Hurmat bilan, bank xodimlari</i>",
                           kb([[("📈 Omonat qo'yish", "bk:d"), ("🔐 Safe", "bk:s")]]))
+    await db.each("katta omonat", await db.all("SELECT * FROM bank WHERE kind='dep' AND amount>?", DEPOSIT_MAX), back, key="user_id")
 
 
 # ------------------------------------------------------------------ undirish
 @db.tagged("loan")
+@db.whole
 async def take_money(uid, rest) -> int:
     """Qo'ldagi va safedagi puldan rest gacha oladi. Olinganini qaytaradi."""
     taken = 0
@@ -125,6 +131,7 @@ async def take_money(uid, rest) -> int:
 
 
 @db.tagged("loan")
+@db.whole
 async def seize(uid, due):
     """Qarzni undiradi: pul → omonat → ko'chalardagi daromad → oziq → moto → yigitlar → ko'chalar. Mulk LOAN_SEIZE_RATE narxida
     pulga aylanadi, qarzdan ortgani o'yinchiga qoladi. (olingan pul, olingan mulk qatorlari, qisqa ro'yxat)"""
@@ -176,7 +183,8 @@ async def seize(uid, due):
         rows = await db.all("SELECT id, type, status FROM members WHERE owner_id=? AND secret=0 AND status IN ('home','guard')", uid)
         rows.sort(key=lambda m: (m["status"] != "home", UNITS[m["type"]]["price"]))
         ids, got = [], 0
-        for m in rows[:max(0, await game.member_total(uid) - START_MEMBERS)]:
+        own = await db.val("SELECT COUNT(*) FROM members WHERE owner_id=? AND secret=0", uid)
+        for m in rows[:max(0, own - START_MEMBERS)]:
             if got >= left_():
                 break
             ids.append(m["id"])
@@ -210,26 +218,24 @@ async def closed(bot, uid):
     await game.notify(bot, uid, "✅ <b>Qarz yopildi!</b> Bank endi sizga tegmaydi. Keyingi safar qarz olishdan oldin qaytarish yo'lini o'ylab qo'ying.")
 
 
+@db.whole
 async def squeeze(bot, uid):
     """Muddati o'tgan qarzdorning topgan puli u sarflab ulgurmasidan bankka o'tadi."""
-    async with _debt:
-        loan = await get(uid, "loan")
-        if not loan or not loan["late"]:
-            LATE.discard(uid)
-            return
-        n = await take_money(uid, loan["due"])
-        if n and not await reduce_debt(uid, n):
-            await closed(bot, uid)
+    loan = await get(uid, "loan")
+    if not loan or not loan["late"]:
+        LATE.discard(uid)
+        return
+    n = await take_money(uid, loan["due"])
+    if n and not await reduce_debt(uid, n):
+        await closed(bot, uid)
 
 
 async def tick(bot):
     global _next
     ts = game.now()
     first, last = (h * 3600 for h in LOAN_REMIND_H)
-    for b in await db.all("SELECT b.* FROM bank b JOIN players p ON p.user_id=b.user_id WHERE p.banned=0 AND "
-                          "((b.kind='dep' AND b.until<=? AND b.told=0) OR (b.kind='loan' AND b.until<=?) OR (b.kind='loan' AND b.late=0 AND "
-                          "((b.until<=? AND b.told<1 AND b.until-b.at>?) OR (b.until<=? AND b.told<2))))",
-                          ts, ts, ts + first, first * 3 // 2, ts + last):
+
+    async def step(b):
         uid = b["user_id"]
         if b["kind"] == "dep":
             await db.run("UPDATE bank SET told=1 WHERE user_id=? AND kind='dep'", uid)
@@ -240,13 +246,20 @@ async def tick(bot):
             await game.notify(bot, uid, await reminder(b, ts), await buttons())
         else:
             await overdue(bot, b, ts)
+
+    async def later(b):         # hisob qayta-qayta chiqmadi: bir soatdan keyin yana uriniladi
+        await db.run("UPDATE bank SET told=1 WHERE user_id=? AND kind='dep'" if b["kind"] == "dep" else f"UPDATE bank SET until={ts + 3600} WHERE user_id=? AND kind='loan'", b["user_id"])
+    due = await db.all("SELECT b.*, b.kind || b.user_id k FROM bank b JOIN players p ON p.user_id=b.user_id WHERE p.banned=0 AND "
+                       "((b.kind='dep' AND b.until<=? AND b.told=0) OR (b.kind='loan' AND b.until<=?) OR (b.kind='loan' AND b.late=0 AND "
+                       "((b.until<=? AND b.told<1 AND b.until-b.at>?) OR (b.until<=? AND b.told<2))))",
+                       ts, ts, ts + first, first * 3 // 2, ts + last)
+    await db.each("bank", due, step, later, key="k")
     if _next <= time.monotonic():           # minutiga bir marta: yashirib qo'yilgan yoki keyin topilgan mulk
         _next = time.monotonic() + 60
         LATE.clear()
         LATE.update([r["user_id"] for r in await db.all("SELECT b.user_id FROM bank b JOIN players p ON p.user_id=b.user_id "
                                                         "WHERE b.kind='loan' AND b.late>0 AND p.banned=0")])
-        for uid in list(LATE):
-            await press(bot, uid)
+        await db.each("qarz undirish", [{"id": u} for u in LATE], lambda r: press(bot, r["id"]))
 
 
 async def buttons():
@@ -267,40 +280,40 @@ async def reminder(b, ts) -> str:
         "✅ Pulingiz yetadi: hozir o'zingiz to'lang yoki muddat tugaganda bank o'zi yechadi."))
 
 
+@db.whole
 async def press(bot, uid):
     """Kechikkan qarz bo'yicha takroriy undirish. Moto, yigit yoki ko'cha olingan bo'lsagina xabar beradi (oziq har daqiqada tushib turadi)."""
-    async with _debt:
-        loan = await get(uid, "loan")
-        if not loan or not loan["late"]:
-            return
-        taken, lines, short = await seize(uid, loan["due"])
-        rest = await reduce_debt(uid, taken) if taken else loan["due"]
-        if short:
-            await game.notify(bot, uid, "🏦 <b>Bank undiruvchilari yana keldi!</b>\n\n" + "\n".join(lines)
-                              + (f"\n\nQolgan qarz: <b>{game.money(rest)}</b>" if rest else ""))
-        if not rest:
-            await closed(bot, uid)
+    loan = await get(uid, "loan")
+    if not loan or not loan["late"]:
+        return
+    taken, lines, short = await seize(uid, loan["due"])
+    rest = await reduce_debt(uid, taken) if taken else loan["due"]
+    if short:
+        await game.notify(bot, uid, "🏦 <b>Bank undiruvchilari yana keldi!</b>\n\n" + "\n".join(lines)
+                          + (f"\n\nQolgan qarz: <b>{game.money(rest)}</b>" if rest else ""))
+    if not rest:
+        await closed(bot, uid)
 
 
+@db.whole
 async def overdue(bot, b, ts):
     """Muddat tugagan kuni va keyin har kuni: undirish + qolganiga jarima."""
     uid = b["user_id"]
-    async with _debt:
-        # keyingi hisob bir kundan keyin
-        if not await db.change("UPDATE bank SET until=?, told=2, late=CASE late WHEN 0 THEN ? ELSE late END "
-                               "WHERE user_id=? AND kind='loan' AND until=?", ts + DAY, ts, uid, b["until"]):
-            return
-        LATE.add(uid)
-        due = (await get(uid, "loan"))["due"]
-        taken, lines, short = await seize(uid, due)
-        rest = await reduce_debt(uid, taken)
-        if not lines and not rest:          # puli bor ekan — mulkka tegilmaydi, qora ro'yxatga ham tushmaydi
-            await game.notify(bot, uid, f"💳 Kredit muddati tugadi: bank {game.money(taken)} yechib oldi. <b>Qarz yopildi.</b>")
-            return
-        fine = max(0, min(int(rest * LOAN_FINE), int(b["amount"] * LOAN_FINE_MAX) - b["fine"])) if rest else 0
-        if fine:
-            await db.run("UPDATE bank SET due=due+?, fine=fine+? WHERE user_id=? AND kind='loan'", fine, fine, uid)
-        await db.run("UPDATE players SET loan_ban=? WHERE user_id=?", ts + LOAN_BAN_DAYS * DAY, uid)
+    # keyingi hisob bir kundan keyin
+    if not await db.change("UPDATE bank SET until=?, told=2, late=CASE late WHEN 0 THEN ? ELSE late END "
+                           "WHERE user_id=? AND kind='loan' AND until=?", ts + DAY, ts, uid, b["until"]):
+        return
+    LATE.add(uid)
+    due = (await get(uid, "loan"))["due"]
+    taken, lines, short = await seize(uid, due)
+    rest = await reduce_debt(uid, taken)
+    if not lines and not rest:          # puli bor ekan — mulkka tegilmaydi, qora ro'yxatga ham tushmaydi
+        await game.notify(bot, uid, f"💳 Kredit muddati tugadi: bank {game.money(taken)} yechib oldi. <b>Qarz yopildi.</b>")
+        return
+    fine = max(0, min(int(rest * LOAN_FINE), int(b["amount"] * LOAN_FINE_MAX) - b["fine"])) if rest else 0
+    if fine:
+        await db.run("UPDATE bank SET due=due+?, fine=fine+? WHERE user_id=? AND kind='loan'", fine, fine, uid)
+    await db.run("UPDATE players SET loan_ban=? WHERE user_id=?", ts + LOAN_BAN_DAYS * DAY, uid)
     text = "🚨 <b>BANK UNDIRUVCHILARI KELDI!</b>\nKredit muddati o'tgan, pulingiz esa yetmadi.\n\n" + "\n".join(lines) + ("\n" if lines else "") \
         + f"💴 Qarzga o'tdi: {game.money(taken)}\n"
     if rest:
@@ -314,6 +327,7 @@ async def overdue(bot, b, ts):
         await msg.group_post(bot, f"🏦 Bank undiruvchilari <b>{gang}</b> to'dasining eshigini qoqdi: qarz evaziga {', '.join(short)} olib ketildi!", minor=True)
 
 
+@db.whole
 async def startup(bot):
     """Qoidalar qattiqlashgan yangilanishdan keyin bir marta: qarzdorlar ogohlantiriladi va kamida bir kun vaqt oladi."""
     await return_big(bot)
@@ -330,6 +344,7 @@ async def startup(bot):
 
 
 @db.tagged("admin")
+@db.whole
 async def wipe(uid=None):
     """Mavsum yangilanganda yoki o'yinchi noldan boshlaganda."""
     await db.run("DELETE FROM bank" + (" WHERE user_id=?" if uid else ""), *([uid] if uid else []))

@@ -46,6 +46,7 @@ async def claim(uid, key) -> bool:
     return bool(await db.change("INSERT OR IGNORE INTO claims(user_id, key) VALUES(?,?)", uid, key))
 
 
+@db.whole
 async def add_xp(uid, n):
     n = int(n)
     if n <= 0:
@@ -72,6 +73,7 @@ async def add_xp(uid, n):
             await reward_inviter(uid)
 
 
+@db.whole
 async def lower(uid, n) -> int:
     """n obro' qaytarib olingach: tushib ketgan darajalarning sovg'asini ham oladi (qayta chiqsa, yana beriladi). Olingan pul."""
     p, took = await db.one("SELECT xp, yuan FROM players WHERE user_id=?", uid), 0
@@ -83,6 +85,7 @@ async def lower(uid, n) -> int:
     return took
 
 
+@db.whole
 async def reward(uid, yuan=0, food=0, xp=0):
     if yuan or food:
         await db.run("UPDATE players SET yuan=yuan+?, food=food+? WHERE user_id=?", int(yuan), int(food), uid)
@@ -90,6 +93,7 @@ async def reward(uid, yuan=0, food=0, xp=0):
 
 
 @db.tagged("ref")
+@db.whole
 async def reward_inviter(uid):
     r = await db.one("SELECT * FROM referrals WHERE user_id=? AND rewarded=0", uid)
     if not r or not await db.change("UPDATE referrals SET rewarded=1 WHERE user_id=? AND rewarded=0", uid):
@@ -104,6 +108,7 @@ async def reward_inviter(uid):
 
 
 # ------------------------------------------------------------------ hisoblagichlar
+@db.whole
 async def track(uid, event, n=1):
     """O'yinchi biror ish qilganini kunlik, haftalik va umrbod hisoblagichlarga yozadi."""
     n = int(n)
@@ -111,11 +116,8 @@ async def track(uid, event, n=1):
         n = min(n, GUARD_COUNT_CAP - await today(uid, "guard"))
     if n <= 0:
         return
-    for period in (f"d:{day_key()}", f"w:{week_key()}", "all"):
-        await db.conn.execute(
-            "INSERT INTO counters(user_id, period, event, n) VALUES(?,?,?,?) "
-            "ON CONFLICT(user_id, period, event) DO UPDATE SET n=n+excluded.n", (uid, period, event, n))
-    await db.conn.commit()
+    await db.many("INSERT INTO counters(user_id, period, event, n) VALUES(?,?,?,?) ON CONFLICT(user_id, period, event) DO UPDATE SET n=n+excluded.n",
+                  [(uid, period, event, n) for period in (f"d:{day_key()}", f"w:{week_key()}", "all")])
 
 
 async def today(uid, event) -> int:
@@ -183,6 +185,7 @@ async def overview(uid) -> dict:
 
 
 @db.tagged("quest")
+@db.whole
 async def claim_all(uid):
     """Tayyor mukofotlarning hammasini beradi. (nechta, yuan, oziq, obro')"""
     count = y = f = x = 0
@@ -207,6 +210,7 @@ async def claim_all(uid):
 
 # ------------------------------------------------------------------ kunlik sovg'a
 @db.tagged("gift")
+@db.whole
 async def login_gift(uid):
     """(olindimi, seriya, yuan, oziq)"""
     p = await db.one("SELECT streak, streak_day FROM players WHERE user_id=?", uid)

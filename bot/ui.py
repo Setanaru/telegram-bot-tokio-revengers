@@ -238,3 +238,9 @@ async def show_photo(cb: CallbackQuery, photo: str, text: str, rows):
 async def alert(cb: CallbackQuery, text: str):
     with suppress(Exception):
         await cb.answer(text, show_alert=True)
+
+
+async def toast(cb: CallbackQuery, text: str = ""):
+    """Ekran tepasida bir zum ko'rinadigan yozuv. Tugma eskirgan yoki internet uzilgan bo'lsa ham boshlangan ish davom etadi."""
+    with suppress(Exception):
+        await cb.answer(text or None)

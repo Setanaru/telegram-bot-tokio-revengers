@@ -264,13 +264,13 @@ async def cb_go(cb: CallbackQuery, player):
         return
     t = await game.get_territory(tid)
     fake = await db.val("SELECT alias FROM attacks WHERE id=?", aid)
+    await game.alarm(cb.bot, p, t, aid)
     await show(cb, f"🏍💨 <b>{esc(p['gang'])}</b> to'dasi yo'lga chiqdi!\n\n" + (f"🎭 Don va boshqalar sizni <b>«{esc(fake)}»</b> deb ko'radi.\n" if fake else "") +
                    f"🎯 {esc(game.tfull(t))}\n👥 {game.count_str(c)}\n"
                    + (f"Yetakchi: {heroes.name(await heroes.get(p['user_id'], hid))}\n" if hid else "") +
                    f"⏱ {WAR_TRAVEL_MIN} daqiqada yetib boradi, jang {FIGHT_SEC // 60} daqiqa davom etadi.\n"
                    "⚠️ Jang tugaguncha yetib kelgan boshqa to'dalar ham qo'shiladi: hamma hammaga qarshi!",
                [[("⚔️ Urush", "war"), BACK]])
-    await game.alarm(cb.bot, p, t, aid)
 
 
 # ------------------------------------------------------------------ ittifoqdan yordam

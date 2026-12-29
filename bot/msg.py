@@ -1,13 +1,16 @@
 """Xabar yuborish: navbat, Telegram limitlari va ommaviy tarqatish."""
 import asyncio
 import html
+import json
 import logging
 import re
 import time
 from contextlib import contextmanager, suppress
 from contextvars import ContextVar
 
+from aiogram.client.session.middlewares.base import BaseRequestMiddleware
 from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError, TelegramNetworkError, TelegramRetryAfter, TelegramServerError
+from aiogram.types import InlineKeyboardMarkup
 
 from . import db
 
@@ -15,7 +18,11 @@ log = logging.getLogger(__name__)
 BOT = None          # ishga tushganda o'rnatiladi
 LIMIT = 4000        # bitta xabar uzunligi (Telegramning chegarasi — 4096)
 TRIES = 4           # xabarni yuborishga urinishlar
+NET_TRIES = 22      # internet uzilgan bo'lsa: qaytguncha 10 daqiqacha kutiladi
+SHAKY = TelegramRetryAfter, TelegramNetworkError, TelegramServerError       # o'tkinchi xatolar: birozdan keyin o'zi tuzaladi
+STALE_SEC = 3 * 3600        # bot shundan uzoq o'chib yotgan bo'lsa, ketmay qolgan xabarlar eskirgan hisoblanadi
 _queues: list[asyncio.Queue] = []       # oxirgisi — kanal va guruh uchun
+_done: list[int] = []       # yetib borgan, lekin hali outbox jadvalidan o'chirilmagan xabarlar
 _last_group = 0.0
 
 # ------------------------------------------------------------------ bosqin xabarlari: bekor qilinsa, hammasi o'chiriladi
@@ -47,15 +54,18 @@ async def sent(bot, chat, m):
 
 async def store():
     """Yig'ilgan xabar raqamlarini bazaga yozadi (bot qayta yonsa ham o'chirib bo'lsin)."""
-    if SENT:
+    if not SENT:
+        return
+    async with db.hold():
         rows = SENT[:]
         await db.many("INSERT INTO inv_msgs(inv_id, chat, mid, at) VALUES(?,?,?,?)", rows)
-        del SENT[:len(rows)]
+        await db.after(SENT.__delitem__, slice(len(rows)))
 
 
 async def erase(bot, iid):
     """Bosqin haqidagi hamma xabarni guruh, kanal va shaxsiy chatlardan o'chiradi."""
-    GONE.add(iid)
+    await db.after(GONE.add, iid)
+    await db.run("DELETE FROM outbox WHERE inv_id=?", iid)
     await store()
 
     async def job(chat, attempt):
@@ -72,6 +82,14 @@ async def erase(bot, iid):
         await db.run("DELETE FROM inv_msgs WHERE inv_id=? AND chat=?", iid, str(chat))
     for r in await db.all("SELECT DISTINCT chat FROM inv_msgs WHERE inv_id=?", iid):
         await notify(bot, int(r["chat"]) if r["chat"].lstrip("-").isdigit() else r["chat"], job)
+
+
+class SaveMiddleware(BaseRequestMiddleware):
+    """Telegramga so'rov ketishidan oldin shu ishning yozuvlari saqlanadi: javob kelguncha bazani band qilib turmaydi."""
+
+    async def __call__(self, make_request, bot, method):
+        await db.release()
+        return await make_request(bot, method)
 
 
 def size(text) -> int:
@@ -100,39 +118,62 @@ async def _post(bot, uid, text, markup, quiet=False) -> bool:
     return await _try(bot, uid, call)
 
 
-async def _try(bot, uid, call) -> bool:
-    """Bitta xabar. Telegram kuttirsa yoki internet uzilib qolsa, kutib qayta urinadi."""
-    for i in range(1, TRIES + 1):
+async def insist(call, tries=0):
+    """So'rovga Telegram javobini qaytaradi. Telegram kuttirsa yoki internet uzilib qolsa, kutib qayta urinadi (tries — ko'pi bilan necha marta).
+    Boshqa xato, masalan, odam botni bloklagani o'z holicha chiqadi."""
+    i = 0
+    while True:
+        i, most = i + 1, TRIES
         try:
-            await call()
-            return True
+            return await call()
         except TelegramRetryAfter as e:
-            wait = e.retry_after + 0.5
-        except (TelegramNetworkError, TelegramServerError):
-            wait = 3 ** i           # 3, 9, 27 soniya
-        except Exception as e:  # foydalanuvchi botni bloklagan bo'lishi mumkin
-            log.info("notify %s failed: %s", uid, e)
-            from . import chats
-            for k in chats.KINDS:
-                if str(uid) == str(chats.CHATS[k]["id"]):
-                    await chats.report_post(bot, k, e)
-            return False
-        if i < TRIES:
-            await asyncio.sleep(wait)
-    log.warning("xabar yetib bormadi: Telegram %s marta javob bermadi", TRIES)
+            err, wait = e, e.retry_after + 0.5
+        except TelegramNetworkError as e:
+            err, wait, most = e, min(3 ** i, 30), NET_TRIES
+        except TelegramServerError as e:
+            err, wait = e, 3 ** i           # 3, 9, 27 soniya
+        if i >= (tries or most):
+            raise err
+        await asyncio.sleep(wait)
+
+
+async def _try(bot, uid, call) -> bool:
+    """Bitta xabar: yetib bordimi."""
+    try:
+        await insist(call)
+        return True
+    except SHAKY as e:
+        log.warning("xabar yetib bormadi: Telegram javob bermadi (%s)", e)
+    except Exception as e:  # foydalanuvchi botni bloklagan bo'lishi mumkin
+        log.info("notify %s failed: %s", uid, e)
+        from . import chats
+        for k in chats.KINDS:
+            if str(uid) == str(chats.CHATS[k]["id"]):
+                await chats.report_post(bot, k, e)
     return False
 
 
-async def _send(bot, uid, text, markup, quiet=False):
+async def _send(bot, uid, text, markup, quiet=False, file="", fade=None):
     if ABOUT.get() in GONE:     # navbatda turganda bosqin bekor bo'ldi
         return
     if callable(text):          # tayyor pochta: rasm, fayl, albom... (handlers/mail.py)
         await text(uid, lambda call: _try(bot, uid, call))
         return
-    from . import chats
+    from . import chats, kisaki
     *more, last = parts(text)
     if str(uid) == str(chats.CHATS["channel"]["id"]):
         last = chats.sign(last)
+    if file:
+        send = bot.send_photo if file.startswith("photo:") else bot.send_document
+        await _try(bot, uid, lambda: send(uid, file.removeprefix("photo:"), caption=last, reply_markup=markup))
+        return
+    if fade:
+        async def secret():
+            m = await bot.send_message(uid, last, reply_markup=markup, protect_content=True)
+            if fade[0]:
+                await kisaki.fade(uid, m.message_id, *fade)
+        await _try(bot, uid, secret)
+        return
     for x in more:
         if not await _post(bot, uid, x, None, quiet):
             return
@@ -141,13 +182,15 @@ async def _send(bot, uid, text, markup, quiet=False):
 
 async def _worker(q: asyncio.Queue, pause: float):
     while True:
-        bot, uid, text, markup, quiet, iid = await q.get()
+        oid, iid, job = await q.get()
         try:
             with about(iid):
-                await _send(bot, uid, text, markup, quiet)
+                await _send(*job)
+            _done.append(oid)
             await asyncio.sleep(pause)
         except Exception:
             log.exception("worker")
+            _done.append(oid)
         finally:
             q.task_done()
 
@@ -160,13 +203,52 @@ def start_workers(n: int = 4):
     return [asyncio.create_task(_worker(q, 0.15)) for q in _queues[:-1]] + [asyncio.create_task(_worker(_queues[-1], 1)), asyncio.create_task(_story_worker())]
 
 
-async def notify(bot, uid, text, markup=None, quiet=False):
-    """quiet — ovozsiz bildirishnoma."""
+async def notify(bot, uid, text, markup=None, quiet=False, file="", fade=None):
+    """Xabarni navbatga qo'yadi. Navbat bazada (outbox) ham turadi: xabar o'zi aytayotgan ish bilan birga saqlanadi, bot o'chib qolsa, keyingi
+    yonganda ketadi. Yaxlit amal ichida (db.hold) yozilgani amal saqlangandan keyingina yo'lga chiqadi.
+    quiet — ovozsiz; file — fayl (file_id, rasm bo'lsa oldida «photo:»), text uning izohi; fade=(soniya, taklifmi) — maxfiy: uzatib bo'lmaydi va o'zi o'chadi (0 — qoladi)."""
+    iid, oid = ABOUT.get(), 0
+    if not callable(text):
+        more = {"mk": markup.model_dump(exclude_none=True) if markup else None, "quiet": quiet, "file": file, "fade": fade}
+        oid = await db.run("INSERT INTO outbox(chat, text, more, inv_id, at) VALUES(?,?,?,?,?)", str(uid), text,
+                           json.dumps({k: v for k, v in more.items() if v}, ensure_ascii=False), iid, int(time.time()))
+    await db.after(_put, oid, iid, (bot, uid, text, markup, quiet, file, fade))
+
+
+async def _put(oid, iid, job):
     if _queues:      # bitta odamga xabarlar tartibi saqlanadi
-        n = len(_queues) - 1
-        _queues[uid % n if n and isinstance(uid, int) and uid > 0 else -1].put_nowait((bot, uid, text, markup, quiet, ABOUT.get()))
-    else:
-        await _send(bot, uid, text, markup, quiet)
+        n, uid = len(_queues) - 1, job[1]
+        _queues[uid % n if n and isinstance(uid, int) and uid > 0 else -1].put_nowait((oid, iid, job))
+        return
+    with about(iid):
+        await _send(*job)
+    _done.append(oid)
+    await settle()
+
+
+async def settle():
+    """Yetib borgan xabarlarni navbat jadvalidan o'chiradi."""
+    if not _done:
+        return
+    async with db.hold():
+        ids = _done[:]
+        await db.run("DELETE FROM outbox WHERE id IN (SELECT value FROM json_each(?))", json.dumps(ids))
+        await db.after(_done.__delitem__, slice(len(ids)))
+
+
+async def resume(bot):
+    """Bot o'chib qolganda navbatda qolgan xabarlar yo'liga davom etadi."""
+    await db.run("DELETE FROM outbox WHERE at<? AND more NOT LIKE '%\"vok:%'", int(time.time()) - STALE_SEC)      # to'lov cheki eskirmaydi
+    for r in await db.all("SELECT * FROM outbox WHERE chat!='' ORDER BY id"):
+        d, chat = json.loads(r["more"]), r["chat"]
+        mk = InlineKeyboardMarkup.model_validate(d["mk"]) if d.get("mk") else None
+        await _put(r["id"], r["inv_id"], (bot, int(chat) if chat.lstrip("-").isdigit() else chat, r["text"], mk, d.get("quiet", False), d.get("file", ""), d.get("fade")))
+
+
+async def drain(sec):
+    """Bot o'chayotganda: navbatdagi xabarlarga ko'pi bilan sec soniya beriladi, ulgurmagani bazada qoladi."""
+    with suppress(asyncio.TimeoutError):
+        await asyncio.wait_for(asyncio.gather(*(q.join() for q in _queues)), sec)
 
 
 async def info(bot, uid, text, markup=None):
@@ -197,42 +279,48 @@ async def group_post(bot, text, minor=False, kind="news", channel=True, markup=N
 
 # ------------------------------------------------------------------ jang hikoyalari
 SEP = "\n\n➖➖➖➖➖➖➖➖\n\n"
-_stories: list[str] = []
 
 
 async def war_post(bot, story):
     """Jang hikoyasi guruhga to'liq chiqadi (birortasi ham tushib qolmaydi). Kanalga chiqmaydi."""
     from .chats import CHATS
     if CHATS["group"]["id"]:
-        _stories.append(story)
+        await db.run("INSERT INTO outbox(chat, text, more, inv_id, at) VALUES('',?,'{}',0,?)", story, int(time.time()))
         if not _queues:
-            await flush_stories(bot)
+            await db.after(flush_stories, bot)
 
 
 async def flush_stories(bot):
     """Yig'ilgan hikoyalarni sig'ganicha bitta xabarda yuboradi (Telegram: guruhga minutiga 20 xabar)."""
     from .chats import CHATS
-    if not _stories:
+    if not await db.val("SELECT 1 FROM outbox WHERE chat='' LIMIT 1"):
         return
-    text = _stories.pop(0)
-    while _stories and size(text + SEP + _stories[0]) <= LIMIT:
-        text += SEP + _stories.pop(0)
-    await notify(bot, CHATS["group"]["id"], text)
+    async with db.hold():
+        rows = await db.all("SELECT id, text FROM outbox WHERE chat='' ORDER BY id LIMIT 40")
+        if not rows:
+            return
+        n, text = 1, rows[0]["text"]
+        while n < len(rows) and size(text + SEP + rows[n]["text"]) <= LIMIT:
+            text += SEP + rows[n]["text"]
+            n += 1
+        await db.run("DELETE FROM outbox WHERE chat='' AND id<=?", rows[n - 1]["id"])
+        if CHATS["group"]["id"]:
+            await notify(bot, CHATS["group"]["id"], text)
 
 
 async def _story_worker():
     while True:
         await asyncio.sleep(4)
         try:
+            await settle()
             await flush_stories(BOT)
         except Exception:
             log.exception("stories")
 
 
-async def broadcast(bot, text, markup=None) -> int:
+@db.whole
+async def broadcast(bot, text, markup=None, file="") -> int:
     users = await db.all("SELECT user_id FROM players WHERE banned=0")
     for u in users:
-        await notify(bot, u["user_id"], text, markup)
-        if not _queues:
-            await asyncio.sleep(0.05)
+        await notify(bot, u["user_id"], text, markup, file=file)
     return len(users)

@@ -68,7 +68,7 @@ def reset():
 
 
 # ------------------------------------------------------------------ profil belgilari (ro'yxatni faqat admin to'ldiradi)
-async def load_badges():
+async def load_badges(bot=None):
     if await db.get_setting("badges_v1") != "1":
         await db.set_setting("badges_v1", "1")
         await db.many("INSERT OR IGNORE INTO badges(key, emoji) VALUES(?,?)", [(norm(e), e) for e in VIP_BADGES])

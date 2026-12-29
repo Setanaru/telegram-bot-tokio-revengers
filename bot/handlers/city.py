@@ -401,12 +401,12 @@ async def cb_border_send(cb: CallbackQuery, player):
     sent = 0
     for x in types:
         sent += await invasion.send(player["user_id"], x, max(0, int(n)))
-    await alert(cb, f"🛡 {sent} kishi chegaraga yo'l oldi!" if sent else "Yuboradigan odam yo'q yoki chegara yopilgan.")
     if sent:
         inv = await invasion.current()
         if inv:
             with msg_.about(inv["id"]):
                 await msg_.group_post(cb.bot, f"🛡 <b>{esc(player['gang'])}</b> chegaraga {sent} kishi yubordi!\n\n" + await invasion.summary(inv), minor=True, kind=None)
+    await alert(cb, f"🛡 {sent} kishi chegaraga yo'l oldi!" if sent else "Yuboradigan odam yo'q yoki chegara yopilgan.")
     await cb_invasion(cb, player, int(step))
 
 
@@ -443,11 +443,11 @@ async def cb_border_from_street(cb: CallbackQuery, player):
         if tid in (0, t["id"]):
             for x in UNIT_ORDER if u == "all" else [u] if u in UNITS else []:
                 sent += await invasion.send_guards(player["user_id"], t["id"], x, int(n))
-    await alert(cb, f"🛡 {sent} qo'riqchi chegaraga yo'l oldi!" if sent else "Yuboradigan qo'riqchi yo'q yoki chegara yopilgan.")
     inv = await invasion.current()
     if sent and inv:
         with msg_.about(inv["id"]):
             await msg_.group_post(cb.bot, f"🛡 <b>{esc(player['gang'])}</b> chegaraga {sent} kishi yubordi!\n\n" + await invasion.summary(inv), minor=True, kind=None)
+    await alert(cb, f"🛡 {sent} qo'riqchi chegaraga yo'l oldi!" if sent else "Yuboradigan qo'riqchi yo'q yoki chegara yopilgan.")
     await guards_page(cb, player, tid, int(step) if int(step) in STEPS else 1)
 
 
@@ -456,11 +456,11 @@ async def cb_border_hero(cb: CallbackQuery, player):
     uid = player["user_id"]
     if ":" in cb.data:
         ok, text = await invasion.send_hero(uid, int(cb.data[4:]))
-        await alert(cb, ("" if ok else "❗ ") + text)
         inv = await invasion.current()
         if ok and inv:
             with msg_.about(inv["id"]):
                 await msg_.group_post(cb.bot, f"<b>{esc(player['gang'])}</b> chegaraga <b>{heroes.name((await heroes.at_border())[uid])}</b>ni yubordi!\n\n" + await invasion.summary(inv), minor=True, kind=None)
+        await alert(cb, ("" if ok else "❗ ") + text)
         await cb_invasion(cb, player, 1)
         return
     inv = await invasion.current()

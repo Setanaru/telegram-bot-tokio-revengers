@@ -28,6 +28,7 @@ async def record(kind, text):
         await db.run("INSERT INTO news(kind, text, at) VALUES(?,?,?)", kind, text.split("\n")[0], now())
 
 
+@db.whole
 async def digest(bot) -> bool:
     rows = [r for r in await db.all("SELECT * FROM news WHERE sent=0 ORDER BY id") if r["kind"] in HEADS]
     if not rows:
@@ -58,6 +59,7 @@ async def tick(bot):
     await db.run("DELETE FROM news WHERE at<?", now() - 7 * 86400)
 
 
+@db.whole
 async def chronicle(since, until) -> str:
     """📜 Urush solnomasi: raqamlar, qahramonlar, eng katta jang."""
     a = await db.one("SELECT COUNT(*) n, COALESCE(SUM(dead),0) dead, COALESCE(SUM(result='att'),0) att, "

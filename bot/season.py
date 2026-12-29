@@ -2,7 +2,7 @@
 import logging
 import time
 
-from . import bank, book, db, game, msg
+from . import bank, book, db, game, heroes, msg, twist, watch
 from .config import ADMIN_IDS
 from .data import *  # noqa: F401,F403
 
@@ -58,6 +58,7 @@ async def top_alliance():
 
 
 # ------------------------------------------------------------------ Don
+@db.whole
 async def ensure_don(bot):
     """Taxt bo'sh yoki Don yo'qolib qolgan bo'lsa, eng kuchli faol to'dani Don qiladi."""
     hq, ts = await game.get_hq(), now()
@@ -81,6 +82,7 @@ async def ensure_don(bot):
 
 # ------------------------------------------------------------------ mavsum
 @db.tagged("season")
+@db.whole
 async def close_season(ended) -> str:
     """Mavsum natijalarini tarixga yozadi va e'lon matnini qaytaradi (bir mavsumga bir marta)."""
     if await closed():
@@ -118,63 +120,78 @@ async def close_season(ended) -> str:
 
 
 @db.tagged("season")
-async def new_season(bot) -> int:
-    """Natijalarni saqlab, hammani noldan boshlaydi. Ism, to'da nomi, VIP, belgi, medal va to'lovlar saqlanadi."""
+@db.whole
+async def reset() -> tuple:
+    """Hammani noldan boshlaydi: yo hammasi bajariladi, yo hech narsa o'zgarmaydi. (yakunlangan mavsum e'loni, o'yinchilar soni)"""
+    ts = now()
+    result = await close_season(ts)
+    await db.run("UPDATE don_log SET until=? WHERE until IS NULL", ts)
+    await db.set_setting("season_no", await game.season_no() + 1)
+    await db.set_setting("season_start", ts)
+    await db.set_setting("season_end", ts + SEASON_DAYS * 86400)
+    await db.set_setting("don_from", ts + DON_START_DELAY_H * 3600)
+    await db.set_setting("don_decree", "")
+    await db.set_setting("don_decree_at", 0)
+    await game.set_war(False)
+    await db.set_setting("war_until", 0)
+    for table in ("members", "attacks", "police", "missions", "invasion", "inv_undo", "inv_msgs", "market", "sales", "counters", "spies", "invites", "raids", "kisaki_deals", "kisaki_jobs"):
+        await db.run(f"DELETE FROM {table}")
+    await db.set_setting("kisaki", "")
+    for key in ("night", "twist", "stroll", "stroll_eyes", "trouble"):
+        await db.set_setting(key, "")
+    await db.run("DELETE FROM night_votes")
+    await db.run("DELETE FROM keep WHERE kind IN ('race','scene')")
+    await db.set_setting("saga", "")            # bosqin raqamlari boshidan boshlanadi: eski hikoya yangisiga aralashmasin
+    await db.set_setting("saga_out", "")
+    await bank.wipe()
+    await db.after(twist.remember, {})
+    await heroes.wipe()
+    await db.run("DELETE FROM claims WHERE key NOT LIKE 'promo:%'")
+    await db.run("UPDATE territories SET owner_id=NULL, level=CASE special WHEN 1 THEN 5 ELSE 1 END, damage=0, pending=0, "
+                 "food_pending=0, barricade_level=0, barricade_hp=0, shield_until=0, weak_until=0, open=0, npc=100, garrison=''")
+    await db.run("UPDATE players SET yuan=?, food=?, food_tick=?, beds=?, bikes_eski=0, bikes_kocha=0, bikes_kuchli=0, "
+                 "role='sardor', commander_id=NULL, tax_earned=0, betrayals=0, last_work=0, xp=0, week_xp=0, tr_atk=0, tr_def=0, "
+                 "arena=1000, nerf='', nerf_until=0, energy=12, energy_at=0, free_capture_at=0, homeless_since=0, comeback_at=0, shield_until=?",
+                 START_YUAN, START_FOOD, ts, START_BEDS, ts + NEWBIE_SHIELD_H * 3600)
+    players = await db.all("SELECT user_id FROM players WHERE banned=0")
+    for p in players:
+        t = await game.grant_street(p["user_id"])
+        await game.add_members(p["user_id"], "talaba", START_MEMBERS, "guard", t["id"], ts + GUARD_HOURS * 3600)
+    await game.set_free_pool(FREE_POOL)
+    await watch.new_season()
+    await db.set_setting("book_due", f"{await game.season_no() - 1}:0")
+    await db.after(forget_scores)
+    return result, len(players)
+
+
+def forget_scores() -> None:
     global _cache
-    was = await db.get_setting("maintenance")
-    await db.set_setting("maintenance", "1")
-    try:
-        ts = now()
-        result = await close_season(ts)
-        await db.run("UPDATE don_log SET until=? WHERE until IS NULL", ts)
-        await db.set_setting("season_no", await game.season_no() + 1)
-        await db.set_setting("season_start", ts)
-        await db.set_setting("season_end", ts + SEASON_DAYS * 86400)
-        await db.set_setting("don_from", ts + DON_START_DELAY_H * 3600)
-        await db.set_setting("don_decree", "")
-        await db.set_setting("don_decree_at", 0)
-        await game.set_war(False)
-        await db.set_setting("war_until", 0)
-        for table in ("members", "attacks", "police", "missions", "invasion", "inv_undo", "inv_msgs", "market", "sales", "counters", "spies", "invites", "raids", "kisaki_deals", "kisaki_jobs"):
-            await db.run(f"DELETE FROM {table}")
-        await db.set_setting("kisaki", "")
-        for key in ("night", "twist", "stroll", "stroll_eyes", "trouble"):
-            await db.set_setting(key, "")
-        await db.run("DELETE FROM night_votes")
-        await db.set_setting("saga", "")            # bosqin raqamlari boshidan boshlanadi: eski hikoya yangisiga aralashmasin
-        await db.set_setting("saga_out", "")
-        await bank.wipe()
-        from . import heroes
-        await heroes.wipe()
-        await db.run("DELETE FROM claims WHERE key NOT LIKE 'promo:%'")
-        await db.run("UPDATE territories SET owner_id=NULL, level=CASE special WHEN 1 THEN 5 ELSE 1 END, damage=0, pending=0, "
-                     "food_pending=0, barricade_level=0, barricade_hp=0, shield_until=0, weak_until=0, open=0, npc=100, garrison=''")
-        await db.run("UPDATE players SET yuan=?, food=?, food_tick=?, beds=?, bikes_eski=0, bikes_kocha=0, bikes_kuchli=0, "
-                     "role='sardor', commander_id=NULL, tax_earned=0, betrayals=0, last_work=0, xp=0, week_xp=0, tr_atk=0, tr_def=0, "
-                     "arena=1000, nerf='', nerf_until=0, energy=12, energy_at=0, free_capture_at=0, homeless_since=0, comeback_at=0, shield_until=?",
-                     START_YUAN, START_FOOD, ts, START_BEDS, ts + NEWBIE_SHIELD_H * 3600)
-        players = await db.all("SELECT user_id FROM players WHERE banned=0")
-        for p in players:
-            t = await game.grant_street(p["user_id"])
-            await game.add_members(p["user_id"], "talaba", START_MEMBERS, "guard", t["id"], ts + GUARD_HOURS * 3600)
-        await game.set_free_pool(FREE_POOL)
-        from . import watch
-        await watch.new_season()
-        _cache = (0.0, [])
-    finally:
-        await db.set_setting("maintenance", was or "0")
+    _cache = (0.0, [])
+
+
+async def new_season(bot) -> int:
+    """Natijalarni saqlab, yangi mavsumni ochadi. Ism, to'da nomi, VIP, belgi, medal va to'lovlar saqlanadi."""
+    result, n = await reset()
     if result:
         await msg.group_post(bot, result)
         await msg.broadcast(bot, result)
-    await book.publish(bot, await game.season_no() - 1)
     text = (f"♻️ <b>{await game.season_no()}-MAVSUM BOSHLANDI!</b>\n\nHamma noldan boshlaydi: 1 ta ko'cha, 4 yigit va teng imkoniyat. Mavsum {SEASON_DAYS} kun davom etadi.\n"
             f"🐣 {NEWBIE_SHIELD_H} soat tinchlik — to'dangizni quring!\n🎩 Birinchi Don {DON_START_DELAY_H} soatdan keyin aniqlanadi.")
     await msg.group_post(bot, text)
     await msg.broadcast(bot, text)
-    return len(players)
+    return n
 
 
-async def startup():
+async def send_book(bot) -> None:
+    """Tugagan mavsum kitobi (book_due — mavsum:urinishlar). Bot uni chizayotganda o'chib qolsa, keyingi safar yana uriniladi, jami uch marta."""
+    n, k = map(int, (await db.get_setting("book_due") or "0:0").split(":"))
+    if n:
+        await db.set_setting("book_due", f"{n}:{k + 1}" if k < 2 else "")
+        await book.publish(bot, n)
+        await db.set_setting("book_due", "")
+
+
+async def startup(bot=None):
     if not await db.get_setting("season_start"):
         fresh = not await db.val("SELECT COUNT(*) FROM players")
         await db.set_setting("season_start", now())
@@ -187,12 +204,16 @@ async def startup():
 async def tick(bot):
     await ensure_don(bot)
     end = int(await db.get_setting("season_end", 0) or 0)
-    if end and end <= now() and not await closed():
+
+    async def finale(_):
         text = await close_season(end)
+        await db.set_setting("book_due", f"{await game.season_no()}:0")
         if text:
             await msg.group_post(bot, text)
             await msg.broadcast(bot, text)
-        await book.publish(bot, await game.season_no())
         for a in ADMIN_IDS:
             await msg.notify(bot, a, "🏁 Mavsum muddati tugadi! Top 10 aniqlandi va chempionlar tarixiga yozildi. Hech kimning puli va odamlari o'chirilmadi: "
                                      "o'yin davom etyapti.\n\nHammani noldan boshlatib yangi mavsum ochish uchun: /admin → ♻️ Mavsum.")
+    if end and end <= now() and not await closed():
+        await db.each("mavsum yakuni", [{"id": end}], finale)
+    await send_book(bot)

@@ -8,7 +8,7 @@ from aiogram.types import CallbackQuery
 
 from .. import db, game, heroes, progress, raiders
 from ..data import *  # noqa: F401,F403
-from ..ui import BACK, alert, cut, grid, show
+from ..ui import BACK, alert, cut, grid, show, toast
 
 router = Router()
 esc = lambda s: html.escape(str(s), quote=False)
@@ -388,8 +388,7 @@ async def cb_distribute(cb: CallbackQuery, player):
         tid = min(counts, key=counts.get)
         counts[tid] += 1
         plan.append((tid, until, m["id"]))
-    await db.conn.executemany("UPDATE members SET status='guard', territory_id=?, until=? WHERE id=? AND status='home'", plan)
-    await db.conn.commit()
+    await db.many("UPDATE members SET status='guard', territory_id=?, until=? WHERE id=? AND status='home'", plan)
     await progress.track(uid, "guard", len(plan))
     await alert(cb, f"⚖️ {len(plan)} kishi {len(ts)} ta hududga teng taqsimlandi.")
     await cb_terr(cb, player)
@@ -407,7 +406,7 @@ async def do_send(cb, player, tid, types, n):
     sent = 0
     for u in types:
         sent += await game.send_guards(player["user_id"], tid, u, n)
-    await cb.answer(f"🛡 {sent} ta a'zo qo'riqqa chiqdi")
+    await toast(cb, f"🛡 {sent} ta a'zo qo'riqqa chiqdi")
     await guards_view(cb, player, tid, n if n in STEPS else 1)
 
 
@@ -446,7 +445,7 @@ async def cb_guard_call(cb: CallbackQuery, player):
     if await stuck(cb, player, int(tid), u):
         return
     k = await game.recall_guards(player["user_id"], int(tid), u, int(n))
-    await cb.answer(f"🏠 {k} ta a'zo chaqirib olindi")
+    await toast(cb, f"🏠 {k} ta a'zo chaqirib olindi")
     await guards_view(cb, player, int(tid), parse_step(n))
 
 
@@ -457,7 +456,7 @@ async def cb_guard_recall(cb: CallbackQuery, player):
         return
     n = await game.recall_guards(player["user_id"], tid)
     if n:
-        await cb.answer(f"🏠 {n} ta a'zo uyiga dam olishga ketdi")
+        await toast(cb, f"🏠 {n} ta a'zo uyiga dam olishga ketdi")
     else:
         await alert(cb, "Bu hududda sizning qo'riqchingiz yo'q." + (
             " Turganlar ittifoqdoshlarniki: ularni «🤝 Ittifoqdoshlarni uyiga qaytarish» tugmasi qaytaradi." if await game.guards_at(tid) else ""))
@@ -476,9 +475,8 @@ async def cb_helpers_home(cb: CallbackQuery, player):
         n = await game.recall_guards(u, tid)
         if n:
             back[u] = n
+            await game.notify(cb.bot, u, f"🤝 <b>{esc(player['gang'])}</b> yordam uchun rahmat aytdi: {n} ta yigitingiz <b>{esc(game.tname(t))}</b>dan uyingizga qaytdi.")
     await alert(cb, f"🤝 {sum(back.values())} kishi o'z to'dasiga qaytdi." if back
                 else f"🔒 Yordamchilarni yuborilganidan {GUARD_LOCK_HOURS} soat keyin yoki urush paytida qaytarish mumkin." if any(m["owner_id"] != uid for m in await game.guards_at(tid))
                 else "Yordamchilar allaqachon qaytib ketgan.")
     await guards_view(cb, player, tid)
-    for u, n in back.items():
-        await game.notify(cb.bot, u, f"🤝 <b>{esc(player['gang'])}</b> yordam uchun rahmat aytdi: {n} ta yigitingiz <b>{esc(game.tname(t))}</b>dan uyingizga qaytdi.")

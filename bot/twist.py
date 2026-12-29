@@ -33,8 +33,12 @@ async def state() -> dict:
 
 
 async def save(s) -> None:
-    NOW.update(k=s.get("k", ""), until=s.get("until", 0))
     await db.set_setting("twist", json.dumps(s))
+    await db.after(remember, s)
+
+
+def remember(s) -> None:
+    NOW.update(k=s.get("k", ""), until=s.get("until", 0))
 
 
 def on(kind) -> bool:
@@ -53,6 +57,7 @@ def line() -> str:
     return f"{name} — yana {game.left(NOW['until'] - game.now())}"
 
 
+@db.whole
 async def fire(bot, s, kind) -> None:
     head, scenes, rule = TEXT[kind]
     t = None
@@ -74,16 +79,21 @@ async def fire(bot, s, kind) -> None:
     await msg.broadcast(bot, text, kb([[("⚔️ Urush", "war")]]))
 
 
+async def close(bot, s) -> None:
+    """Urush yopildi. Hisobda xato chiqsa, keyingi safar yana uriniladi."""
+    await db.each("burilish yakuni", [{"id": s["war"]}], lambda r: finish(bot, s), lambda r: save(s | {"done": 1, "k": "", "until": 0}))
+
+
 async def tick(bot) -> None:
     ts, s = game.now(), await state()
     if not await game.war_enabled():
         if s.get("war") and not s.get("done"):
-            await finish(bot, s)
+            await close(bot, s)
         return
     war, until = int(await db.get_setting("war_start", 0) or 0), int(await db.get_setting("war_until", 0) or 0)
     if s.get("war") != war:
         if s.get("war") and not s.get("done"):      # oldingi urush yopilib, darrov yangisi ochilgan
-            await finish(bot, s)
+            await close(bot, s)
         long = until - war
         seq = random.sample(KINDS, len(KINDS))
         last = s.get("seq", [])[:2]                 # o'tgan urushdagilar oxirga
@@ -92,12 +102,12 @@ async def tick(bot) -> None:
         await save(s)
     if s["i"] < len(s["at"]) and ts >= s["at"][s["i"]]:
         i, s["i"] = s["i"], s["i"] + 1
+        await save(s)
         if until - ts > TWIST_MIN * 30:             # tugashiga oz qolgan bo'lsa, endi chiqmaydi
             await fire(bot, s, s["seq"][i])
-        else:
-            await save(s)
 
 
+@db.whole
 async def finish(bot, s) -> None:
     """Urush yopildi: nishon ko'cha kimda qolgani."""
     await save(s | {"done": 1, "k": "", "until": 0})
@@ -115,5 +125,4 @@ async def finish(bot, s) -> None:
 
 
 async def startup(bot) -> None:
-    s = await state()
-    NOW.update(k=s.get("k", ""), until=s.get("until", 0))
+    remember(await state())

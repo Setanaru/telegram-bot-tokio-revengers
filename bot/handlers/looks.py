@@ -13,7 +13,7 @@ from .. import db, game, premium
 from .. import msg as msg_
 from ..config import ADMIN_IDS
 from ..data import *  # noqa: F401,F403
-from ..ui import BACK, Admin, Player, alert, grid, kb, show
+from ..ui import BACK, Admin, Player, alert, grid, kb, show, toast
 from .menu import NAME_RE, status_text
 
 router = Router()
@@ -51,8 +51,7 @@ async def cb_profile(cb: CallbackQuery, player, state: FSMContext):
     if await send_profile(cb.message, p, text, rows):
         with suppress(Exception):
             await cb.message.delete()
-        with suppress(Exception):
-            await cb.answer()
+        await toast(cb)
         return
     await show(cb, text, rows)
 
@@ -116,7 +115,7 @@ async def cb_media_moderate(cb: CallbackQuery):
     uid = int(cb.data[6:])
     if await db.change("UPDATE players SET media_type='', media_id='' WHERE user_id=? AND media_id!=''", uid):
         await game.notify(cb.bot, uid, "🗑 Admin profilingizdagi rasm/videoni o'chirdi. Iltimos, odobli rasm qo'ying.")
-    await cb.answer("O'chirildi.")
+    await toast(cb, "O'chirildi.")
     with suppress(Exception):
         await cb.bot.edit_message_caption(chat_id=cb.message.chat.id, message_id=cb.message.message_id, caption="🗑 O'chirildi", reply_markup=None)
 
@@ -203,9 +202,9 @@ async def msg_rename(msg: Message, player, state: FSMContext):
         await msg.answer("❗ Bu nom band. Boshqasini yozing:", reply_markup=back)
         return
     await state.clear()
-    await msg.answer(f"✅ {'To`dangiz' if what == 'gang' else 'Ismingiz'} endi <b>{esc(new)}</b>!", reply_markup=kb([[("👤 Profil", "profile"), BACK]]))
     if what == "gang":
         await msg_.group_post(msg.bot, f"✏️ <b>{esc(p['gang'])}</b> to'dasi endi <b>{esc(new)}</b> deb ataladi.", minor=True)
+    await msg.answer(f"✅ {'To`dangiz' if what == 'gang' else 'Ismingiz'} endi <b>{esc(new)}</b>!", reply_markup=kb([[("👤 Profil", "profile"), BACK]]))
 
 
 # ------------------------------------------------------------------ admin: premium emoji
@@ -259,7 +258,7 @@ async def premium_test(bot, uid) -> str:
 
 @router.callback_query(is_admin, F.data == "adm_premtest")
 async def cb_premium_test(cb: CallbackQuery):
-    await cb.answer()
+    await toast(cb)
     await cb.message.answer(await premium_test(cb.bot, cb.from_user.id), reply_markup=kb([[("✨ Premium emoji", "adm_prem"), ("🛠 Admin panel", "adm")]]))
 
 

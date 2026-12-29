@@ -206,6 +206,7 @@ async def gang(uid) -> str:
 
 
 @db.tagged("watch")
+@db.whole
 async def take_back(sid) -> tuple:
     """Signaldagi ortiqcha pul va oziqni qaytarib oladi (bori yetganicha). (yuan, oziq)"""
     s = await db.one("SELECT * FROM signals WHERE id=?", sid)
@@ -223,6 +224,7 @@ async def take_back(sid) -> tuple:
 
 
 @db.tagged("watch")
+@db.whole
 async def give_back(sid):
     """«Xato emas»: olingani qaytariladi, bo'lim ochiladi, bir kun shu bo'yicha tekshirilmaydi."""
     s = await db.one("SELECT * FROM signals WHERE id=?", sid)
@@ -237,10 +239,11 @@ async def give_back(sid):
 
 async def refund_false(bot):
     """2026-12-29: bekor qilingan bosqindan qaytgan odamlar «tekin odam» deb noto'g'ri belgilangan edi. Olingan pul qaytadi, signal yopiladi."""
-    for s in await db.all("SELECT * FROM signals WHERE kind='goods' AND src='?' AND at BETWEEN 1798549200 AND 1798675200 AND (done=0 OR took_yuan>0)"):
+    async def fix(s):
         await give_back(s["id"])
         if s["took_yuan"]:
             await msg.notify(bot, s["user_id"], f"✅ Admin tekshirdi: hammasi joyida. Adashib olingan {money(s['took_yuan'])} qaytarildi. Uzr!")
+    await db.each("noto'g'ri signal", await db.all("SELECT * FROM signals WHERE kind='goods' AND src='?' AND at BETWEEN 1798549200 AND 1798675200 AND (done=0 OR took_yuan>0)"), fix)
 
 
 # ------------------------------------------------------------------ har harakatni tekshirish
@@ -301,12 +304,18 @@ def drain():
 
 async def flush():
     if PENDING:
-        rows = [(*k, *[int(x) for x in v]) for k, v in PENDING.items()]
+        box = dict(PENDING)
         PENDING.clear()
-        await db.many(f"INSERT INTO flow(user_id, hour, src, {', '.join(FIELDS)}) VALUES(?,?,?,?,?,?,?,?,?,?) "
-                      "ON CONFLICT(user_id, hour, src) DO UPDATE SET " + ", ".join(f"{c}={c}+excluded.{c}" for c in FIELDS), rows)
+        try:
+            await db.many(f"INSERT INTO flow(user_id, hour, src, {', '.join(FIELDS)}) VALUES(?,?,?,?,?,?,?,?,?,?) "
+                          "ON CONFLICT(user_id, hour, src) DO UPDATE SET " + ", ".join(f"{c}={c}+excluded.{c}" for c in FIELDS), [(*k, *[int(x) for x in v]) for k, v in box.items()])
+        except BaseException:           # yozilmadi: hisob yo'qolmasin, keyingi safar yoziladi
+            for k, v in box.items():
+                PENDING[k] = [a + b for a, b in zip(v, PENDING.get(k, [0] * 7))]
+            raise
 
 
+@db.whole
 async def handle_bad(bad):
     """Qoida buzilgan: ortiqchasi qaytariladi, bo'lim shu o'yinchiga yopiladi, admin xabar oladi."""
     auto = await db.get_setting("rt_auto", "1") == "1"
@@ -342,6 +351,7 @@ async def handle_bad(bad):
                     await msg.notify(msg.BOT, a, f"📡 🔴 {text}{extra}", kb([[("🔍 Ko'rish va hal qilish", f"rt:al:{sid}")]]))
 
 
+@db.whole
 async def check_sales(sales):
     """Har savdodan keyin: narxi, o'sha ikki to'daning oldingi savdolari va har bir tomonning oxirgi kunlardagi odati."""
     for s in sales:
@@ -599,7 +609,8 @@ async def tick(bot):
                 LOCKS.pop(k, None)
 
 
-async def startup():
+@db.whole
+async def startup(bot=None):
     """Bot qayta yonganda bugungi hisob, qulflar va «xato emas» belgilari tiklanadi."""
     global _day, _audit_at
     for box in (DAYS, PENDING, FEED, CLICKS, LOCKS, MUTED, ERRORS, _goods_bad):
@@ -632,6 +643,7 @@ async def startup():
         root.addHandler(_catcher)
 
 
+@db.whole
 async def new_season():
     """Mavsum yangilanganda kunlik cheklovlar ham noldan boshlanadi."""
     drain()

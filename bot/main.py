@@ -8,11 +8,10 @@ from contextlib import suppress
 from aiogram import Bot, Dispatcher, F, Router
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
-from aiogram.exceptions import TelegramNetworkError, TelegramUnauthorizedError
-from aiogram.fsm.storage.memory import MemoryStorage
+from aiogram.exceptions import TelegramUnauthorizedError
 from aiogram.types import BotCommand, BotCommandScopeAllGroupChats, BotCommandScopeAllPrivateChats, Message
 
-from . import ai, chats, clash, db, flash, game, msg, premium, world
+from . import ai, chats, clash, db, flash, game, keep, msg, premium, world
 from . import staff as helpers
 from .config import ADMIN_IDS, BOT_TOKEN, DB_PATH, PAY_CARD
 from .handlers import admin, ai_chat, alliance, bank, city, discount, events, hero, invade, kisaki, life, live, looks, mail, menu, nights, spy, book, street, subs, territory, vip, war, warplan, staff, stats
@@ -29,7 +28,7 @@ async def any_message(msg: Message, player):
 
 
 def build_dispatcher() -> Dispatcher:
-    dp = Dispatcher(storage=MemoryStorage())
+    dp = Dispatcher(storage=keep.Storage())
     gate = GateMiddleware()
     dp.message.outer_middleware(gate)
     dp.callback_query.outer_middleware(gate)
@@ -63,6 +62,21 @@ async def self_check(bot: Bot):
             await msg.notify(bot, a, "⚙️ <b>Bot yondi, lekin sozlamada kamchilik bor:</b>\n\n• " + "\n• ".join(html.escape(b, quote=False) for b in bad))
 
 
+async def finish(dp, tasks):
+    """Panelda «Restart» yoki «Stop» bosildi. Bosilgan tugmalar ishi tugaydi, navbatdagi xabarlar ketadi. Ulgurmagani yo'qolmaydi:
+    chala ish bazaga yozilmaydi, ketmagan xabar bazada turadi."""
+    logging.info("Bot to'xtayapti...")
+    busy = getattr(dp, "_handle_update_tasks", None)
+    if busy:
+        await asyncio.wait(busy, timeout=5)
+    await msg.drain(10)
+    for x in tasks:
+        x.cancel()
+    await asyncio.gather(*tasks, return_exceptions=True)
+    await msg.settle()
+    await msg.store()
+
+
 async def main():
     logging.basicConfig(level=logging.INFO)
     ai.install()
@@ -77,6 +91,7 @@ async def main():
     # guruhda buyruq yozgan odam xabarini o'chirib yuborsa ham javob oddiy xabar bo'lib chiqadi
     bot = Bot(BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML, allow_sending_without_reply=True))
     try:
+        bot.session.middleware(msg.SaveMiddleware())        # birinchi turadi
         bot.session.middleware(premium.PremiumMiddleware())
         bot.session.middleware(flash.FlashMiddleware())
         msg.BOT = bot
@@ -86,16 +101,17 @@ async def main():
                 break
             except TelegramUnauthorizedError:
                 raise SystemExit("❌ BOT_TOKEN noto'g'ri. @BotFather dagi tokenni .env fayliga to'g'ri ko'chiring.")
-            except TelegramNetworkError as e:
+            except msg.SHAKY as e:
                 logging.warning("Telegramga ulanib bo'lmadi (%s/6): %s", i, e)
                 await asyncio.sleep(NET_RETRY_SEC)
         else:
             raise SystemExit("❌ Telegramga ulanib bo'lmadi. Serverda internet bormi? Hosting yordamiga yozing.")
         logging.info("Bot ulandi: @%s", me.username)
+        tasks = msg.start_workers()
+        await msg.resume(bot)
         await world.startup(bot)
         await chats.refresh(bot)
         await self_check(bot)
-        workers = msg.start_workers()
         with suppress(Exception):
             await bot.set_my_commands([BotCommand(command="menu", description="🏯 Bosh menyu"),
                                        BotCommand(command="promo", description="🎟 Promokod kiritish"),
@@ -106,14 +122,11 @@ async def main():
                                       scope=BotCommandScopeAllGroupChats())
         dp = build_dispatcher()
         logging.info("✅ Bot tayyor. Telegramda @%s ga /start yozing.", me.username)
-        task = asyncio.create_task(ticker(bot))
-        ai_task = asyncio.create_task(ai.loop(bot))
-        clash_task = asyncio.create_task(clash.loop(bot))
+        tasks += [asyncio.create_task(x(bot)) for x in (ticker, ai.loop, clash.loop)]
         try:
-            await dp.start_polling(bot, allowed_updates=dp.resolve_used_update_types())
+            await dp.start_polling(bot, allowed_updates=dp.resolve_used_update_types(), close_bot_session=False)
         finally:
-            for x in (task, ai_task, clash_task, *workers):
-                x.cancel()
+            await finish(dp, tasks)
     finally:
         await bot.session.close()
         await db.close()

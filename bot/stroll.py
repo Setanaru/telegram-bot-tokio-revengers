@@ -58,6 +58,7 @@ async def save(s) -> None:
     await db.set_setting("stroll", json.dumps(s))
 
 
+@db.whole
 async def begin(bot, end=0) -> str:
     """Uchlik shaharga chiqadi. Boshlanmasa, sababi qaytadi."""
     from . import invasion
@@ -114,6 +115,7 @@ async def pick(s):
     return (random.choice(live or rows) if rows else None), False
 
 
+@db.whole
 async def clash(bot, s) -> None:
     h, known = await pick(s)
     if not h:
@@ -162,6 +164,7 @@ async def startup(bot) -> None:
         await write(s, s["end"])
 
 
+@db.whole
 async def finish(bot, s) -> None:
     s |= {"on": 0, "book": 1}
     await save(s)
@@ -187,6 +190,7 @@ async def tick(bot) -> None:
     if ts >= s["next"] and s["next"] <= s["end"]:
         s["next"] = max(s["next"] + STROLL_EVERY * 60, ts + 60)
         await save(s)
-        await clash(bot, s)
+        await db.each("uchlik", [{"id": s["next"]}], lambda r: clash(bot, s))
     if ts >= s["end"]:
-        await finish(bot, s)
+        s = await now_on()
+        await db.each("uchlik ketdi", [{"id": s["end"]}], lambda r: finish(bot, s), lambda r: save(s | {"on": 0}))

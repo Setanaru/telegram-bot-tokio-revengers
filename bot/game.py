@@ -170,6 +170,7 @@ def media_kind(p):
     return p["media_type"] if ok else None
 
 
+@db.whole
 async def add_vip(uid, days, media="video", sub=True):
     """VIP kun qo'shadi. media: 'photo' | 'video' | None; sub — nomni bepul almashtirish ham."""
     from . import premium
@@ -188,6 +189,7 @@ async def add_media(uid, days, media):
     await db.run(f"UPDATE players SET {', '.join(f'{c}=MAX({c}, {ts})+{sec}' for c in cols)} WHERE user_id=?", uid)
 
 
+@db.whole
 async def remove_vip(uid):
     from . import premium
     for t in await territories_of(uid):
@@ -202,6 +204,7 @@ async def pay(uid, cost, also="", *args) -> bool:
 
 
 @db.tagged("pack")
+@db.whole
 async def apply_pack(uid, key, again=False) -> str:
     """VIP pack tarkibini o'yinchiga beradi (to'lov tasdiqlangach yoki admin sovg'asida).
     again — muddati tugamagan pack qayta olindi: mukofotlari beriladi, muddatlar uzaytirilmaydi."""
@@ -272,6 +275,7 @@ async def x2_overlap(frm, to) -> float:
     return max(0, min(to, end) - max(frm, start)) / 3600
 
 
+@db.whole
 async def settle(t):
     """Hudud daromadini hozirgi vaqtgacha hisoblab qo'yadi (12 soat chegarasi bilan)."""
     for _ in range(3):
@@ -299,6 +303,7 @@ async def settle(t):
     return t["pending"]
 
 
+@db.whole
 async def grab_income(t):
     """Hududda to'plangan daromadni bir martada oladi (ikki marta olib bo'lmaydi). (yuan, oziq)"""
     await settle(t)
@@ -313,6 +318,7 @@ async def grab_income(t):
 
 
 @db.tagged("income")
+@db.whole
 async def collect(uid):
     """Yuan va oziqni yig'adi. (yuan, yuan_soliq, oziq, oziq_soliq) qaytaradi."""
     gross = food = 0
@@ -336,6 +342,7 @@ async def collect(uid):
     return gross, tax, food, ftax
 
 
+@db.whole
 async def take_territory(tid, uid, level=1, shield_min=0):
     await db.run("UPDATE territories SET owner_id=?, level=?, pending=0, food_pending=0, last_tick=?, open=0, garrison='', weak_until=0, "
                  "shield_until=? WHERE id=?", uid, level, now(), now() + shield_min * 60 if shield_min else 0, tid)
@@ -348,6 +355,7 @@ async def release_guards(tid):
                  "WHERE status='guard' AND territory_id=?", tid)
 
 
+@db.whole
 async def free_territory(tid):
     await release_guards(tid)
     await db.run("DELETE FROM market WHERE territory_id=?", tid)
@@ -365,6 +373,7 @@ async def free_pool() -> int:
     return int(await db.get_setting("free_pool", FREE_POOL))
 
 
+@db.whole
 async def set_free_pool(n) -> int:
     """Egasiz ko'chalar sonini o'zgartiradi: ortiqchasi yopiladi, kami ochiladi."""
     n = max(0, min(FREE_POOL_MAX, n))
@@ -387,8 +396,9 @@ async def grow_streets(n=40):
     while len(new) < n:
         new += [(w, f"{s} {k}-chome") for w, s in base if (w, f"{s} {k}-chome") not in have][:n - len(new)]
         k += 1
-    await db.conn.executemany("INSERT OR IGNORE INTO territories(ward, name) VALUES(?,?)", new)
-    await db.fill_tiers()
+    async with db.hold():
+        await db.many("INSERT OR IGNORE INTO territories(ward, name) VALUES(?,?)", new)
+        await db.fill_tiers()
 
 
 async def grow_tier(tier, n):
@@ -402,6 +412,7 @@ async def grow_tier(tier, n):
     await db.many("INSERT OR IGNORE INTO territories(ward, name, tier) VALUES(?,?,?)", new)
 
 
+@db.whole
 async def change_tier_pool(tier, n) -> int:
     """Shu toifadagi egasiz ochiq ko'chalarni n taga ko'paytiradi yoki kamaytiradi. Haqiqatda nechta o'zgarganini qaytaradi."""
     if n > 0:
@@ -421,6 +432,7 @@ async def change_tier_pool(tier, n) -> int:
     return done
 
 
+@db.whole
 async def refill_pool() -> int:
     """Egasiz ochiq ko'chalarni belgilangan songa to'ldiradi (15% i — 1-toifa). Nechta qo'shilganini qaytaradi."""
     size = await free_pool()
@@ -442,6 +454,7 @@ def pack_shield(p) -> bool:
     return p["shield_until"] > now() and p["pack_shield"] == p["shield_until"]
 
 
+@db.whole
 async def add_shield(uid, hours) -> int:
     """Oltin pack himoyasi: bori ustiga qo'shiladi. Qachongacha ekanini qaytaradi."""
     p = await get_player(uid)
@@ -452,6 +465,7 @@ async def add_shield(uid, hours) -> int:
     return new
 
 
+@db.whole
 async def claim_street(uid):
     """Packdan kelgan 1-toifa ko'chani beradi. Hududlari to'la bo'lsa — None, huquqi saqlanib qoladi."""
     if await slots_used(uid) >= MAX_TERRITORIES or not await db.change("UPDATE players SET street_pass=street_pass-1 WHERE user_id=? AND street_pass>0", uid):
@@ -462,6 +476,7 @@ async def claim_street(uid):
     return t
 
 
+@db.whole
 async def grant_top(uid):
     """1-toifa ko'cha: avval zaxiradan, keyin urushdagi egasizlardan (hech kim yo'lda bo'lmasa), ular ham tugasa — yangi kvartal ochiladi."""
     for _ in range(5):
@@ -477,6 +492,7 @@ async def grant_top(uid):
     return None
 
 
+@db.whole
 async def grant_street(uid):
     """Zaxiradan 2-, 3- yoki 4-toifadagi tasodifiy ko'cha beradi — urushdagi egasiz ko'chalarga tegmaydi, zaxira hech qachon tugamaydi."""
     for _ in range(20):
@@ -515,6 +531,7 @@ async def traded(uid, side) -> bool:
 
 
 @db.tagged("market")
+@db.whole
 async def buy_listing(bot, uid, tid, price):
     """Bozordagi ko'chani sotib oladi. Pul, e'lon va ko'cha har bosqichda tekshiriladi — ikki kishi bir vaqtda ololmaydi."""
     m = await db.one("SELECT * FROM market WHERE territory_id=?", tid)
@@ -664,24 +681,28 @@ async def daily_food(uid) -> int:
 
 async def hunger(bot, ts):
     """Oziqi tugagan to'dalardan har kuni uydagi odam ketadi (kuniga bir marta)."""
-    from .progress import claim, day_key
     for p in await db.all("SELECT user_id FROM players WHERE banned=0 AND food_tick<?", ts - 3600):
         await consume_food(p["user_id"])
-    for p in await db.all("SELECT p.user_id, p.stock, (SELECT COUNT(*) FROM members m WHERE m.owner_id=p.user_id AND m.secret=0) c, "
+    await db.each("ochlik", await db.all("SELECT p.user_id, p.stock, (SELECT COUNT(*) FROM members m WHERE m.owner_id=p.user_id AND m.secret=0) c, "
                           "(SELECT COUNT(*) FROM members m WHERE m.owner_id=p.user_id AND m.status='home' AND m.secret=0) home FROM players p "
-                          "WHERE p.food<=0 AND p.banned=0"):
-        extra = p["c"] - STARVE_KEEP
-        if extra <= 0 or not p["home"] or not await claim(p["user_id"], f"d:{day_key(ts)}:starve"):
-            continue
-        n = max(1, int(extra * STARVE_LEAVE))
-        gone = await db.change("DELETE FROM members WHERE id IN (SELECT id FROM members WHERE owner_id=? AND status='home' AND secret=0 "
-                               "ORDER BY RANDOM() LIMIT ?)", p["user_id"], n)
-        await notify(bot, p["user_id"], f"🍙 <b>Oziq tugadi!</b> Och qolgan {gone} kishi to'dani tashlab ketdi.\n"
-                                        + (f"📦 Omborda {food_str(p['stock'])} turibdi: 🏦 Bank → 📦 Oziq omboridan oling!" if p["stock"] else
-                                           "Daromadni yig'ing yoki oziq bozoridan oling — bo'lmasa har kuni kamayaveradi."))
+                          "WHERE p.food<=0 AND p.banned=0"), lambda p: leave_hungry(bot, p, ts), key="user_id")
+
+
+async def leave_hungry(bot, p, ts):
+    from .progress import claim, day_key
+    extra = p["c"] - STARVE_KEEP
+    if extra <= 0 or not p["home"] or not await claim(p["user_id"], f"d:{day_key(ts)}:starve"):
+        return
+    n = max(1, int(extra * STARVE_LEAVE))
+    gone = await db.change("DELETE FROM members WHERE id IN (SELECT id FROM members WHERE owner_id=? AND status='home' AND secret=0 "
+                           "ORDER BY RANDOM() LIMIT ?)", p["user_id"], n)
+    await notify(bot, p["user_id"], f"🍙 <b>Oziq tugadi!</b> Och qolgan {gone} kishi to'dani tashlab ketdi.\n"
+                                    + (f"📦 Omborda {food_str(p['stock'])} turibdi: 🏦 Bank → 📦 Oziq omboridan oling!" if p["stock"] else
+                                       "Daromadni yig'ing yoki oziq bozoridan oling — bo'lmasa har kuni kamayaveradi."))
 
 
 @db.tagged("hunger")
+@db.whole
 async def consume_food(uid):
     """Oxirgi hisobdan beri to'da yegan oziqni ayiradi. Oziq tugasa — True."""
     p = await get_player(uid)
@@ -694,6 +715,7 @@ async def consume_food(uid):
     return eaten > 0 and await db.val("SELECT food FROM players WHERE user_id=?", uid) <= 0
 
 
+@db.whole
 async def send_guards(uid, tid, utype, n):
     """Uydagi a'zolarni hududga qo'riqchi qilib yuboradi (n=0 — hammasini). Nechta yuborilganini qaytaradi."""
     await consume_food(uid)
@@ -709,6 +731,7 @@ def guard_locked(m) -> int:
     return max(0, m["until"] - (GUARD_HOURS - GUARD_LOCK_HOURS) * 3600 - now())
 
 
+@db.whole
 async def recall_guards(uid, tid, utype=None, n=0):
     """Qo'riqchilarni chaqirib oladi (utype=None — hammasini; n=0 — shu turdagilarning hammasini). Tinch paytda majburiy muddati tugaganlar qaytadi."""
     await consume_food(uid)
@@ -761,6 +784,7 @@ async def free_bikes(p):
 
 # ------------------------------------------------------------------ ro'yxatdan o'tish
 @db.tagged("reg")
+@db.whole
 async def create_player(uid, username, name, gang):
     """Yangi o'yinchi: 4 ta talaba va zaxiradan 1 ta ko'cha — har doim beriladi."""
     ts = now()
@@ -915,6 +939,7 @@ async def attacks_out(uid) -> int:
 ATTACKS_FULL = f"Birdaniga ko'pi bilan {ATTACKS_MAX} ta hujum yuborsa bo'ladi. Yuborgan odamlaringizdan biri qaytishini kuting."
 
 
+@db.whole
 async def launch_attack(p, tid, counts, hero=0, force=False):
     """Hujumni boshlaydi. (ok, xabar, attack_id). force — Kisaki buyrug'i: hujumlar soni va mototsikl cheklamaydi."""
     uid = p["user_id"]
@@ -997,6 +1022,7 @@ async def hospital_used(uid) -> int:
 LOST = ContextVar("lost", default=None)       # bosqin yozuvi: kim halok bo'ldi va kim palataga yotdi (bekor qilish uchun)
 
 
+@db.whole
 async def handle_wounded(units_down, fatal, rate=DEATH_BASE):
     """Yiqilganlar taqdiri: rate qismi joyida halok bo'ladi, qolgani palataga yotadi,
     palata yetmasa o'ladi (fatal) yoki to'dadan ketadi. {owner: (halok, kasalxonaga, ketdi)}"""
@@ -1020,12 +1046,11 @@ async def handle_wounded(units_down, fatal, rate=DEATH_BASE):
             post = lambda r: [r["territory_id"], r["until"]] if r["status"] == "guard" or r["status"] == "border" and r["territory_id"] else [None, None]      # qo'riqdagi o'rni (chegaraga o'sha yerdan borgan bo'lsa ham)
             rec["hurt"] += [[i, *post(was[i])] for i in to_bed if i in was]
             rec["dead"] += [[owner, was[i]["type"], *post(was[i]), was[i]["secret"]] for i in dead + lost if i in was]
-        await db.conn.executemany("UPDATE members SET status='hospital', territory_id=NULL, attack_id=NULL, invasion_id=NULL, "
-                                  "until=? WHERE id=? AND owner_id=?", [(until, i, owner) for i in to_bed])
-        await db.conn.executemany("DELETE FROM members WHERE id=? AND owner_id=?", [(i, owner) for i in dead + lost])
+        await db.many("UPDATE members SET status='hospital', territory_id=NULL, attack_id=NULL, invasion_id=NULL, until=? WHERE id=? AND owner_id=?",
+                      [(until, i, owner) for i in to_bed])
+        await db.many("DELETE FROM members WHERE id=? AND owner_id=?", [(i, owner) for i in dead + lost])
         res[owner] = (len(dead) + (len(lost) if fatal else 0), len(to_bed), 0 if fatal else len(lost))
         await track(owner, "dead", len(dead) + len(lost))
-    await db.conn.commit()
     return res
 
 
@@ -1049,6 +1074,7 @@ async def season_no() -> int:
 
 
 @db.tagged("income")
+@db.whole
 async def make_room(bot, uid, keep=0):
     """Don hududi ham 5 talik chegaraga kiradi: joy bo'lmasa, eng kam daromadli ko'cha egasiz qoladi."""
     ts = [t for t in await territories_of(uid) if not t["special"] and t["id"] != keep]
@@ -1066,6 +1092,7 @@ async def make_room(bot, uid, keep=0):
     return ts[:extra]
 
 
+@db.whole
 async def enthrone(bot, uid, how, quiet=False):
     """Don hududini beradi va yangi Donni e'lon qiladi."""
     hq = await get_hq()
@@ -1075,6 +1102,7 @@ async def enthrone(bot, uid, how, quiet=False):
     await crown(bot, uid, how, quiet)
 
 
+@db.whole
 async def dethrone():
     """Taxtni bo'shatadi: yangi Don DON_START_DELAY_H soatdan keyin aniqlanadi."""
     hq, ts = await get_hq(), now()
@@ -1085,6 +1113,7 @@ async def dethrone():
     await db.set_setting("don_from", ts + DON_START_DELAY_H * 3600)
 
 
+@db.whole
 async def crown(bot, uid, how, quiet=False):
     """Yangi Donni tarixga yozadi va shaharga e'lon qiladi (Don hududi allaqachon uniki)."""
     p, ts = await get_player(uid), now()
@@ -1155,6 +1184,7 @@ async def bounce(bot, a, t, def_p):
     return None
 
 
+@db.whole
 async def go_back(bot, a, t, why):
     from . import heroes
     await db.run("UPDATE attacks SET done=1, result='back' WHERE id=?", a["id"])
@@ -1163,9 +1193,13 @@ async def go_back(bot, a, t, why):
     await notify(bot, a["attacker_id"], f"↩️ {esc(tfull(t))}: {why} To'dangiz uyga qaytdi.")
 
 
+@db.whole
 async def arrive(bot, a, ts):
     """To'da yetib keldi: himoya yonib turgan bo'lsa kutadi, jang ketayotgan bo'lsa qo'shiladi, aks holda jang boshlanadi."""
     from .ui import kb
+    a = await db.one("SELECT * FROM attacks WHERE id=? AND done=0 AND fight=0", a["id"])
+    if not a:
+        return
     tid = a["territory_id"]
     t = await get_territory(tid)
     owner = await get_player(t["owner_id"]) if t["owner_id"] else None
@@ -1207,6 +1241,7 @@ async def arrive(bot, a, ts):
                      "Jang tugaguncha yana odam yuborishingiz mumkin.", kb(defence_rows(owner, tid, a["id"])))
 
 
+@db.whole
 async def warn_next(bot, tid, was):
     """Jang tugadi, lekin yo'lda yana to'dalar bor: ular himoya tugagach ko'chaning hozirgi egasi bilan jang qiladi."""
     from .ui import kb
@@ -1236,6 +1271,7 @@ async def warn_next(bot, tid, was):
 
 
 @db.tagged("war")
+@db.whole
 async def resolve_attack(bot, aid):
     """Jang yakuni. FIGHT_SEC ichida yetib kelgan hamma to'da bitta jangda to'qnashadi: hamma hammaga qarshi,
     bir ittifoqdagilar esa birga."""
@@ -1350,7 +1386,7 @@ async def resolve_attack(bot, aid):
             lines.append(f"🏅 Jang qahramoni: {heroes.name(best['hero']) if best.get('hero') else UNITS[best['type']]['emoji'] + ' ' + random.choice(HERO_NAMES)} ({names[i]}) — {best['kills']} raqibni yiqitdi!")
 
     from . import clash
-    clash.finish(tid, names, w, st and st["trace"])
+    await db.after(clash.finish, tid, names, w, st and st["trace"])
 
     # --- 3) Yo'qotishlar
     foe = lambda i: sum(real) - real[i]
@@ -1545,6 +1581,7 @@ async def resolve_attack(bot, aid):
 
 
 # ------------------------------------------------------------------ politsiya
+@db.whole
 async def maybe_police(bot, t, aid, fighters, at_risk):
     """Politsiya kelishi mumkin. Kelmasa — hujumchilar uyga qaytadi."""
     import json
@@ -1585,6 +1622,7 @@ async def police_members(pol, owner=None):
     return out
 
 
+@db.whole
 async def police_catch(members, prob):
     """Ushlanganlarni qamoqqa, qolganlarni uyga jo'natadi. {owner: (ushlandi, qochdi)}"""
     until = now() + JAIL_HOURS * 3600
@@ -1592,16 +1630,15 @@ async def police_catch(members, prob):
     for m in members:
         caught = random.random() < prob
         if caught:
-            await db.conn.execute("UPDATE members SET status='jail', territory_id=NULL, attack_id=NULL, until=? WHERE id=?",
-                                  (until, m["id"]))
+            await db.run("UPDATE members SET status='jail', territory_id=NULL, attack_id=NULL, until=? WHERE id=?", until, m["id"])
         elif m["status"] == "attack":
-            await db.conn.execute("UPDATE members SET status='home', attack_id=NULL WHERE id=?", (m["id"],))
+            await db.run("UPDATE members SET status='home', attack_id=NULL WHERE id=?", m["id"])
         c, e = res.get(m["owner_id"], (0, 0))
         res[m["owner_id"]] = (c + caught, e + (not caught))
-    await db.conn.commit()
     return res
 
 
+@db.whole
 async def police_flee(bot, pid, uid):
     """Sardor «Qochish»ni bosdi. Natija matni yoki xato matnini qaytaradi."""
     import json
@@ -1616,8 +1653,7 @@ async def police_flee(bot, pid, uid):
         return "Voqea joyida odamingiz qolmagan."
     for m in members:  # qochgan qo'riqchilar postni tashlaydi
         if m["status"] == "guard":
-            await db.conn.execute("UPDATE members SET status='home', territory_id=NULL, until=NULL WHERE id=?", (m["id"],))
-    await db.conn.commit()
+            await db.run("UPDATE members SET status='home', territory_id=NULL, until=NULL WHERE id=?", m["id"])
     res = await police_catch([dict(m, status="attack" if m["status"] == "attack" else "home") for m in members],
                              POLICE_CATCH_FLED)
     fled.append(uid)
@@ -1627,7 +1663,17 @@ async def police_flee(bot, pid, uid):
             + (f", ⛓ {caught} kishi qo'lga tushdi ({JAIL_HOURS} soatga qamoqqa)." if caught else ", hech kim ushlanmadi!"))
 
 
+async def police_gone(pol):
+    """Politsiya hisobi xato beraversa, ushlanib turganlar uyga qaytadi."""
+    await db.run("UPDATE police SET done=1 WHERE id=?", pol["id"])
+    await db.run("UPDATE members SET status='home', attack_id=NULL WHERE status='attack' AND attack_id=?", pol["attack_id"])
+
+
+@db.whole
 async def resolve_police(bot, pol):
+    pol = await db.one("SELECT * FROM police WHERE id=? AND done=0", pol["id"])
+    if not pol:
+        return
     await db.run("UPDATE police SET done=1 WHERE id=?", pol["id"])
     members = await police_members(pol)
     res = await police_catch(members, POLICE_CATCH)
@@ -1643,61 +1689,73 @@ async def resolve_police(bot, pol):
 _food_check = 0
 
 
+async def starve(bot, p, ts):
+    """Oziqi tugagan qo'riqchilar uyga ketadi. Jang ketayotgan ko'chadagilar jang oxirigacha turadi."""
+    uid = p["owner_id"]
+    if not await consume_food(uid):
+        return
+    n = await db.change(f"UPDATE members SET status='home', territory_id=NULL, until=NULL WHERE owner_id=? AND status='guard' AND {CALM}", uid)
+    if n:
+        await notify(bot, uid, f"🍙 Oziq tugadi! {n} ta qo'riqchingiz och qolib, hududlarni tashlab uyiga ketdi.\n"
+                               "Oziq yig'ing yoki 🛒 Do'kon → 🍙 Oziq bozoridan sotib oling.")
+
+
+async def shift_over(bot, r, ts):
+    """Navbati tugagan qo'riqchilar uyga qaytadi."""
+    n = await db.change(f"UPDATE members SET status='home', territory_id=NULL, until=NULL WHERE owner_id=? AND territory_id=? AND status='guard' AND until<=? AND {CALM}",
+                        r["owner_id"], r["territory_id"], ts)
+    if n:
+        await notify(bot, r["owner_id"], f"🏠 {n} ta qo'riqchingiz {GUARD_HOURS} soatlik navbatdan so'ng <b>{esc(tname(await get_territory(r['territory_id'])))}</b> hududidan "
+                                         "uyiga dam olishga ketdi.\nHudud himoyasiz qolmasin — yangi qo'riqchilar yuboring!")
+
+
+async def let_out(bot, r, ts):
+    """Qamoq yoki kasalxona muddati tugaganlar uyga qaytadi."""
+    n = await db.change("UPDATE members SET status='home', until=NULL WHERE owner_id=? AND status=? AND until<=?", r["owner_id"], r["status"], ts)
+    if n:
+        await info(bot, r["owner_id"], f"🔓 {n} ta a'zongiz qamoqdan chiqib uyga qaytdi." if r["status"] == "jail" else f"🏥 {n} ta a'zongiz kasalxonadan chiqib uyga qaytdi.")
+
+
+async def fight_over(bot, x):
+    """Ko'chadagi jang vaqti tugadi: yakuni, keyin yo'ldagi navbatdagilarga ogohlantirish."""
+    a, t = await active_attack_on(x["tid"]), await get_territory(x["tid"])
+    if a:
+        await resolve_attack(bot, a["id"])
+        await db.release()          # natija saqlandi: ogohlantirishdagi xato jangni bekor qilmaydi
+        await warn_next(bot, x["tid"], t["owner_id"])
+
+
+async def fight_off(bot, x):
+    """Jang hisobi qayta-qayta xato berdi: hamma omon-eson uyiga qaytadi, ko'cha egasida qoladi."""
+    t = await get_territory(x["tid"])
+    for a in await db.all("SELECT * FROM attacks WHERE territory_id=? AND done=0 AND fight>0", x["tid"]):
+        await go_back(bot, a, t, "texnik xato tufayli jang bo'lmadi.")
+
+
+CALM = "territory_id NOT IN (SELECT territory_id FROM attacks WHERE done=0 AND fight>0)"         # ko'chada hozir jang yo'q
+
+
 async def tick(bot):
+    """Har ish alohida: birida xato chiqsa, qolganlari baribir bajariladi."""
     global _food_check
     ts = now()
-    hungry = []
     if ts - _food_check >= 60:      # ovqat hisobi minutiga bir marta yetarli
         _food_check = ts
-        hungry = await db.all("SELECT DISTINCT owner_id FROM members WHERE status='guard'")
-        await hunger(bot, ts)
-    for r in hungry:
-        if await consume_food(r["owner_id"]):
-            n = await db.val("SELECT COUNT(*) FROM members WHERE owner_id=? AND status='guard'", r["owner_id"])
-            await db.run("UPDATE members SET status='home', territory_id=NULL, until=NULL "
-                         "WHERE owner_id=? AND status='guard'", r["owner_id"])
-            await notify(bot, r["owner_id"],
-                         f"🍙 Oziq tugadi! {n} ta qo'riqchingiz och qolib, hududlarni tashlab uyiga ketdi.\n"
-                         "Oziq yig'ing yoki 🛒 Do'kon → 🍙 Oziq bozoridan sotib oling.")
-    for a in await db.all("SELECT * FROM attacks WHERE done=0 AND fight=0 AND arrive_at<=? ORDER BY arrive_at, id", ts):
         try:
-            await arrive(bot, a, ts)
+            await hunger(bot, ts)
         except Exception:
-            log.exception("arrive %s", a["id"])
-    for x in await db.all("SELECT DISTINCT territory_id tid FROM attacks WHERE done=0 AND fight>0 AND fight<=?", ts):
-        try:
-            was = (await get_territory(x["tid"]))["owner_id"]
-            await resolve_attack(bot, (await active_attack_on(x["tid"]))["id"])
-            await warn_next(bot, x["tid"], was)
-        except Exception:
-            log.exception("resolve_attack: ko'cha %s", x["tid"])
+            log.exception("hunger")
+        await db.each("och qo'riqchilar", await db.all("SELECT DISTINCT owner_id FROM members WHERE status='guard'"), lambda r: starve(bot, r, ts), key="owner_id")
+    back = lambda a: _give_up(bot, a)
+    await db.each("arrive", await db.all("SELECT * FROM attacks WHERE done=0 AND fight=0 AND arrive_at<=? ORDER BY arrive_at, id", ts), lambda a: arrive(bot, a, ts), back)
+    await db.each("resolve_attack", await db.all("SELECT DISTINCT territory_id tid FROM attacks WHERE done=0 AND fight>0 AND fight<=?", ts),
+                  lambda x: fight_over(bot, x), lambda x: fight_off(bot, x), key="tid")
+    await db.each("navbat", await db.all(f"SELECT DISTINCT owner_id, territory_id FROM members WHERE status='guard' AND until<=? AND {CALM}", ts),
+                  lambda r: shift_over(bot, r, ts), key="territory_id")
+    await db.each("resolve_police", await db.all("SELECT * FROM police WHERE done=0 AND deadline<=?", ts), lambda pol: resolve_police(bot, pol), police_gone)
+    await db.each("qaytish", await db.all("SELECT DISTINCT owner_id, status FROM members WHERE status IN ('jail','hospital') AND until<=?", ts),
+                  lambda r: let_out(bot, r, ts), key="owner_id")
 
-    # navbati tugagan qo'riqchi jang o'rtasida ketib qolmaydi
-    over = "status='guard' AND until<=? AND territory_id NOT IN (SELECT territory_id FROM attacks WHERE done=0 AND fight>0)"
-    rows = await db.all(f"SELECT owner_id, territory_id, COUNT(*) c FROM members WHERE {over} GROUP BY owner_id, territory_id", ts)
-    if rows:
-        await db.run(f"UPDATE members SET status='home', territory_id=NULL, until=NULL WHERE {over}", ts)
-        for r in rows:
-            t = await get_territory(r["territory_id"])
-            await notify(bot, r["owner_id"],
-                         f"🏠 {r['c']} ta qo'riqchingiz {GUARD_HOURS} soatlik navbatdan so'ng "
-                         f"<b>{esc(tname(t))}</b> hududidan uyiga dam olishga ketdi.\n"
-                         "Hudud himoyasiz qolmasin — yangi qo'riqchilar yuboring!")
 
-    for pol in await db.all("SELECT * FROM police WHERE done=0 AND deadline<=?", ts):
-        try:
-            await resolve_police(bot, pol)
-        except Exception:
-            log.exception("resolve_police %s", pol["id"])
-
-    rows = await db.all("SELECT owner_id, COUNT(*) c FROM members WHERE status='jail' AND until<=? GROUP BY owner_id", ts)
-    if rows:
-        await db.run("UPDATE members SET status='home', until=NULL WHERE status='jail' AND until<=?", ts)
-        for r in rows:
-            await info(bot, r["owner_id"], f"🔓 {r['c']} ta a'zongiz qamoqdan chiqib uyga qaytdi.")
-
-    rows = await db.all("SELECT owner_id, COUNT(*) c FROM members WHERE status='hospital' AND until<=? GROUP BY owner_id", ts)
-    if rows:
-        await db.run("UPDATE members SET status='home', until=NULL WHERE status='hospital' AND until<=?", ts)
-        for r in rows:
-            await info(bot, r["owner_id"], f"🏥 {r['c']} ta a'zongiz kasalxonadan chiqib uyga qaytdi.")
+async def _give_up(bot, a):
+    await go_back(bot, a, await get_territory(a["territory_id"]), "texnik xato tufayli yetib borolmadi.")

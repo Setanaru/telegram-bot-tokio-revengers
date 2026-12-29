@@ -149,52 +149,51 @@ async def _sweep(bot, chat_id, trash):
 async def _ask(bot, chat_id, i, n, q):
     order = list(q[1:])
     random.shuffle(order)
-    for _ in range(3):
-        try:
-            right = order.index(q[1])
-            # shuffle_options: javoblar tartibi har bir odamda boshqacha, «1-chisi» deb aytib bo'lmaydi. Eski aiogram'da ham Telegram'ga shunday ketadi
-            m = await bot(SendPoll(chat_id=chat_id, question=f"🧠 {i}/{n}. {q[0]}"[:300], options=order, type="quiz", is_anonymous=False, shuffle_options=True,
-                                   **{RIGHT: [right] if RIGHT.endswith("s") else right}, open_period=SEC if SEC >= 5 else None))
-            opts = getattr(m.poll, "options", None) or []
-            key = getattr(opts[right], "persistent_id", None) if len(opts) == len(order) and opts[right].text == q[1] else None
-            RUN["polls"][m.poll.id] = (right, time.monotonic(), set(), key)
-            RUN["asked"] += 1
-            return
-        except TelegramRetryAfter as e:
-            await asyncio.sleep(e.retry_after + 0.5)
-    raise RuntimeError("Telegram juda ko'p kutishni so'radi")
+    right = order.index(q[1])
+    # shuffle_options: javoblar tartibi har bir odamda boshqacha, «1-chisi» deb aytib bo'lmaydi. Eski aiogram'da ham Telegram'ga shunday ketadi
+    m = await msg.insist(lambda: bot(SendPoll(
+        chat_id=chat_id, question=f"🧠 {i}/{n}. {q[0]}"[:300], options=order, type="quiz", is_anonymous=False, shuffle_options=True,
+        **{RIGHT: [right] if RIGHT.endswith("s") else right}, open_period=SEC if SEC >= 5 else None)))
+    opts = getattr(m.poll, "options", None) or []
+    key = getattr(opts[right], "persistent_id", None) if len(opts) == len(order) and opts[right].text == q[1] else None
+    RUN["polls"][m.poll.id] = (right, time.monotonic(), set(), key)
+    RUN["asked"] += 1
+
+
+async def _save():
+    """Hisob har savoldan keyin bazaga yoziladi: bot o'chib qolsa ham mukofotlar yo'qolmaydi (startup)."""
+    await db.set_setting("quiz_run", json.dumps({k: RUN[k] for k in ("chat", "asked", "score", "names", "prizes")}, ensure_ascii=False))
 
 
 async def _run(bot, chat_id, n):
     try:
-        await db.set_setting("quiz_chat", chat_id)
+        await _save()
         qs = await pick(n)
         n = len(qs)
         ts = await topics()
         on = [t for t, _, x in ts.values() if x]
         about = "hamma mavzudan aralash" if len(on) == len(ts) else ", ".join(on)
         await _mute(bot, chat_id)
-        await bot.send_message(chat_id, f"🧠 <b>QUIZ BOSHLANADI!</b>\n\n❓ Savollar: {n} ta, har biriga {SEC} soniya\n📚 Mavzu: {about}\n\n"
-                                        f"{prizes_text(RUN['prizes'])}\n\nTo'g'ri javoblar teng bo'lsa, tezroq javob bergan yutadi. "
-                                        "Mukofot botda ro'yxatdan o'tgan o'yinchilarga beriladi.\n\n🔀 Javoblar tartibi har kimda boshqacha."
-                                        + ("\n🤫 Quiz tugaguncha guruhda yozilgan xabarlar o'chiriladi." if RUN["mute"] else "") + "\n\nTayyormisiz?")
+        intro = (f"🧠 <b>QUIZ BOSHLANADI!</b>\n\n❓ Savollar: {n} ta, har biriga {SEC} soniya\n📚 Mavzu: {about}\n\n"
+                 f"{prizes_text(RUN['prizes'])}\n\nTo'g'ri javoblar teng bo'lsa, tezroq javob bergan yutadi. "
+                 "Mukofot botda ro'yxatdan o'tgan o'yinchilarga beriladi.\n\n🔀 Javoblar tartibi har kimda boshqacha."
+                 + ("\n🤫 Quiz tugaguncha guruhda yozilgan xabarlar o'chiriladi." if RUN["mute"] else "") + "\n\nTayyormisiz?")
+        await msg.insist(lambda: bot.send_message(chat_id, intro))
         await _wait(INTRO)
         for i, q in enumerate(qs, 1):
             if RUN["stop"].is_set():
                 break
             await _ask(bot, chat_id, i, n, q)
             await _wait(SEC + PAUSE)
+            await _save()
         await _finish(bot, chat_id)
     except asyncio.CancelledError:
         raise
     except Exception as e:
         log.exception("quiz")
         await _tell_admins(bot, f"⚠️ Quiz to'xtab qoldi: {esc(e)}\nBotning guruhda so'rovnoma (poll) yuborish huquqi borligini tekshiring.")
-        if RUN.get("score"):
-            await _finish(bot, chat_id)
+        await (_finish(bot, chat_id) if RUN.get("score") else db.set_setting("quiz_run", ""))
     finally:
-        if not asyncio.current_task().cancelling():
-            await db.set_setting("quiz_chat", "")
         RUN.clear()
 
 
@@ -214,9 +213,11 @@ async def answer(poll_id, user, option_ids, keys=()):
 
 
 @db.tagged("quiz")
+@db.whole
 async def _finish(bot, chat_id):
     asked, score, money_for = RUN["asked"], dict(RUN["score"]), RUN.get("prizes") or await prizes()
-    RUN["score"].clear()            # mukofot ikki marta berilmasin
+    await db.after(RUN["score"].clear)            # mukofot ikki marta berilmasin
+    await db.set_setting("quiz_run", "")
     people = len(RUN["names"])
     rank = sorted(score, key=lambda u: (-score[u][0], score[u][1]))
     lines, place, best = [], 0, None
@@ -248,11 +249,16 @@ async def _finish(bot, chat_id):
 
 
 async def startup(bot):
-    """Bot quiz o'rtasida o'chib qolgan bo'lsa, guruh behuda kutib o'tirmasin."""
-    chat = await db.get_setting("quiz_chat", "")
-    if chat:
-        await db.set_setting("quiz_chat", "")
-        await msg.notify(bot, int(chat) if chat.lstrip("-").isdigit() else chat, "🧠 Bot qayta yondi va quiz to'xtab qoldi. Admin uni qaytadan boshlashi mumkin.")
+    """Bot quiz o'rtasida o'chib qolgan bo'lsa, shu yergacha bo'lgan ball bilan yakunlanadi."""
+    s = json.loads(await db.get_setting("quiz_run") or "null")
+    if not s:
+        return
+    RUN.update(s, score={int(k): v for k, v in s["score"].items()}, names={int(k): v for k, v in s["names"].items()})
+    try:
+        await msg.notify(bot, s["chat"], "🧠 Bot qayta yondi, quiz shu yerda to'xtadi." + (" Shu yergacha bo'lgan javoblar bo'yicha yakunlaymiz." if s["score"] else " Admin uni qaytadan boshlashi mumkin."))
+        await (_finish(bot, s["chat"]) if s["score"] else db.set_setting("quiz_run", ""))
+    finally:
+        RUN.clear()
 
 
 def group_id():

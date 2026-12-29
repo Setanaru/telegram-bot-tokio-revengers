@@ -8,9 +8,9 @@ from contextlib import suppress
 from aiogram import BaseMiddleware
 from aiogram.types import CallbackQuery, Message
 
-from . import bank, chats, db, flash, game, premium, quiz, staff, watch
+from . import bank, chats, db, flash, game, msg, premium, quiz, staff, watch
 from .config import ADMIN_IDS
-from .ui import Reg, alert, kb
+from .ui import Reg, alert, kb, toast
 
 log = logging.getLogger(__name__)
 
@@ -44,6 +44,9 @@ async def is_subscribed(bot, uid, fresh=False) -> bool:
             continue
         try:
             m = await bot.get_chat_member(chat, uid)
+        except msg.SHAKY as e:          # Telegram bir lahza javob bermadi: o'yindagi odam qulflanib qolmasin, admin ham bekorga bezovta bo'lmasin
+            log.info("obuna tekshirilmadi: %s", e)
+            return uid in _sub_ok or uid in ADMIN_IDS or bool(await game.get_player(uid))
         except Exception as e:
             await chats.report(bot, k, e)
             # avval tekshirilgan odam va admin Telegram xatosi tufayli qulflanib qolmasin
@@ -135,7 +138,8 @@ class GateMiddleware(BaseMiddleware):
                 await alert(event, "⛔ Siz bloklangansiz." if player else f"Avval botda to'da tuzing: @{(await data['bot'].me()).username}")
                 return
             data["player"] = player
-            return await handler(event, data)
+            async with db.hold():
+                return await handler(event, data)
 
         # Bitta o'yinchining bosishlari navbat bilan bajariladi: tez-tez bosib pulni ikki marta sarflab bo'lmaydi
         uid = user.id
@@ -187,16 +191,14 @@ class GateMiddleware(BaseMiddleware):
         if isinstance(event, CallbackQuery) and user.id in ADMIN_IDS and \
                 (event.data or "").startswith(("vok:", "vno:", "adm_orders")):
             # to'lovni tasdiqlash uchun admin o'yinchi bo'lishi shart emas
-            data["player"] = player
-            return await handler(event, data)
+            return await self.act(handler, event, data, user.id)
 
         await remember_payload(event, user.id)
         if player is None:
             await remember_inviter(event, user.id)
 
         if isinstance(event, CallbackQuery) and event.data == "check_sub":
-            data["player"] = player
-            return await handler(event, data)
+            return await self.act(handler, event, data, user.id)
 
         # admin kanalni sozlab turib o'zi qulflanib qolmasin
         if user.id not in ADMIN_IDS and not await is_subscribed(bot, user.id):
@@ -209,11 +211,10 @@ class GateMiddleware(BaseMiddleware):
             state = data["state"]
             cur = await state.get_state()
             if isinstance(event, Message) and cur in (Reg.name.state, Reg.gang.state):
-                data["player"] = None
-                return await handler(event, data)
-            if isinstance(event, CallbackQuery):
-                await event.answer()
+                return await self.act(handler, event, data, user.id)
             await state.set_state(Reg.name)
+            if isinstance(event, CallbackQuery):
+                await toast(event)
             await ask_name(msg)
             return
 
@@ -229,5 +230,10 @@ class GateMiddleware(BaseMiddleware):
         ts = game.now()
         if player["username"] != user.username or ts - player["last_seen"] > 300:
             await db.run("UPDATE players SET username=?, last_seen=? WHERE user_id=?", user.username, ts, user.id)
-        data["player"] = player
-        return await handler(event, data)
+        return await self.act(handler, event, data, user.id)
+
+    async def act(self, handler, event, data, uid):
+        """Bosish — yaxlit amal: pul yechilib, tovar berilmay qolmaydi, o'rtasiga boshqaning bosishi yoki fon vazifasi kirmaydi."""
+        async with db.hold():
+            data["player"] = await game.get_player(uid)
+            return await handler(event, data)

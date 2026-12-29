@@ -4,7 +4,7 @@ import random
 from aiogram import F, Router
 from aiogram.types import CallbackQuery
 
-from .. import db, festival, game, progress
+from .. import db, festival, game, keep, progress
 from ..data import *  # noqa: F401,F403
 from ..ui import BACK, alert, bar, show
 
@@ -89,7 +89,6 @@ SCENES = [
 # pul mukofoti va jarimasi muvozanat uchun uchdan biri olinadi (5 ¥ gacha bo'lgani o'zicha)
 _cut = lambda n: n if n <= 5 else max(5, round(n / 3))
 SCENES = [(t, [(b, ok, (int(_cut(y) * STREET_PAY + .5), f, x), win, _cut(loss), fail) for b, ok, (y, f, x), win, loss, fail in o]) for t, o in SCENES]
-_scene: dict[int, int] = {}     # {uid: ko'rsatilgan voqea} — bitta voqeaga bir marta javob
 
 
 async def energy(p):
@@ -132,28 +131,30 @@ async def cb_street(cb: CallbackQuery, player, note=""):
 @router.callback_query(F.data == "st:go")
 async def cb_go(cb: CallbackQuery, player):
     uid = player["user_id"]
-    if uid not in _scene:           # javobsiz qolgan voqea bo'lsa, o'sha qayta ko'rsatiladi
+    sid = await keep.get(uid, "scene")      # bitta voqeaga bir marta javob
+    if sid is None or sid >= len(SCENES):   # javobsiz qolgan voqea bo'lsa, o'sha qayta ko'rsatiladi
         if not await spend_energy(uid):
             _, wait = await energy(await game.get_player(uid))
             await alert(cb, f"⚡️ Kuch tugadi. Keyingisi {wait // 60 + 1} daqiqadan keyin. Shu orada arena, poyga yoki ishlar bor!")
             return
         last = await db.val("SELECT n FROM counters WHERE user_id=? AND period='all' AND event='street'", uid) or 0
         rng = random.Random(f"{uid}:{last // len(SCENES)}")       # hamma voqea chiqib bo'lmaguncha takrorlanmaydi
-        _scene[uid] = rng.sample(range(len(SCENES)), len(SCENES))[last % len(SCENES)]
-    text, opts = SCENES[_scene[uid]]
+        sid = rng.sample(range(len(SCENES)), len(SCENES))[last % len(SCENES)]
+        await keep.put(uid, "scene", sid)
+    text, opts = SCENES[sid]
     lines = [f"{b} — omad ~{ok}%" for b, ok, *_ in opts]
     await show(cb, f"🌃 <b>Ko'cha voqeasi</b>\n\n{text}\n\n" + "\n".join(lines) + "\n\nNima qilasiz?",
-               [[(o[0], f"st:{_scene[uid]}:{i}")] for i, o in enumerate(opts)])
+               [[(o[0], f"st:{sid}:{i}")] for i, o in enumerate(opts)])
 
 
 @router.callback_query(F.data.regexp(r"^st:\d+:\d$"))
 async def cb_choice(cb: CallbackQuery, player):
     uid = player["user_id"]
     _, sid, i = cb.data.split(":")
-    if _scene.get(uid) != int(sid) or int(i) >= len(SCENES[int(sid)][1]):
+    if await keep.get(uid, "scene") != int(sid) or int(sid) >= len(SCENES) or int(i) >= len(SCENES[int(sid)][1]):
         await alert(cb, "Bu voqea o'tib ketdi. Yana ko'chaga chiqing!")
         return
-    del _scene[uid]
+    await keep.put(uid, "scene", None)
     _, ok, (y, f, x), win, loss, fail = SCENES[int(sid)][1][int(i)]
     await progress.track(uid, "street")
     if random.random() * 100 < ok:
@@ -175,7 +176,6 @@ RIVALS = ["Qora Lochin", "Neon Kenta", "Tezkor Aoi", "Bo'ron Riku", "Shamol Yuna
 STAGES = ["🚦 <b>START!</b> Motorlar o'kirdi, oldinda uzun tekis yo'l.", "🌀 <b>KESKIN BURILISH.</b> Asfalt nam, raqiblar yoningizda.",
           "🌉 <b>OXIRGI KO'PRIK.</b> Marra chirog'i ko'rindi!"]
 MOVES = {"s": ("🐢 Ehtiyotkor", "ishonchli, lekin sekin"), "m": ("🏍 Me'yorida", "tezlik va xavf teng"), "g": ("🔥 To'liq gaz", "yo zo'r tezlik, yo sirpanish")}
-_race: dict[int, dict] = {}
 
 
 async def best_bike(p):
@@ -194,7 +194,7 @@ async def cb_race(cb: CallbackQuery, player):
 
 
 def race_view(r):
-    board = sorted([("🏍 Siz", r["me"])] + r["foes"], key=lambda x: -x[1])
+    board = sorted([["🏍 Siz", r["me"]], *r["foes"]], key=lambda x: -x[1])
     lines = "\n".join(f"{i}. {n}" for i, (n, _) in enumerate(board, 1))
     return (f"🏁 {r['log']}{STAGES[r['stage']]}\n\n{lines}\n\n" + "\n".join(f"{a} — {b}" for a, b in MOVES.values()),
             [[(a, f"rc:{r['stage']}:{k}") for k, (a, _) in MOVES.items()]])
@@ -203,8 +203,9 @@ def race_view(r):
 @router.callback_query(F.data.startswith("rc:"))
 async def cb_race_move(cb: CallbackQuery, player):
     uid, act = player["user_id"], cb.data[3:]
+    r = await keep.get(uid, "race")
     if act == "start":
-        if uid not in _race:
+        if not r:
             if await progress.today(uid, "race") >= RACE_DAILY:
                 await alert(cb, "Bugungi poygalar tugadi. Ertaga keling!")
                 return
@@ -213,11 +214,11 @@ async def cb_race_move(cb: CallbackQuery, player):
                 return
             await progress.track(uid, "race")
             bike = await best_bike(await game.get_player(uid))
-            _race[uid] = {"stage": 0, "me": 0.0, "log": "", "bonus": {None: -.4, "eski": 0, "kocha": .4, "kuchli": .8}[bike],
-                          "foes": [(n, 0.0) for n in random.sample(RIVALS, 3)]}
-        await show(cb, *race_view(_race[uid]))
+            r = {"stage": 0, "me": 0.0, "log": "", "bonus": {None: -.4, "eski": 0, "kocha": .4, "kuchli": .8}[bike],
+                 "foes": [(n, 0.0) for n in random.sample(RIVALS, 3)]}
+            await keep.put(uid, "race", r)
+        await show(cb, *race_view(r))
         return
-    r = _race.get(uid)
     stage, _, move = act.partition(":")
     if not r or move not in MOVES or stage != str(r["stage"]):
         await alert(cb, "Bu poyga tugagan. Yangisini boshlang!")
@@ -233,10 +234,11 @@ async def cb_race_move(cb: CallbackQuery, player):
     r["stage"] += 1
     r["log"] = f"<i>{log}</i>\n\n"
     if r["stage"] < len(STAGES):
+        await keep.put(uid, "race", r)
         await show(cb, *race_view(r))
         return
-    del _race[uid]
-    board = sorted([("🏍 Siz", r["me"])] + r["foes"], key=lambda x: -x[1])
+    await keep.put(uid, "race", None)
+    board = sorted([["🏍 Siz", r["me"]], *r["foes"]], key=lambda x: -x[1])
     place = [n for n, _ in board].index("🏍 Siz")
     prize, xp = RACE_PRIZES[place], (14, 9, 6, 3)[place]
     await progress.reward(uid, prize, 0, xp)

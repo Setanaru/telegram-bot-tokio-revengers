@@ -1,5 +1,4 @@
 """Server hayoti: ishlar, arena, urush jadvali, haftalik mukofotlar va kun almashinuvi."""
-import asyncio
 import logging
 import random
 
@@ -31,6 +30,7 @@ async def missions_today(uid) -> dict:
     return out
 
 
+@db.whole
 async def start_mission(uid, key, level):
     """(ok, xabar)"""
     m = MISSIONS[key]
@@ -47,30 +47,36 @@ async def start_mission(uid, key, level):
     if len(rows) < m["n"]:
         return False, f"Uyda {m['n']} kishi kerak, sizda {len(rows)} ta bor. Odam yollang yoki qo'riqdagilar qaytishini kuting."
     mid = await db.run("INSERT INTO missions(user_id, key, until) VALUES(?,?,?)", uid, key, now() + m["min"] * 60)
-    for r in rows[:m["n"]]:
-        await db.conn.execute("UPDATE members SET status='mission', mission_id=? WHERE id=? AND status='home'", (mid, r["id"]))
-    await db.conn.commit()
+    await db.many("UPDATE members SET status='mission', mission_id=? WHERE id=? AND status='home'", [(mid, r["id"]) for r in rows[:m["n"]]])
     return True, f"{m['title']}: {m['n']} kishi ketdi. {game.left(m['min'] * 60)}dan keyin qaytishadi."
+
+
+async def mission_home(ms) -> bool:
+    """Ishga ketganlar uyga qaytadi. True — shu ish hozirgina yakunlandi."""
+    if not await db.change("UPDATE missions SET done=1 WHERE id=? AND done=0", ms["id"]):
+        return False
+    await db.run("UPDATE members SET status='home', mission_id=NULL WHERE mission_id=? AND status='mission'", ms["id"])
+    return True
+
+
+async def finish_mission(bot, ms):
+    from .ui import kb
+    m, uid = MISSIONS.get(ms["key"]), ms["user_id"]
+    if not await mission_home(ms) or not m:
+        return
+    ok = random.random() < MISSION_SUCCESS
+    k = 1 if ok else 0.4
+    yuan, food = int(random.randint(*m["yuan"]) * k), int(m["food"] * k)
+    await track(uid, "mission")
+    await reward(uid, yuan, food, m["xp"] if ok else m["xp"] // 2)
+    text = (f"{m['title']}: ish yakunlandi!\n" if ok else f"{m['title']}: omad kelmadi, haqning bir qismi berildi.\n") \
+        + f"💴 +{money(yuan)}" + (f", 🍙 +{food}" if food else "") + ". Yigitlar uyda."
+    await msg.info(bot, uid, text, kb([[("🔁 Yana jo'natish", f"ms:{ms['key']}"), ("💼 Ishlar", "miss")]]))
 
 
 @db.tagged("mission")
 async def finish_missions(bot):
-    from .ui import kb
-    for ms in await db.all("SELECT * FROM missions WHERE done=0 AND until<=?", now()):
-        if not await db.change("UPDATE missions SET done=1 WHERE id=? AND done=0", ms["id"]):
-            continue
-        await db.run("UPDATE members SET status='home', mission_id=NULL WHERE mission_id=? AND status='mission'", ms["id"])
-        m, uid = MISSIONS.get(ms["key"]), ms["user_id"]
-        if not m:
-            continue
-        ok = random.random() < MISSION_SUCCESS
-        k = 1 if ok else 0.4
-        yuan, food = int(random.randint(*m["yuan"]) * k), int(m["food"] * k)
-        await track(uid, "mission")
-        await reward(uid, yuan, food, m["xp"] if ok else m["xp"] // 2)
-        text = (f"{m['title']}: ish yakunlandi!\n" if ok else f"{m['title']}: omad kelmadi, haqning bir qismi berildi.\n") \
-            + f"💴 +{money(yuan)}" + (f", 🍙 +{food}" if food else "") + ". Yigitlar uyda."
-        await msg.info(bot, uid, text, kb([[("🔁 Yana jo'natish", f"ms:{ms['key']}"), ("💼 Ishlar", "miss")]]))
+    await db.each("ish", await db.all("SELECT * FROM missions WHERE done=0 AND until<=?", now()), lambda ms: finish_mission(bot, ms), mission_home)
 
 
 # ------------------------------------------------------------------ arena
@@ -82,6 +88,7 @@ async def arena_squad(uid, own=False):
 
 
 @db.tagged("arena")
+@db.whole
 async def arena_fight(uid):
     """Natija dict yoki xato matni."""
     if await today(uid, "arena") >= ARENA_DAILY:
@@ -115,6 +122,7 @@ async def arena_fight(uid):
 
 
 # ------------------------------------------------------------------ urush
+@db.whole
 async def start_war(bot, hours=0):
     """hours=0 — admin o'chirmaguncha."""
     from .ui import kb
@@ -134,6 +142,7 @@ async def start_war(bot, hours=0):
     await msg.broadcast(bot, text, kb([[("⚔️ Urush", "war"), ("📋 Vazifalar", "quests")]]))
 
 
+@db.whole
 async def stop_war(bot):
     if not await game.war_enabled():
         return
@@ -157,6 +166,7 @@ async def stop_war(bot):
     await msg.broadcast(bot, text)
 
 
+@db.whole
 async def war_schedule(bot):
     until = int(await db.get_setting("war_until", 0) or 0)
     on = await game.war_enabled()
@@ -174,6 +184,7 @@ async def war_schedule(bot):
 
 # ------------------------------------------------------------------ kun va hafta almashinuvi
 @db.tagged("week")
+@db.whole
 async def weekly_prizes(bot):
     top = await db.all("SELECT user_id, gang, week_xp FROM players WHERE week_xp>0 AND banned=0 "
                        "ORDER BY week_xp DESC, user_id LIMIT ?", len(WEEK_PRIZES))
@@ -189,24 +200,35 @@ async def weekly_prizes(bot):
         await msg.group_post(bot, "🏆 <b>Hafta yakunlari</b>\n\n" + "\n".join(lines) + "\n\nYangi hafta boshlandi — hamma 0 dan!")
 
 
+async def rollover(bot):
+    """Kun va hafta almashinuvi."""
+    await jobs(bot, new_day, new_week, week_boss)
+
+
 async def comeback(bot):
     """24 soat hududsiz qolgan to'da yangi ko'cha oladi (72 soatda bir marta)."""
     ts = now()
     has = "EXISTS (SELECT 1 FROM territories t WHERE t.owner_id=players.user_id)"
     await db.run(f"UPDATE players SET homeless_since=0 WHERE homeless_since>0 AND {has}")
     await db.run(f"UPDATE players SET homeless_since=? WHERE homeless_since=0 AND banned=0 AND NOT {has}", ts)
-    for p in await db.all("SELECT user_id FROM players WHERE homeless_since>0 AND homeless_since<=? AND comeback_at<=? "
-                          "AND banned=0", ts - COMEBACK_WAIT_H * 3600, ts - COMEBACK_COOLDOWN_H * 3600):
-        t = await game.grant_street(p["user_id"])
-        if t:
-            await db.run("UPDATE players SET comeback_at=?, shield_until=MAX(shield_until, ?) WHERE user_id=?",
-                         ts, ts + 12 * 3600, p["user_id"])
-            await msg.notify(bot, p["user_id"], f"🏠 Eski do'stlaringiz yordam berdi: <b>{esc(game.tfull(t))}</b> endi sizniki!\n"
-                                                "🐣 12 soat himoyadasiz — to'dani tiklab oling.")
+    await db.each("comeback", await db.all("SELECT user_id FROM players WHERE homeless_since>0 AND homeless_since<=? AND comeback_at<=? "
+                                           "AND banned=0", ts - COMEBACK_WAIT_H * 3600, ts - COMEBACK_COOLDOWN_H * 3600), lambda p: come_back(bot, p, ts), key="user_id")
 
 
-async def rollover(bot):
-    day, week = day_key(), week_key()
+async def come_back(bot, p, ts):
+    if await game.territory_count(p["user_id"]):        # shu orada o'zi ko'cha olib ulgurgan
+        return
+    t = await game.grant_street(p["user_id"])
+    if t:
+        await db.run("UPDATE players SET comeback_at=?, shield_until=MAX(shield_until, ?) WHERE user_id=?",
+                     ts, ts + 12 * 3600, p["user_id"])
+        await msg.notify(bot, p["user_id"], f"🏠 Eski do'stlaringiz yordam berdi: <b>{esc(game.tfull(t))}</b> endi sizniki!\n"
+                                            "🐣 12 soat himoyadasiz — to'dani tiklab oling.")
+
+
+@db.whole
+async def new_day(bot):
+    day = day_key()
     if await db.get_setting("day") != day:
         await db.set_setting("day", day)
         await db.run("UPDATE territories SET npc=100 WHERE owner_id IS NULL")      # mahalliy to'dalar qayta to'planadi
@@ -220,21 +242,30 @@ async def rollover(bot):
         await db.run("DELETE FROM missions WHERE done=1 AND until<?", now() - 7 * 86400)
         await db.run("DELETE FROM police WHERE done=1 AND deadline<?", now() - 7 * 86400)
         await db.run("DELETE FROM admin_log WHERE created<?", now() - 60 * 86400)
-    last = await db.get_setting("week")
+
+
+@db.whole
+async def new_week(bot):
+    week, last = week_key(), await db.get_setting("week")
     if last != week:
         await db.set_setting("week", week)
         await db.run("DELETE FROM counters WHERE period LIKE 'w:%' AND period!=?", f"w:{week}")
         await db.run("DELETE FROM claims WHERE key LIKE 'w:%' AND key NOT LIKE ?", f"w:{week}:%")
         if last:
             await weekly_prizes(bot)
-    # shanba 18:00 (Toshkent) — haftalik bosqin, faqat admin yoqqan bo'lsa
-    t = local()
+
+
+@db.whole
+async def week_boss(bot):
+    """Shanba 18:00 (Toshkent) — haftalik bosqin, faqat admin yoqqan bo'lsa."""
+    t, week = local(), week_key()
     if t.weekday() == 5 and t.hour >= 18 and await db.get_setting("inv_auto", "0") == "1" \
             and await db.get_setting("boss_week") != week:
         await db.set_setting("boss_week", week)
         await invasion.spawn(bot, *INV_AUTO)
 
 
+@db.whole
 async def rescue_stuck(bot):
     """Bot jang yoki ish o'rtasida o'chib qolgan bo'lsa ham, hech kim yo'lda abadiy qolib ketmaydi."""
     await db.run("UPDATE members SET status='home', attack_id=NULL WHERE status='attack' AND NOT EXISTS "
@@ -245,45 +276,43 @@ async def rescue_stuck(bot):
     await invasion.back_to_post("NOT EXISTS (SELECT 1 FROM invasion i WHERE i.id=members.invasion_id AND i.done=0)")
 
 
-async def daily_backup():
-    """Har kuni bazaning nusxasi serverda yangilanadi (tokyo.db yonida)."""
+_backup_at = 0          # shu vaqtgacha nusxa olishga qayta urinilmaydi
+
+
+async def daily_backup(bot=None):
+    """Har kuni bazaning nusxasi serverda yangilanadi (tokyo.db yonida). Chiqmasa (masalan, joy tugagan), bir soatdan keyin yana uriniladi."""
+    global _backup_at
     from .config import DB_PATH
-    if DB_PATH == ":memory:" or await db.get_setting("backup_day") == day_key():
+    if DB_PATH == ":memory:" or _backup_at > now() or await db.get_setting("backup_day") == day_key():
         return
-    await db.set_setting("backup_day", day_key())
+    _backup_at = now() + 3600
     await db.backup(DB_PATH + ".backup")
+    await db.set_setting("backup_day", day_key())
 
 
-async def tick(bot):
-    for job in (invasion.tick, finish_missions, raiders.tick, heroes.tick, war_schedule, twist.tick, don.tick, kisaki.tick, stroll.tick, nights.tick, trouble.tick, rollover, comeback, rescue_stuck, season.tick, news.tick, festival.tick, bank.tick, watch.tick):
+async def jobs(bot, *todo):
+    """Ishlarni ketma-ket bajaradi: birida xato chiqsa, qolganlari to'xtab qolmaydi."""
+    for job in todo:
         try:
             await job(bot)
         except Exception:
             log.exception("%s.%s", job.__module__, job.__name__)
-    try:
-        await daily_backup()
-    except Exception:
-        log.exception("world.tick")
 
 
-_tasks: set = set()
+async def tick(bot):
+    await jobs(bot, invasion.tick, finish_missions, raiders.tick, heroes.tick, war_schedule, twist.tick, don.tick, kisaki.tick, stroll.tick, nights.tick, trouble.tick,
+               rollover, comeback, rescue_stuck, season.tick, news.tick, festival.tick, bank.tick, watch.tick, daily_backup)
 
 
 async def startup(bot):
-    """Bot har yonganda; yangilanishdan keyin bir marta hududsizlarga ko'cha."""
-    await watch.startup()
-    await invasion.startup()        # kunlik nusxa yangilanmasidan oldin: undan bosqingacha bo'lgan holat o'qiladi
-    await season.startup()
-    for once in (invasion.give_missed, watch.refund_false, stroll.startup, nights.startup, twist.startup):
-        try:
-            await once(bot)
-        except Exception:
-            log.exception("%s", once.__name__)
-    await book.startup()
-    await quiz.startup(bot)
-    await premium.load_badges()
-    await heroes.undo_free4()
-    await bank.startup(bot)
+    """Bot har yonganda. Birida xato chiqsa ham bot yonadi."""
+    # bosqin kunlik nusxa yangilanmasidan oldin: undan bosqingacha bo'lgan holat o'qiladi
+    await jobs(bot, watch.startup, invasion.startup, season.startup, invasion.give_missed, watch.refund_false, stroll.startup, nights.startup, twist.startup,
+               book.startup, quiz.startup, premium.load_badges, heroes.undo_free4, bank.startup, tidy, close_alliances, upgrade_v2, upgrade_v4)
+
+
+@db.whole
+async def tidy(bot):
     if not await db.val("SELECT 1 FROM players LIMIT 1"):       # faqat yangi bazada; keyin egasiz ko'chani admin ochadi
         await game.refill_pool()
     # tinchlik vaqti sozlamada qisqartirilgan bo'lsa, eski janglardan bazada qolgani ham qisqaradi
@@ -294,21 +323,35 @@ async def startup(bot):
         await game.make_room(bot, hq["owner_id"], hq["id"])
         from .handlers.alliance import free_don
         await free_don(bot, hq["owner_id"])     # yangilanishdan oldin kapitan bo'lib qolgan Don
+
+
+@db.whole
+async def close_alliances(bot):
     from .handlers import alliance
-    if await alliance.close_all():              # hammaga xabar fonda ketadi: bot yonishi kutib turmasin
-        task = asyncio.create_task(msg.broadcast(bot, alliance.CLOSED))
-        _tasks.add(task)
-        task.add_done_callback(_tasks.discard)
-    if await db.get_setting("v2") != "1":
-        await db.set_setting("v2", "1")
-        await db.run("UPDATE players SET last_seen=? WHERE last_seen=0", now())
-        await game.grant_all_homeless(bot, "🎉 <b>Katta yangilanish!</b> Endi har bir to'dada kamida bitta ko'cha bor.")
-    if await db.get_setting("v4") != "1":       # avval sotib olingan packlar egalari yangi imkoniyatlardan quruq qolmasin
-        await db.set_setting("v4", "1")
-        for o in await db.all("SELECT user_id, pack FROM orders WHERE status='approved'"):
-            pk = VIP_PACKS.get(o["pack"])
-            if not pk:
-                continue
-            cols = (["photo_until"] if pk["media"] else []) + (["video_until"] if pk["media"] == "video" else []) + (["sub_until"] if pk.get("sub") else [])
-            sets = [f"{c}=vip_until" for c in cols] + [f"renames=renames+{pk['renames']}"]
-            await db.run(f"UPDATE players SET {', '.join(sets)} WHERE user_id=?", o["user_id"])
+    if await alliance.close_all():
+        await msg.broadcast(bot, alliance.CLOSED)
+
+
+@db.whole
+async def upgrade_v2(bot):
+    """Yangilanishdan keyin bir marta hududsizlarga ko'cha."""
+    if await db.get_setting("v2") == "1":
+        return
+    await db.set_setting("v2", "1")
+    await db.run("UPDATE players SET last_seen=? WHERE last_seen=0", now())
+    await game.grant_all_homeless(bot, "🎉 <b>Katta yangilanish!</b> Endi har bir to'dada kamida bitta ko'cha bor.")
+
+
+@db.whole
+async def upgrade_v4(bot):
+    """Avval sotib olingan packlar egalari yangi imkoniyatlardan quruq qolmasin."""
+    if await db.get_setting("v4") == "1":
+        return
+    await db.set_setting("v4", "1")
+    for o in await db.all("SELECT user_id, pack FROM orders WHERE status='approved'"):
+        pk = VIP_PACKS.get(o["pack"])
+        if not pk:
+            continue
+        cols = (["photo_until"] if pk["media"] else []) + (["video_until"] if pk["media"] == "video" else []) + (["sub_until"] if pk.get("sub") else [])
+        sets = [f"{c}=vip_until" for c in cols] + [f"renames=renames+{pk['renames']}"]
+        await db.run(f"UPDATE players SET {', '.join(sets)} WHERE user_id=?", o["user_id"])

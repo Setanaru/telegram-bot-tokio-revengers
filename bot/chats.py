@@ -69,7 +69,7 @@ async def connect(bot, ref):
 
 async def is_admin(bot, chat_id) -> bool:
     try:
-        return (await bot.get_chat_member(chat_id, bot.id)).status == "administrator"
+        return (await msg.insist(lambda: bot.get_chat_member(chat_id, bot.id), 3)).status == "administrator"
     except Exception:
         return False
 
@@ -80,7 +80,7 @@ async def refresh(bot):
         c = CHATS[k]
         if c["id"] and not (c["url"] and c["title"]):
             try:
-                chat = await bot.get_chat(c["id"])
+                chat = await msg.insist(lambda: bot.get_chat(c["id"]), 3)
                 c["title"] = chat.title or ""
                 c["url"] = c["url"] or await link_of(bot, chat)
             except Exception as e:

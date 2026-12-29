@@ -10,7 +10,7 @@ from collections import defaultdict
 from aiogram.types import BufferedInputFile
 
 from . import config, db, game, heroes, msg
-from .chats import CHATS, sign
+from .chats import CHATS
 from .config import ADMIN_IDS
 from .progress import local
 
@@ -48,7 +48,7 @@ async def fight(t, teams, def_p, npc, size, leaders, w, dead, power, st, bare_fa
 
 
 # ------------------------------------------------------------------ eski voqealar
-async def startup():
+async def startup(bot=None):
     """Birinchi marta ishga tushganda shu mavsumning oldingi voqealari bazadagi yozuvlardan tiklanadi."""
     if not await db.get_setting("book_init"):
         await db.set_setting("book_init", 1)
@@ -117,6 +117,7 @@ async def write(season, pics=None):
     from .tale import Tale
     evs, res = await events(season), await db.all("SELECT * FROM season_results WHERE season=? ORDER BY place", season)
     info = {"results": res, "over": await over(season), "pics": pics or {}, "link": config.BOT_LINK}
+    await db.release()              # tuzilguncha o'yin kutib turmaydi
     return await asyncio.to_thread(Tale, season, evs, info)
 
 
@@ -138,6 +139,7 @@ async def pictures(bot, season) -> dict:
 async def build(bot, season, only=None) -> bytes:
     """PDF kitob; only — bitta bob. Bo'sh mavsumda ham muqova va muqaddima chiqadi."""
     from .tale import draw
+    await db.release()
     async with _lock:
         t0 = time.monotonic()
         data = await asyncio.to_thread(draw, await write(season, await pictures(bot, season)), only)
@@ -162,7 +164,6 @@ async def publish(bot, season, again=False) -> int:
         return 0
     if not await db.val("SELECT 1 FROM book WHERE season=? AND kind='fight' LIMIT 1", season):
         return 0
-    await db.set_setting(f"book_sent:{season}", game.now())
     try:
         data = await build(bot, season)
         fid = await upload(bot, data, season)
@@ -173,19 +174,16 @@ async def publish(bot, season, again=False) -> int:
         for a in ADMIN_IDS:
             await msg.notify(bot, a, f"📖 {season}-mavsum kitobini tarqatib bo'lmadi. Kuzatuv → 📖 Kitob bo'limidan qayta urinib ko'ring.")
         return 0
-    await db.set_setting(f"book_file:{season}", fid)
     text = caption(season)
-
-    def post(cap):
-        async def deliver(uid, attempt):
-            await attempt(lambda: bot.send_document(uid, fid, caption=cap))
-        return deliver
-    if CHATS["group"]["id"]:
-        await msg.notify(bot, CHATS["group"]["id"], post(text))
-    if CHATS["channel"]["id"]:
-        await msg.notify(bot, CHATS["channel"]["id"], post(sign(text)))
-    n = await msg.broadcast(bot, post(text))
-    await db.run("DELETE FROM book WHERE season<=?", await game.season_no() - KEEP)
+    async with db.hold():           # yuborildi deb belgilash va navbatga qo'yish birga
+        await db.set_setting(f"book_sent:{season}", game.now())
+        await db.set_setting(f"book_file:{season}", fid)
+        if CHATS["group"]["id"]:
+            await msg.notify(bot, CHATS["group"]["id"], text, file=fid)
+        if CHATS["channel"]["id"]:
+            await msg.notify(bot, CHATS["channel"]["id"], text, file=fid)
+        n = await msg.broadcast(bot, text, file=fid)
+        await db.run("DELETE FROM book WHERE season<=?", await game.season_no() - KEEP)
     return n
 
 
@@ -193,7 +191,7 @@ async def upload(bot, data, season) -> str:
     """Faylni bir marta (adminga) yuklaydi: qolganlarga shu file_id bilan tez ketadi."""
     for a in ADMIN_IDS:
         try:
-            m = await bot.send_document(a, file(data, season), caption=f"📖 {season}-mavsum kitobi tayyor. Hozir hammaga yuborilyapti.")
+            m = await msg.insist(lambda: bot.send_document(a, file(data, season), caption=f"📖 {season}-mavsum kitobi tayyor. Hozir hammaga yuborilyapti."))
             if m.document:
                 return m.document.file_id
         except Exception as e:

@@ -36,6 +36,7 @@ async def is_real(uid) -> bool:
     return bool(r and r["user_id"] == uid and r["real_at"])
 
 
+@db.whole
 async def tick(bot):
     r = await reign()
     if not r:
@@ -72,6 +73,7 @@ async def proclaim(bot, uid):
 
 
 @db.tagged("tribute")
+@db.whole
 async def collect(bot, uid) -> tuple:
     """Kunlik darbarlik: eng ko'p naqd puli bor faol o'yinchilardan. (jami, necha kishidan)"""
     rows = await db.all("SELECT user_id, CAST(yuan*? AS INTEGER) n FROM players WHERE banned=0 AND user_id!=? AND last_seen>? AND yuan*?>=1 "

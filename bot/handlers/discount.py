@@ -86,11 +86,11 @@ async def cb_discount(cb: CallbackQuery, state: FSMContext):
             return
         now_on = await discount.start(d["pct"], d["days"], d["name"], d["packs"])
         await log(cb.from_user.id, f"Chegirma yoqildi: −{d['pct']}%, {d['days']} kun, {len(d['packs'])} ta pack")
-        await show(cb, *await view())
         if arg == "1":
             text = announce_text(now_on)
             await msg_.group_post(cb.bot, text)
             await msg_.broadcast(cb.bot, text, kb([[("💎 VIP do'kon", "vip")]]))
+        await show(cb, *await view())
         return
     await save(d)
     await show(cb, *await view())

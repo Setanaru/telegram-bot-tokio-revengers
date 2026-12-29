@@ -4,7 +4,7 @@ from aiogram.types import CallbackQuery
 
 from .. import book, db, game
 from ..config import ADMIN_IDS
-from ..ui import alert, grid, show
+from ..ui import alert, grid, show, toast
 
 router, admin = Router(), Router()
 admin.callback_query.filter(F.from_user.id.in_(ADMIN_IDS))
@@ -45,7 +45,7 @@ async def cb_get(cb: CallbackQuery):
         return
     _busy.add(cb.from_user.id)
     try:
-        await cb.answer("✍️ Chizilyapti, bir necha soniya...")
+        await toast(cb, "✍️ Chizilyapti, bir necha soniya...")
         if only and not any(c["no"] == only for c in (await book.write(n)).chapters):
             await cb.message.answer("❗ Bunday bob yo'q.")
             return
@@ -81,5 +81,5 @@ async def cb_read(cb: CallbackQuery, player):
     if not fid:
         await alert(cb, "❗ Bu mavsum kitobi topilmadi.")
         return
-    await cb.answer("📖 Kitob yuborildi")
+    await toast(cb, "📖 Kitob yuborildi")
     await cb.bot.send_document(cb.from_user.id, fid, caption=book.caption(int(cb.data.split(":")[2])))

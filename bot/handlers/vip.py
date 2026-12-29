@@ -9,9 +9,10 @@ from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 
 from .. import db, discount, game, heroes, premium
+from .. import msg as msg_
 from ..config import ADMIN_IDS, PAY_CARD, PAY_CARD_OWNER
 from ..data import *  # noqa: F401,F403
-from ..ui import BACK, VipReceipt, alert, grid, kb, show
+from ..ui import BACK, VipReceipt, alert, grid, kb, show, toast
 from .menu import badge
 
 router = Router()
@@ -233,10 +234,11 @@ async def msg_receipt(msg: Message, player, state: FSMContext):
     oid = await db.run("INSERT INTO orders(user_id, pack, price, file_id, file_type, created) VALUES(?,?,?,?,?,?)",
                        uid, key, data["price"], file_id, ftype, game.now())
     await db.run("DELETE FROM quotes WHERE user_id=? AND pack=?", uid, key)
+    for a in ADMIN_IDS:
+        await send_order(msg.bot, a, await db.one("SELECT * FROM orders WHERE id=?", oid))
     await msg.answer(f"✅ Chek qabul qilindi! Buyurtma №{oid}\n\n⏳ Admin to'lovni tekshirib tasdiqlagach, "
                      f"<b>{pk['title']}</b> avtomatik beriladi va sizga xabar keladi.",
                      reply_markup=kb([[("⬅️ Bosh menyu", "menu")]]))
-    await send_order_to_admins(msg.bot, oid)
 
 
 @router.message(VipReceipt.photo)
@@ -315,20 +317,8 @@ def order_kb(oid):
 
 
 async def send_order(bot, chat_id, o):
-    caption = await order_caption(o)
-    try:
-        if o["file_type"] == "photo":
-            await bot.send_photo(chat_id, o["file_id"], caption=caption, reply_markup=order_kb(o["id"]))
-        else:
-            await bot.send_document(chat_id, o["file_id"], caption=caption, reply_markup=order_kb(o["id"]))
-    except Exception as e:
-        log.warning("Chekni %s ga yuborib bo'lmadi: %s", chat_id, e)
-
-
-async def send_order_to_admins(bot, oid):
-    o = await db.one("SELECT * FROM orders WHERE id=?", oid)
-    for a in ADMIN_IDS:
-        await send_order(bot, a, o)
+    """Chek navbat orqali boradi: Telegram bir lahza javob bermasa yoki bot o'chib qolsa ham yo'qolmaydi."""
+    await msg_.notify(bot, chat_id, await order_caption(o), order_kb(o["id"]), file=("photo:" if o["file_type"] == "photo" else "") + o["file_id"])
 
 
 admin_only = F.from_user.id.in_(ADMIN_IDS)
@@ -345,27 +335,28 @@ async def close_order_message(cb: CallbackQuery, oid, note: str):
 @router.callback_query(admin_only, F.data.startswith("vok:"))
 async def cb_approve(cb: CallbackQuery):
     oid = int(cb.data[4:])
-    # bir vaqtda ikki admin bossa ham pack faqat bir marta beriladi
-    if not await db.change("UPDATE orders SET status='approved', decided_by=?, decided_at=? "
-                           "WHERE id=? AND status='pending'", cb.from_user.id, game.now(), oid):
-        o = await db.one("SELECT * FROM orders WHERE id=?", oid)
-        status = o["status"] if o else "topilmadi"
-        await alert(cb, f"Bu buyurtma allaqachon ko'rib chiqilgan ({status}).")
-        await close_order_message(cb, oid, "ℹ️ Allaqachon ko'rib chiqilgan.")
-        return
-    o = await db.one("SELECT * FROM orders WHERE id=?", oid)
-    try:
-        again = bool(await game.pack_left(o["user_id"], o["pack"], oid))
-        await db.run("UPDATE orders SET extended=? WHERE id=?", int(not again), oid)
-        text = await game.apply_pack(o["user_id"], o["pack"], again)
-    except Exception:       # pul to'langan: buyurtma yo'qolmasin, navbatga qaytadi
+    text = o = None
+    try:                    # tasdiq va pack birga saqlanadi: xato chiqsa, buyurtma navbatda qoladi va pack chala berilmaydi
+        async with db.part():
+            # bir vaqtda ikki admin bossa ham pack faqat bir marta beriladi
+            if await db.change("UPDATE orders SET status='approved', decided_by=?, decided_at=? "
+                               "WHERE id=? AND status='pending'", cb.from_user.id, game.now(), oid):
+                o = await db.one("SELECT * FROM orders WHERE id=?", oid)
+                again = bool(await game.pack_left(o["user_id"], o["pack"], oid))
+                await db.run("UPDATE orders SET extended=? WHERE id=?", int(not again), oid)
+                text = await game.apply_pack(o["user_id"], o["pack"], again)
+    except Exception:
         log.exception("pack berilmadi: buyurtma №%s", oid)
-        await db.run("UPDATE orders SET status='pending', decided_by=NULL, decided_at=NULL WHERE id=?", oid)
-        await alert(cb, f"⚠️ Xato chiqdi! Buyurtma №{oid} navbatda qoldi. O'yinchi kartasini ko'ring: pack berilmagan bo'lsa, tugmani qayta bosing.")
+        await alert(cb, f"⚠️ Xato chiqdi! Pack berilmadi, buyurtma №{oid} navbatda qoldi. Birozdan keyin tugmani qayta bosing.")
+        return
+    if not text:
+        o = await db.one("SELECT * FROM orders WHERE id=?", oid)
+        await alert(cb, f"Bu buyurtma allaqachon ko'rib chiqilgan ({o['status'] if o else 'topilmadi'}).")
+        await close_order_message(cb, oid, "ℹ️ Allaqachon ko'rib chiqilgan.")
         return
     await game.notify(cb.bot, o["user_id"], f"✅ To'lovingiz tasdiqlandi! (buyurtma №{oid})\n\n{text}\n\nRahmat! 🙏",
                       kb(([[("🎴 Personaj ochish", "hx")]] if ALL_PACKS[o["pack"]].get("heroes") else []) + [[("💎 VIP", "vip"), ("⬅️ Bosh menyu", "menu")]]))
-    await cb.answer("✅ Tasdiqlandi, pack berildi.")
+    await toast(cb, "✅ Tasdiqlandi, pack berildi.")
     await close_order_message(cb, oid, f"✅ TASDIQLANDI — {esc(cb.from_user.full_name)}")
 
 
@@ -382,7 +373,7 @@ async def cb_reject(cb: CallbackQuery):
                       f"❌ Buyurtma №{oid} ({ALL_PACKS[o['pack']]['title']}) bo'yicha to'lov tasdiqlanmadi.\n\n"
                       "Pul kartaga tushmagan yoki chek noto'g'ri. Xato deb o'ylasangiz, rasmiy guruhda adminga "
                       "buyurtma raqamini aytib yozing.", kb([[("💎 VIP do'kon", "vip")]]))
-    await cb.answer("❌ Rad etildi.")
+    await toast(cb, "❌ Rad etildi.")
     await close_order_message(cb, oid, f"❌ RAD ETILDI — {esc(cb.from_user.full_name)}")
 
 
@@ -392,6 +383,6 @@ async def cb_orders(cb: CallbackQuery):
     if not orders:
         await alert(cb, "Tasdiq kutayotgan to'lov yo'q.")
         return
-    await cb.answer(f"{len(orders)} ta buyurtma yuborilmoqda...")
+    await toast(cb, f"{len(orders)} ta buyurtma yuborilmoqda...")
     for o in orders:
         await send_order(cb.bot, cb.from_user.id, o)

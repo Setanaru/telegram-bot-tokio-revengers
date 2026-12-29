@@ -3,7 +3,6 @@
 Ko'chani tortib olmaydi — yig'ilmagan daromadni talaydi. Urush yopiq kuni ham keladi.
 Pastki qismi — admin yuboradigan mayda bezorilar: ular haydalmasa, ko'cha egasiz qoladi."""
 import json
-import logging
 import math
 import random
 
@@ -14,7 +13,6 @@ from .msg import group_post, notify
 from . import heroes
 from .progress import add_xp, track
 
-log = logging.getLogger(__name__)
 now, esc, money = game.now, game.esc, game.money
 HOUR, DAY = 3600, 86400
 
@@ -43,6 +41,7 @@ def compose(k, rng=random) -> dict:
     return units
 
 
+@db.whole
 async def scatter(t, n, uid) -> int:
     """Ko'chasidan quvilgan n kishi ertaga qaytadi. Guruhlar sonini qaytaradi."""
     ts, groups = now(), split(n)
@@ -76,6 +75,7 @@ async def pick_target(r):
     return uid, random.choice(by[uid])
 
 
+@db.whole
 async def set_out(bot, r):
     from .ui import kb
     ts = now()
@@ -163,6 +163,7 @@ async def reward_win(bot, p, street, size, fell, lost, owners) -> str:
 
 
 @db.tagged("war")
+@db.whole
 async def fight(bot, r):
     if not await db.change("UPDATE raids SET done=1 WHERE id=? AND done=0", r["id"]):
         return
@@ -214,6 +215,7 @@ async def strong_targets(groups) -> list:
     return out
 
 
+@db.whole
 async def roam(bot, size, groups) -> int:
     """Bezorilarni ko'chaga chiqaradi va kanalda ogohlantiradi. Nechta guruh ketganini qaytaradi."""
     from .chats import CHATS
@@ -234,10 +236,12 @@ async def roam(bot, size, groups) -> int:
     return len(targets)
 
 
+@db.whole
 async def call_off() -> int:
     return await db.change("UPDATE raids SET done=1, result='gone' WHERE kind='adm' AND done=0")
 
 
+@db.whole
 async def hurt(t, span) -> int:
     """Ko'chaga zarar yetkazadi, yangi foizni qaytaradi."""
     await game.settle(t)            # shu paytgacha to'plangan daromad eski holatda hisoblansin
@@ -247,6 +251,7 @@ async def hurt(t, span) -> int:
 
 
 @db.tagged("war")
+@db.whole
 async def roam_step(bot, r):
     from .ui import kb
     ts = now()
@@ -320,19 +325,15 @@ async def lose_street(bot, r, t, p):
     await group_post(bot, f"💔 <b>{esc(p['gang'])}</b> {street}ni bezorilardan himoya qila olmadi — ko'cha egasiz qoldi!", minor=True, kind="war")
 
 
-async def each(bot, step, rows):
-    """Bitta guruhda xato chiqsa, qolganlari to'xtab qolmaydi."""
-    for r in rows:
-        try:
-            await step(bot, r)
-        except Exception:
-            log.exception("bezorilar guruhi %s", r["id"])
+async def gone(r):
+    """Hisobi qayta-qayta xato bergan guruh tarqab ketadi: ko'chaga ham, odamlarga ham tegmaydi."""
+    await db.run("UPDATE raids SET done=1, result='gone' WHERE id=?", r["id"])
 
 
 async def tick(bot):
     ts = now()
-    await each(bot, fight, await db.all("SELECT * FROM raids WHERE done=0 AND kind='npc' AND arrive_at>0 AND arrive_at<=?", ts))
-    await each(bot, set_out, await db.all("SELECT * FROM raids WHERE done=0 AND kind='npc' AND arrive_at=0 AND at<=? ORDER BY at", ts))
-    await each(bot, roam_step, await db.all("SELECT * FROM raids WHERE done=0 AND kind='adm' AND "
-                                            "(stage='hold' OR (stage='go' AND arrive_at<=?) OR (stage='clash' AND until<=?))", ts, ts))
+    await db.each("bezorilar jangi", await db.all("SELECT * FROM raids WHERE done=0 AND kind='npc' AND arrive_at>0 AND arrive_at<=?", ts), lambda r: fight(bot, r), gone)
+    await db.each("bezorilar yo'li", await db.all("SELECT * FROM raids WHERE done=0 AND kind='npc' AND arrive_at=0 AND at<=? ORDER BY at", ts), lambda r: set_out(bot, r), gone)
+    await db.each("mayda bezorilar", await db.all("SELECT * FROM raids WHERE done=0 AND kind='adm' AND "
+                                                  "(stage='hold' OR (stage='go' AND arrive_at<=?) OR (stage='clash' AND until<=?))", ts, ts), lambda r: roam_step(bot, r), gone)
     await db.run("DELETE FROM raids WHERE done=1 AND created<?", ts - 7 * DAY)

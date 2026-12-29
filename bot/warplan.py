@@ -13,6 +13,7 @@ LAST = 600          # tugashiga shundan kam qolgan bo'lsa, kechikkan urush ochil
 ONCE_MAX, ONCE_DAYS = 10, 60
 
 
+@db.whole
 async def load() -> dict:
     plan = json.loads(await db.get_setting("war_plan") or "null")
     if plan is None:
@@ -51,11 +52,13 @@ async def fired() -> list:
     return json.loads(await db.get_setting("war_fired") or "[]")
 
 
+@db.whole
 async def mark(*starts):
     if starts:
         await db.set_setting("war_fired", json.dumps(((await fired()) + list(starts))[-30:]))
 
 
+@db.whole
 async def skip_now(plan) -> bool:
     """Jadval o'zgarganda hozirgi vaqt urush ichiga tushib qolsa, u birdan ochilmaydi. Shunday bo'lsa — True."""
     ts, done = game.now(), await fired()
@@ -64,6 +67,7 @@ async def skip_now(plan) -> bool:
     return bool(now_)
 
 
+@db.whole
 async def due() -> list:
     """Hozir boshlanishi kerak bo'lgan urushlar."""
     plan, ts = await load(), game.now()

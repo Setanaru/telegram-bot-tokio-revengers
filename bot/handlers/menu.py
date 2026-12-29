@@ -15,7 +15,7 @@ from .. import don as don_
 from ..config import ADMIN_IDS
 from ..data import *  # noqa: F401,F403
 from ..middleware import ask_name, is_subscribed
-from ..ui import BACK, Player, Reg, alert, bar, grid, kb, show
+from ..ui import BACK, Player, Reg, alert, bar, grid, kb, show, toast
 
 router = Router()
 esc = lambda s: html.escape(str(s), quote=False)
@@ -159,7 +159,7 @@ async def cb_check(cb: CallbackQuery, state: FSMContext, player):
     if not await is_subscribed(cb.bot, cb.from_user.id, fresh=True):
         await alert(cb, "❌ Hali hammasiga obuna bo'lmadingiz!")
         return
-    await cb.answer("✅ Rahmat!")
+    await toast(cb, "✅ Rahmat!")
     if player:
         if not await run_pending(cb.message, player["user_id"]):
             await send_menu(cb.message, player)
@@ -635,14 +635,15 @@ async def cb_food_trade(cb: CallbackQuery, player, state: FSMContext):
         if not await db.change("UPDATE players SET food=food-?, yuan=yuan+? WHERE user_id=? AND food>=?", amount, FOOD_SELL_PRICE * n, uid, amount):
             await alert(cb, f"Oziq yetmaydi: {amount} ta kerak.")
             return
-        await alert(cb, f"🟢 {amount} oziq sotildi: +{money(FOOD_SELL_PRICE * n)}")
+        done = f"🟢 {amount} oziq sotildi: +{money(FOOD_SELL_PRICE * n)}"
     else:
         cost = FOOD_BUY_PRICE * n
         if not await game.pay(uid, cost, ", food=food+?", amount):
             await alert(cb, f"Pul yetmaydi: {money(cost)} kerak.")
             return
-        await alert(cb, f"🔵 {amount} oziq sotib olindi: −{money(cost)}")
+        done = f"🔵 {amount} oziq sotib olindi: −{money(cost)}"
     await progress.track(uid, "trade")
+    await alert(cb, done)
     await cb_food(cb, player, state)
 
 
@@ -779,4 +780,4 @@ async def cb_qty_ok(cb: CallbackQuery, player, state: FSMContext):
 
 @router.callback_query(F.data == "noop")
 async def cb_noop(cb: CallbackQuery):
-    await cb.answer()
+    await toast(cb)

@@ -278,7 +278,7 @@ async def close(bot, tid, f):
         ok = True
     finally:
         if ok or game.now() > f["end"] + 600:
-            FIGHTS.pop(tid)
+            FIGHTS.pop(tid, None)       # shu orada bosqin bekor qilingan bo'lishi mumkin
             RESULTS.pop(tid, None)
 
 

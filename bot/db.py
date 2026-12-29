@@ -1,14 +1,21 @@
+import asyncio
 import functools
+import inspect
+import logging
+import os
 import sqlite3
 import time
+import weakref
 import zlib
 from collections import deque
-from contextlib import contextmanager
+from contextlib import asynccontextmanager, contextmanager
 from contextvars import ContextVar
 
 import aiosqlite
 
 from .data import BIKES, DON_STREET, FAMOUS, STREETS, TIER_SHARE, UNITS
+
+log = logging.getLogger(__name__)
 
 
 def tier_of(ward, name) -> int:
@@ -20,6 +27,7 @@ def tier_of(ward, name) -> int:
 
 
 conn: aiosqlite.Connection | None = None
+PATH = ":memory:"
 
 # ------------------------------------------------------------------ kuzatuv: har bir pul/oziq/odam o'zgarishi shu yerga yoziladi (watch.py o'qiydi)
 SRC: ContextVar[str] = ContextVar("src", default="?")     # hozir qaysi bo'lim ishlayapti
@@ -75,7 +83,198 @@ def tagged(name):
 
 
 def note(kind, **data):
-    EVENTS.append((kind, time.time(), data))
+    (_fresh if _owner else EVENTS).append((kind, time.time(), data))
+
+
+# ------------------------------------------------------------------ yaxlit amallar: yo hammasi saqlanadi, yo hech biri
+WAIT_SEC = 20               # navbat egasi shuncha vaqt hech narsa qilmay tursa, bitta osilib qolgan ish butun o'yinni to'xtatib turmasin
+_turn = asyncio.Lock()      # bazaga bir vaqtda bitta amal yozadi
+_owner = None               # o'sha amalni bajarayotgan vazifa (asyncio.Task)
+_moves = 0                  # egasining bazaga murojaatlari: boshlanganda +1, tugaganda +1 (toq son — hozir baza ishlayapti)
+_waiting = 0                # navbat kutayotganlar soni
+_guard = None               # navbatni kuzatayotgan vazifa
+_dropped = weakref.WeakSet()        # osilib qolgani uchun ishi bekor qilingan vazifalar
+LATE = "bu ish osilib qolgani uchun bekor qilingan"
+_after: list = []           # amal saqlangandan keyin qilinadigan ishlar: xabarlar shundagina yo'lga chiqadi
+_fresh: list = []           # hali saqlanmagan pul harakatlari (saqlangach EVENTS ga o'tadi)
+
+
+@contextmanager
+def _busy():
+    """Navbat egasi baza bilan ishlayapti: disk sekin bo'lsa ham uni hech kim chetlatmaydi."""
+    global _moves
+    mine = _owner is asyncio.current_task()
+    _moves += mine
+    try:
+        yield
+    finally:
+        _moves += mine
+
+
+async def _watch():
+    """Navbat egasi WAIT_SEC davomida hech narsa qilmay osilib tursa (koddagi xato), ishi bekor bo'ladi va navbat keyingisiga o'tadi.
+    Sekin, lekin ishlayotganiga va uzun navbatga tegilmaydi."""
+    global _owner
+    seen, idle = None, 0
+    while _waiting:
+        await asyncio.sleep(WAIT_SEC / 4)
+        idle = idle + 1 if _owner and _moves % 2 == 0 and seen == (_owner, _moves) else 0
+        seen = _owner, _moves
+        if idle >= 4:
+            log.error("baza navbati %s soniyadan beri band, osilib qolgan ish bekor qilindi: %s", WAIT_SEC, _owner)
+            _dropped.add(_owner)
+            _owner, seen = None, None
+            _after.clear()
+            _fresh.clear()
+            try:
+                await conn.rollback()
+            finally:
+                _turn.release()
+
+
+async def _enter(me):
+    global _owner, _guard, _waiting
+    _waiting += 1
+    try:
+        if _turn.locked() and (_guard is None or _guard.done()):
+            _guard = asyncio.create_task(_watch())
+        await _turn.acquire()
+    finally:
+        _waiting -= 1
+    _owner = me
+
+
+async def _leave(me, ok=True):
+    global _owner
+    if me in _dropped and ok:
+        raise RuntimeError(LATE)
+    if _owner is not me:        # Telegramga so'rov ketganda allaqachon saqlangan
+        return
+    jobs = _after[:]
+    _after.clear()
+    try:
+        with _busy():
+            if not ok:
+                await conn.rollback()
+            elif conn.in_transaction:
+                try:
+                    await conn.commit()
+                except Exception:       # masalan, serverda joy tugagan
+                    await conn.rollback()
+                    ok = False
+                    raise
+    finally:
+        if ok:
+            EVENTS.extend(_fresh)
+        _fresh.clear()
+        _owner = None
+        _turn.release()
+    for fn, args in jobs if ok else ():
+        try:
+            res = fn(*args)
+            if inspect.isawaitable(res):
+                await res
+        except Exception:           # bittasi chiqmasa, qolganlari (boshqalarga xabarlar) qolib ketmasin
+            log.exception("amaldan keyingi ish: %s", getattr(fn, "__qualname__", fn))
+
+
+@asynccontextmanager
+async def hold():
+    """Blok ichidagi hamma yozuv birga saqlanadi. O'rtada xato chiqsa yoki bot o'chib qolsa, birortasi ham bo'lmagandek qoladi:
+    pul yechilib tovar berilmay, odam jo'natilib yo'lda qolib ketmaydi. Shu vaqtda bazaga boshqa hech kim yozmaydi.
+    Ichida Telegramga so'rov ketsa (release), shu yergacha bo'lgani saqlanadi: tarmoqni kutib, boshqalarni ushlab turmaydi."""
+    me = asyncio.current_task()
+    if _owner is me:            # ichma-ich: tashqaridagisi bilan birga saqlanadi
+        yield
+        return
+    if me in _dropped:          # boshi bekor qilingan ishning davomi ham bajarilmaydi
+        raise RuntimeError(LATE)
+    await _enter(me)
+    try:
+        yield
+    except BaseException:
+        await _leave(me, False)
+        raise
+    else:
+        await _leave(me)
+    finally:
+        _dropped.discard(me)
+
+
+def whole(fn):
+    """Funksiya boshidan oxirigacha bitta yaxlit amal."""
+    @functools.wraps(fn)
+    async def run_(*a, **k):
+        async with hold():
+            return await fn(*a, **k)
+    return run_
+
+
+async def release():
+    """Shu vazifa boshlagan amalni shu yerda saqlab, navbatni bo'shatadi."""
+    await _leave(asyncio.current_task())
+
+
+async def after(fn, *args):
+    """fn(*args) amal saqlangandan keyin bajariladi; amal bekor bo'lsa, bajarilmaydi. Amaldan tashqarida — darhol."""
+    me = asyncio.current_task()
+    if _owner is me:
+        _after.append((fn, args))
+        return
+    if me in _dropped:
+        raise RuntimeError(LATE)
+    res = fn(*args)
+    if inspect.isawaitable(res):
+        await res
+
+
+@asynccontextmanager
+async def part():
+    """Katta amal ichidagi mustaqil bo'lak: unda xato chiqsa, faqat o'zi bekor bo'ladi. Tashqarida ishlatilsa — oddiy hold()."""
+    me = asyncio.current_task()
+    if _owner is not me:
+        async with hold():
+            yield
+        return
+    jobs, events = len(_after), len(_fresh)
+    if not conn.in_transaction:
+        await conn.execute("BEGIN")
+    await conn.execute("SAVEPOINT part")
+    try:
+        yield
+    except BaseException:
+        if _owner is me:        # Telegramga so'rov ketgan bo'lsa, shu yergacha bo'lgani allaqachon saqlangan
+            await conn.execute("ROLLBACK TO part")
+            await conn.execute("RELEASE part")
+            del _after[jobs:], _fresh[events:]
+        raise
+    if _owner is me:
+        await conn.execute("RELEASE part")
+
+
+TRIES = 3                   # shuncha marta ketma-ket chiqmagan ish zaxira yo'li bilan yakunlanadi
+_bad: dict = {}             # (ish, qator raqami) -> ketma-ket necha marta xato chiqqani
+
+
+async def each(name, rows, job, spare=None, key="id"):
+    """Fon vazifasi: har bir qator alohida yaxlit amal. Bittasida xato chiqsa, faqat o'sha bekor bo'ladi (go'yo boshlanmagan) va keyingi
+    safar qayta uriniladi, qolganlari davom etadi. TRIES marta ketma-ket chiqmasa, spare(qator) uni xavfsiz yakunlaydi: hech kim osilib qolmaydi."""
+    for r in rows:
+        k = (name, r[key])
+        try:
+            async with part():
+                await job(r)
+            _bad.pop(k, None)
+        except Exception:
+            log.exception("%s %s", *k)
+            _bad[k] = _bad.get(k, 0) + 1
+            if spare and _bad[k] >= TRIES:
+                try:
+                    async with part():
+                        await spare(r)
+                    _bad.pop(k, None)
+                except Exception:
+                    log.exception("%s %s: zaxira yo'li ham chiqmadi", *k)
 
 
 async def _install_watch():
@@ -84,10 +283,10 @@ async def _install_watch():
 
     def ev(uid, dy, df, dx, goods):
         df = round(df, 6)       # oziq kasr son: (x+100)-x ba'zan 100.00000000000011 chiqadi — bu ortiqcha emas
-        EVENTS.append(("m", time.time(), uid, dy, df, dx, goods, raw.src))
+        _fresh.append(("m", time.time(), uid, dy, df, dx, goods, raw.src))
 
     def own(new, ward, name):
-        EVENTS.append(("t", time.time(), new, f"{ward}, {name}", raw.src))
+        _fresh.append(("t", time.time(), new, f"{ward}, {name}", raw.src))
 
     await conn.create_function("w_ev", 5, ev)
     await conn.create_function("w_own", 3, own)
@@ -267,6 +466,20 @@ CREATE TABLE IF NOT EXISTS inv_msgs(          -- bosqin haqida yuborilgan xabarl
     at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS ix_inv_msgs ON inv_msgs(inv_id, chat);
+CREATE TABLE IF NOT EXISTS outbox(            -- hali yetib bormagan xabarlar (msg.py): bot o'chib qolsa, keyingi yonganda ketadi
+    id INTEGER PRIMARY KEY,
+    chat TEXT NOT NULL,           -- '' — guruhga jang hikoyasi: bir nechtasi bitta xabar bo'lib ketadi
+    text TEXT NOT NULL,
+    more TEXT NOT NULL,           -- tugmalar va qo'shimchalar
+    inv_id INTEGER NOT NULL,      -- qaysi bosqin haqida (0 — aloqasi yo'q)
+    at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS keep(              -- o'yinchining tugallanmagan ishi: javob kutilayotgan savol, poyga, ko'cha voqeasi (keep.py)
+    user_id INTEGER NOT NULL,
+    kind TEXT NOT NULL,           -- state | form | race | scene
+    data TEXT NOT NULL,
+    PRIMARY KEY(user_id, kind)
+);
 CREATE TABLE IF NOT EXISTS market(
     territory_id INTEGER PRIMARY KEY,
     seller INTEGER NOT NULL,
@@ -549,7 +762,8 @@ MIGRATIONS = [
 
 
 async def init(path: str):
-    global conn
+    global conn, PATH, _turn, _owner
+    PATH, _turn, _owner = path, asyncio.Lock(), None
     conn = await aiosqlite.connect(path, factory=_Conn)
     conn.row_factory = aiosqlite.Row
     # ko'p o'yinchi uchun: yozish tezroq, o'qish bilan to'qnashmaydi
@@ -573,55 +787,63 @@ async def init(path: str):
     await conn.execute("INSERT INTO member_seq(last) SELECT (SELECT COALESCE(MAX(id), 0) FROM members)+100000 WHERE NOT EXISTS (SELECT 1 FROM member_seq)")
     await conn.commit()
     EVENTS.clear()
+    _fresh.clear()
+    _after.clear()
     await _install_watch()
 
 
 async def fill_tiers():
     rows = await all("SELECT id, ward, name, special FROM territories WHERE tier=0")
-    await conn.executemany("UPDATE territories SET tier=? WHERE id=?",
-                           [(1 if r["special"] else tier_of(r["ward"], r["name"]), r["id"]) for r in rows])
-    await conn.commit()
+    await many("UPDATE territories SET tier=? WHERE id=?", [(1 if r["special"] else tier_of(r["ward"], r["name"]), r["id"]) for r in rows])
 
 
 async def close():
+    global conn
     if conn:
+        async with hold():          # boshlangan yozuv oxiriga yetsin
+            pass
         await conn.close()
+        conn = None
 
 
 async def one(q: str, *args):
-    async with conn.execute(q, args) as cur:
-        row = await cur.fetchone()
+    with _busy():
+        async with conn.execute(q, args) as cur:
+            row = await cur.fetchone()
     return dict(row) if row else None
 
 
 async def all(q: str, *args):
-    async with conn.execute(q, args) as cur:
-        rows = await cur.fetchall()
+    with _busy():
+        async with conn.execute(q, args) as cur:
+            rows = await cur.fetchall()
     return [dict(r) for r in rows]
 
 
 async def val(q: str, *args):
-    async with conn.execute(q, args) as cur:
-        row = await cur.fetchone()
+    with _busy():
+        async with conn.execute(q, args) as cur:
+            row = await cur.fetchone()
     return row[0] if row else None
 
 
 async def change(q: str, *args) -> int:
     """UPDATE/DELETE: o'zgargan qatorlar sonini qaytaradi."""
-    cur = await conn.execute(q, _tag(args))
-    await conn.commit()
-    return cur.rowcount
+    async with hold():
+        with _busy():
+            return (await conn.execute(q, _tag(args))).rowcount
 
 
 async def many(q: str, rows):
-    await conn.executemany(q, _tag(rows, _Rows))
-    await conn.commit()
+    async with hold():
+        with _busy():
+            await conn.executemany(q, _tag(rows, _Rows))
 
 
 async def run(q: str, *args) -> int:
-    cur = await conn.execute(q, _tag(args))
-    await conn.commit()
-    return cur.lastrowid
+    async with hold():
+        with _busy():
+            return (await conn.execute(q, _tag(args))).lastrowid
 
 
 async def get_setting(key: str, default=""):
@@ -633,14 +855,33 @@ async def set_setting(key: str, value):
     await run("INSERT OR REPLACE INTO settings(key, value) VALUES(?, ?)", key, str(value))
 
 
-async def backup(path: str):
-    """Bazaning yaxlit nusxasi (bot ishlab turganda ham xavfsiz)."""
-    import os
-    import sqlite3
-    if os.path.exists(path):
-        os.remove(path)
-    target = sqlite3.connect(path, check_same_thread=False)
+def _copy(src, dst):
+    a, b = sqlite3.connect(src, timeout=30), sqlite3.connect(dst)
     try:
-        await conn.backup(target)
+        a.backup(b)
     finally:
-        target.close()
+        b.close()
+        a.close()
+
+
+_copying = asyncio.Lock()       # bir vaqtda bitta nusxa olinadi
+
+
+async def backup(path: str):
+    """Bazaning yaxlit nusxasi (bot ishlab turganda ham xavfsiz). Alohida ulanishdan olinadi: o'yin ulanishida yozuv ketayotgan paytda
+    nusxa olish uni abadiy osiltirib qo'yadi. Eski nusxa yangisi tayyor bo'lgandagina almashadi."""
+    new = path + ".new"
+    async with _copying:
+        if os.path.exists(new):
+            os.remove(new)
+        if PATH == ":memory:":
+            async with hold():
+                await conn.commit()
+                target = sqlite3.connect(new, check_same_thread=False)
+                try:
+                    await conn.backup(target)
+                finally:
+                    target.close()
+        else:
+            await asyncio.to_thread(_copy, PATH, new)
+        os.replace(new, path)

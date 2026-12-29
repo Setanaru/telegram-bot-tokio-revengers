@@ -103,7 +103,7 @@ async def cb_inv_act(cb: CallbackQuery, state: FSMContext):
         await alert(cb, "Jang allaqachon ketyapti.")
     elif act == "now":
         await log(cb.from_user.id, "Bosqin jangi muddatidan oldin boshlandi")
-        await db.run("UPDATE invasion SET arrive_at=? WHERE id=?", game.now(), inv["id"])
+        await db.run("UPDATE invasion SET arrive_at=? WHERE id=? AND done=0 AND arrive_at>?", game.now(), inv["id"], game.now())
         await staff.tell_owners(cb.bot, cb.from_user.id, "⚔️ bosqin jangini muddatidan oldin boshladi.")
         await alert(cb, "Jang yarim daqiqa ichida boshlanadi.")
     else:
@@ -282,7 +282,7 @@ async def cb_undo(cb: CallbackQuery, state: FSMContext):
             f"🏙 <b>Ko'chalar: {len(lines)} ta</b>\n" + "\n".join(lines[:25] + ([f"… yana {len(lines) - 25} ta"] if len(lines) > 25 else [])) + ("\n" if lines else "")
             + f"\n💸 Talangan pul: <b>{money(lost)}</b>" + (f"\n🎁 Qaytarib olinadigan mukofot: <b>{money(prize)}</b> va <b>{num(sum(rec['xp'].values()))} obro'</b>" if prize or rec["xp"] else "")
             + f"\n💴 Ko'chalar bermay qolgan daromad: <b>{money(total['income'][0])}</b> va {game.food_str(total['income'][1])}"
-            + f"\n🔧 Ko'chalar zarari tuzatiladi: {worn} ta, ta'mirlaganlarga <b>{money(total['fix'][0])}</b>"
+            + f"\n🔧 Ko'chalar zarari tuzatiladi: {worn} ta, ta'mirlagan va qayta qurganlarga <b>{money(total['fix'][0])}</b>"
             + f"\n👥 Halok bo'lganlar tiriladi: <b>{num(len(rec['dead']))}</b> kishi{about}"
             + f"\n🏥 Yaradorlar tuzaladi: {num(len(rec['hurt']))} kishi, davolatganlarga <b>{money(total['heal'][0])}</b>"
             + (f"\n🛡 Qo'riqchilar postiga qaytadi: {num(len(rec['guards']))} kishi" if rec["guards"] else ""))
@@ -302,7 +302,7 @@ async def cb_undo(cb: CallbackQuery, state: FSMContext):
         text += f"\n\n🏴 {held} ta ko'chani bosqindan keyin boshqalar olgan: " + ("<b>ularni ham qaytarib olaman.</b>" if take else "ular hozirgi egasida qoladi.")
         rows.append([("🏴 Olinganlariga tegmaslik" if take else "🏴 Olinganlarini ham qaytarish", f"adm_iu:{iid}" if take else f"adm_iu:{iid}:take")])
     if total["value"][0]:
-        text += f"\n💰 Qaytmaydigan ko'chalar egasiga qiymati pul bilan beriladi: <b>{money(total['value'][0])}</b>"
+        text += f"\n💰 Qaytmaydigan ko'chalar egasiga qiymati (to'sig'i bilan) pul bilan beriladi: <b>{money(total['value'][0])}</b>"
     rows.append([("✅ Ha, bekor qilinsin", f"adm_iy:{iid}:{int(bool(take))}")])
     await show(cb, text, rows + [BACK_INV])
 

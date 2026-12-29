@@ -38,6 +38,7 @@ async def joined(uid, slot) -> bool:
 
 
 @db.tagged("fest")
+@db.whole
 async def join(uid) -> str:
     slot = await active()
     if not slot:
@@ -68,6 +69,7 @@ async def announce(bot, slot):
     await news.post(bot, text, kb([[("🏮 Qatnashish", await link(bot, "fest"))]]))
 
 
+@db.whole
 async def tick(bot):
     slot = await active()
     if slot and await db.get_setting("fest_told") != f"{day_key()}:{slot}":

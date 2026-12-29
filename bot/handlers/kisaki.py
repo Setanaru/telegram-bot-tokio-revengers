@@ -10,7 +10,7 @@ from aiogram.types import CallbackQuery
 from .. import db, game, kisaki
 from ..config import ADMIN_IDS
 from ..data import *  # noqa: F401,F403
-from ..ui import alert, cut, grid, kb, show
+from ..ui import alert, cut, grid, kb, show, toast
 from .admin import log
 
 router = Router()
@@ -51,8 +51,7 @@ async def reply(cb, text, rows=()):
     """Maxfiy xabarning o'zini yangilaydi. Yangilanmasa, yangi (himoyasiz) xabar yubormaydi."""
     with suppress(TelegramBadRequest):
         await cb.bot.edit_message_text(text, chat_id=cb.message.chat.id, message_id=cb.message.message_id, reply_markup=kb(rows) if rows else None)
-    with suppress(Exception):
-        await cb.answer()
+    await toast(cb)
 
 
 async def view() -> tuple:

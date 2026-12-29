@@ -8,7 +8,7 @@ from aiogram.types import CallbackQuery, ChatMemberUpdated, Message
 
 from .. import chats, config
 from .. import msg as msg_
-from ..ui import Admin, grid, kb, show
+from ..ui import Admin, grid, kb, show, toast
 
 router = Router()
 for ob in (router.message, router.callback_query, router.my_chat_member):
@@ -42,7 +42,7 @@ async def cb_subs(cb: CallbackQuery, state: FSMContext):
 @router.callback_query(F.data == "adm_subview")
 async def cb_preview(cb: CallbackQuery):
     from ..middleware import SUB_TEXT, sub_keyboard
-    await cb.answer()
+    await toast(cb)
     if any(c["id"] for c in chats.CHATS.values()):
         await cb.message.answer(SUB_TEXT, reply_markup=sub_keyboard())
     else:

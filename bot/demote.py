@@ -13,6 +13,10 @@ def stamp(uid) -> int:
     return _done.get(uid, 0)
 
 
+def done(uid) -> None:
+    _done[uid] = stamp(uid) + 1
+
+
 def part(n, pct) -> int:
     """n ning pct foizi, eng yaqin butun songa."""
     return int((n * pct + 50) // 100)
@@ -20,7 +24,7 @@ def part(n, pct) -> int:
 
 async def _people(uid, pct) -> dict:
     """{tur: nechta ketadi} — har turdan teng ulushda, to'dada kamida START_MEMBERS kishi qoladi."""
-    rows = await db.all(f"SELECT type, COUNT(*) c, SUM(status IN {FREE}) f FROM members WHERE owner_id=? GROUP BY type", uid)
+    rows = await db.all(f"SELECT type, COUNT(*) c, SUM(status IN {FREE}) f FROM members WHERE owner_id=? AND secret=0 GROUP BY type", uid)
     total = sum(r["c"] for r in rows)
     k = min(max(1, part(total, pct)), total - START_MEMBERS)
     if k <= 0:
@@ -48,7 +52,7 @@ async def plan(uid, pct) -> dict:
     yuan = {k: part(max(0, p[k]), pct) for k in ("yuan", "safe")}
     cut = {"dep": part(dep["amount"], pct) if dep else 0, "due": part(dep["due"], pct) if dep else 0}
     return {"people": people, "bikes": bikes, "food": food, "yuan": yuan, "dep": cut, "sum": {
-        "p": (await game.member_total(uid), sum(people.values())),
+        "p": (await db.val("SELECT COUNT(*) FROM members WHERE owner_id=? AND secret=0", uid), sum(people.values())),
         "x": (p["xp"], part(p["xp"], pct)),
         "y": (p["yuan"] + p["safe"] + (dep["amount"] if dep else 0), sum(yuan.values()) + cut["dep"]),
         "f": (int(max(0, p["food"])) + p["stock"], sum(food.values())),
@@ -56,13 +60,14 @@ async def plan(uid, pct) -> dict:
         "r": (p["arena"], part(max(0, p["arena"] - 1000), pct))}}
 
 
+@db.whole
 async def apply(uid, pct, parts) -> dict:
     """Pasaytiradi. {qism: (oldin, keyin)} — faqat o'zgarganlari."""
     await game.consume_food(uid)         # shu paytgacha yeyilgan oziq eski odam soni bilan hisoblansin
     d = await plan(uid, pct)
     if "p" in parts:
         for t, n in d["people"].items():
-            await db.run(f"DELETE FROM members WHERE id IN (SELECT id FROM members WHERE owner_id=? AND type=? AND status IN {FREE} "
+            await db.run(f"DELETE FROM members WHERE id IN (SELECT id FROM members WHERE owner_id=? AND type=? AND secret=0 AND status IN {FREE} "
                          "ORDER BY status='guard', id LIMIT ?)", uid, t, n)
     if "x" in parts:
         await db.run("UPDATE players SET xp=MAX(0, xp-?), week_xp=MAX(0, week_xp-?) WHERE user_id=?", d["sum"]["x"][1],
@@ -77,7 +82,7 @@ async def apply(uid, pct, parts) -> dict:
             await db.run(f"UPDATE players SET bikes_{k}=MAX(0, bikes_{k}-?) WHERE user_id=?", n, uid)
     if "r" in parts:
         await db.run("UPDATE players SET arena=arena-? WHERE user_id=?", d["sum"]["r"][1], uid)
-    _done[uid] = stamp(uid) + 1
+    await db.after(done, uid)
     return {k: (a, a - n) for k, (a, n) in d["sum"].items() if k in parts and n}
 
 

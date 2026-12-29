@@ -2,7 +2,6 @@
 import asyncio
 import html
 import time
-from contextlib import suppress
 
 from aiogram import F, Router
 from aiogram.exceptions import TelegramRetryAfter
@@ -12,7 +11,7 @@ from aiogram.types import CallbackQuery, Message
 from .. import db, game, watch
 from ..config import ADMIN_IDS
 from ..progress import level_of, local
-from ..ui import alert, cut, grid, homeward, kb, show
+from ..ui import alert, cut, grid, homeward, kb, show, toast
 
 router = Router()
 router.message.filter(F.from_user.id.in_(ADMIN_IDS), F.chat.type == "private")
@@ -375,8 +374,7 @@ async def cb_check(cb: CallbackQuery):
     await watch.pulse()
     fixed = await watch.audit()
     sig = await db.val("SELECT COUNT(*) FROM signals WHERE done=0")
-    with suppress(Exception):
-        await cb.answer()
+    await toast(cb)
     await show(cb, f"🩺 <b>To'liq tekshiruv tugadi</b> ({time.monotonic() - t:.1f} soniya)\n\n"
                + ("🔧 Tuzatildi:\n" + "\n".join(f"• {x}" for x in fixed) if fixed else "✅ Bazada noto'g'ri holat topilmadi.")
                + f"\n🚨 Ochiq signallar: {sig}\n\nTekshirildi: manfiy pul va oziq, daraja va palata chegaralari, adashgan qo'riqchilar, bozor e'lonlari, "

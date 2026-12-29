@@ -108,6 +108,7 @@ async def ask(user_text: str, history: list | None = None) -> str:
     contents = list(history or []) + [{"role": "user", "parts": [{"text": sanitize(user_text)}]}]
     body = {"systemInstruction": {"parts": [{"text": SYSTEM}]}, "contents": contents,
             "generationConfig": {"maxOutputTokens": 900, "temperature": 0.3}}
+    await db.release()          # AI javobini kutguncha o'yin to'xtab turmaydi
     try:
         async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=60)) as s:
             async with s.post(URL.format(model=GEMINI_MODEL), json=body, headers={"x-goog-api-key": GEMINI_API_KEY}) as r:

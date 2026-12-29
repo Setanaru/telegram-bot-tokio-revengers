@@ -170,6 +170,15 @@ async def send_home(cond, *args) -> None:
     await db.run(f"UPDATE heroes SET status='home', territory_id=NULL, attack_id=NULL WHERE {cond}", *args)
 
 
+@db.whole
+async def back_to_post() -> None:
+    """Chegaradan qaytish: ko'chadan borgani postiga (ko'cha hali ham o'ziniki va u yerda boshqa personaj turmagan bo'lsa), qolganlari uyga."""
+    await db.run("UPDATE heroes SET status='guard' WHERE status='border' AND EXISTS(SELECT 1 FROM territories t WHERE t.id=heroes.territory_id AND t.owner_id=heroes.user_id) "
+                 "AND NOT EXISTS(SELECT 1 FROM heroes h WHERE h.status='guard' AND h.territory_id=heroes.territory_id)")
+    await send_home("status='border'")
+
+
+@db.whole
 async def after_battle(units) -> dict:
     """Yiqilgan personaj dam oladi (o'lmaydi), hujumdan omon chiqqani uyga qaytadi. {egasi: matn} — yiqilganlar haqida."""
     out = {}
@@ -181,7 +190,7 @@ async def after_battle(units) -> dict:
             await db.run("UPDATE heroes SET status='rest', territory_id=NULL, attack_id=NULL, until=? WHERE id=?",
                          game.now() + HERO_REST_H * 3600, h["id"])
             out[h["user_id"]] = f"🤕 {name(h)} yaralandi: {HERO_REST_H} soat dam oladi."
-        elif h["status"] in ("attack", "border"):
+        elif h["status"] == "attack":
             await send_home("id=?", h["id"])
     return out
 
@@ -191,6 +200,7 @@ async def add(uid, key) -> int:
     return await db.run("INSERT INTO heroes(user_id, key, fed_until, created) VALUES(?,?,?,?)", uid, key, game.now() + DAY, game.now())
 
 
+@db.whole
 async def roll_free(uid):
     """Bepul personaj — bir marta. Kalitini qaytaradi."""
     if any(not info(h)["pro"] for h in await mine(uid)):
@@ -200,7 +210,8 @@ async def roll_free(uid):
     return key
 
 
-async def undo_free4() -> None:
+@db.whole
+async def undo_free4(bot=None) -> None:
     """Bitta versiyada hammaga 4 ta bepul personaj berilgan edi. Har o'yinchida bittasi qoladi: birinchi olgani, birga berilgan bo'lsa — eng
     kuchaytirilgani. Olib qo'yilganlarining artefakti sumkaga, kuchaytirish puli egasiga qaytadi."""
     if await db.get_setting("free_heroes_v1") != "1":
@@ -228,6 +239,7 @@ async def missing(uid) -> list:
     return [k for k, x in HEROES.items() if x["pro"] and k not in have]
 
 
+@db.whole
 async def roll_pro(uid):
     """Packdan kelgan aylantirish: hali yo'q premium personajlardan biri, takrorlanmaydi. Rare ehtimoli doim HERO_RARE_PCT;
     oddiy premiumlarning hammasi olingan bo'lsa, faqat rare qoladi."""
@@ -255,6 +267,7 @@ def feed_cost(h) -> int:
     return -(-HERO_FOOD * (100 - satiety(h)) // 100)
 
 
+@db.whole
 async def upgrade(uid, h, stat) -> str:
     """Kuchaytiradi. Xato yoki skill ochilgani haqida xabar qaytaradi."""
     if h[stat] >= HERO_STAT_MAX:
@@ -268,6 +281,7 @@ async def upgrade(uid, h, stat) -> str:
     return ""
 
 
+@db.whole
 async def feed(uid, h) -> str:
     c = feed_cost(h)
     if c <= 0:
@@ -287,6 +301,7 @@ async def put(uid, key, n) -> None:
     await db.run("INSERT INTO hero_items(user_id, key, n) VALUES(?,?,?) ON CONFLICT(user_id, key) DO UPDATE SET n=n+excluded.n", uid, key, n)
 
 
+@db.whole
 async def equip(uid, h, key) -> str:
     """Sumkada bo'lsa taqadi, bo'lmasa sotib olib taqadi. Eskisi sumkaga qaytadi."""
     a = ARTIFACTS[key]
@@ -300,12 +315,14 @@ async def equip(uid, h, key) -> str:
     return ""
 
 
+@db.whole
 async def unequip(uid, h, slot) -> None:
     if h[slot]:
         await db.run(f"UPDATE heroes SET {slot}='' WHERE id=?", h["id"])
         await put(uid, h[slot], 1)
 
 
+@db.whole
 async def set_guard(uid, h, tid) -> str:
     t = await game.get_territory(tid)
     if not t or t["owner_id"] != uid:
@@ -319,11 +336,13 @@ async def set_guard(uid, h, tid) -> str:
     old = await guard_of(t, hungry=True)
     if old and old["id"] != h["id"]:
         return f"Bu ko'chada {name(old)} turibdi. Avval uni chaqirib oling."
-    await db.run("UPDATE heroes SET status='guard', territory_id=? WHERE id=?", tid, h["id"])
+    if not await db.change("UPDATE heroes SET status='guard', territory_id=? WHERE id=? AND status=?", tid, h["id"], h["status"]):
+        return "Personaj hozir band."
     return ""
 
 
 # ------------------------------------------------------------------ tozalash va tekshiruv
+@db.whole
 async def wipe(uid=None) -> None:
     """Noldan boshlash: hamma personaj va artefakt ketadi. Hali ochilmagan premium random (hero_rolls) qoladi."""
     w, a = (" WHERE user_id=?", (uid,)) if uid else ("", ())
@@ -331,17 +350,20 @@ async def wipe(uid=None) -> None:
     await db.run(f"DELETE FROM hero_items{w}", *a)
 
 
+@db.whole
 async def tick(bot):
     from .ui import kb
     ts = game.now()
     await db.run("UPDATE heroes SET status='home', until=0 WHERE status='rest' AND until<=?", ts)
     # bot jang o'rtasida o'chgan yoki ko'cha qo'ldan ketgan bo'lsa, personaj osilib qolmaydi
     await send_home("status='attack' AND NOT EXISTS (SELECT 1 FROM attacks a WHERE a.id=heroes.attack_id AND (a.done=0 OR a.arrive_at>?))", ts - 300 - FIGHT_SEC)
-    await send_home("status='border' AND NOT EXISTS (SELECT 1 FROM invasion WHERE done=0)")
+    if not await db.val("SELECT 1 FROM invasion WHERE done=0"):
+        await back_to_post()
     await send_home("status='guard' AND NOT EXISTS (SELECT 1 FROM territories t WHERE t.id=heroes.territory_id AND t.owner_id=heroes.user_id)")
-    for h in await db.all("SELECT * FROM heroes WHERE status='guard' AND told=0 AND fed_until<=?", ts + DAY * HERO_MIN_FOOD // 100):
-        if fit(h):
-            continue
-        await db.run("UPDATE heroes SET told=1 WHERE id=?", h["id"])
-        await game.notify(bot, h["user_id"], f"🍚 <b>{name(h)} och qoldi!</b>\n\nQorni {satiety(h)}%, kamida {HERO_MIN_FOOD}% kerak. U ko'chada turibdi, lekin to'ydirmaguningizcha jang qilmaydi.",
-                          kb([[("🍙 To'ydirish", f"hx:v:{h['id']}")]]))
+
+    async def hungry(h):
+        if not fit(h):
+            await db.run("UPDATE heroes SET told=1 WHERE id=?", h["id"])
+            await game.notify(bot, h["user_id"], f"🍚 <b>{name(h)} och qoldi!</b>\n\nQorni {satiety(h)}%, kamida {HERO_MIN_FOOD}% kerak. U ko'chada turibdi, lekin to'ydirmaguningizcha jang qilmaydi.",
+                              kb([[("🍙 To'ydirish", f"hx:v:{h['id']}")]]))
+    await db.each("och personaj", await db.all("SELECT * FROM heroes WHERE status='guard' AND told=0 AND fed_until<=?", ts + DAY * HERO_MIN_FOOD // 100), hungry)

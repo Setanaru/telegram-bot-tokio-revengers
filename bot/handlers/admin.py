@@ -14,7 +14,7 @@ from .. import msg as msg_
 from ..chats import CHATS
 from ..config import ADMIN_IDS
 from ..data import *  # noqa: F401,F403
-from ..ui import BACK, Admin, alert, cut, grid, kb, show
+from ..ui import BACK, Admin, alert, cut, grid, kb, show, toast
 
 router = Router()
 router.message.filter(F.from_user.id.in_(ADMIN_IDS))
@@ -383,7 +383,7 @@ async def send_backup(bot, chat_id, caption):
 
 @router.callback_query(F.data == "adm_backup")
 async def cb_backup(cb: CallbackQuery):
-    await cb.answer("💾 Nusxa tayyorlanmoqda...")
+    await toast(cb, "💾 Nusxa tayyorlanmoqda...")
     # faqat admin bilan shaxsiy chatga — ichida o'yinchilar ma'lumoti bor
     await send_backup(cb.bot, cb.from_user.id, "💾 Baza nusxasi. Tiklash: serverda botni to'xtating, faylni tokyo.db nomi bilan "
                                                "qo'ying (tokyo.db-wal va tokyo.db-shm bo'lsa, o'chiring) va botni yoqing.")
@@ -485,7 +485,7 @@ async def card(uid):
             [("✍️ Miqdor", a("amt")), ("👥 Odam +", a("un")), ("🏙 Ko'cha +", a("street"))],
             [("👑 VIP +7 kun", a("vip7")), ("✉️ Xabar", a("msg")), ("📡 Kuzatuv", f"rt:p:{uid}")],
             [("📉 Pasaytirish", a("dn-10")), ("♻️ Nolga qaytarish", a("reset"))],
-            [("👥 Odam −", a("cut")), ("🚫 VIP olish", a("vip0")), ("✅ Blokni ol" if p["banned"] else "🚫 Bloklash", a("ban"))],
+            [("👥 Odam −", a("cut")), ("🚫 VIP olish", a("vip0")), ("✅ Blokni ol", a("unban")) if p["banned"] else ("🚫 Bloklash", a("ban"))],
             [("🔄 Yangilash", a("view")), ("🛠 Admin panel", "adm")]]
     return text, rows
 
@@ -605,14 +605,14 @@ async def cb_card(cb: CallbackQuery, state: FSMContext):
         await log(me, f"{p['gang']}: VIP {'+7 kun' if until else 'olib tashlandi'}")
         if until:
             await game.notify(cb.bot, uid, "👑 Admin sizga 7 kun VIP berdi!")
-    elif act == "ban":
+    elif act in ("ban", "unban"):           # ikki marta bosilsa ham teskarisiga aylanib ketmaydi
         if uid in ADMIN_IDS:
             await alert(cb, "Adminni bloklab bo'lmaydi.")
             return
-        await db.run("UPDATE players SET banned=1-banned WHERE user_id=?", uid)
-        if not p["banned"] and uid in staff.STAFF:      # bloklangan odam yordamchi admin bo'lib qolmaydi
-            await staff.put(uid, ())
-        await log(me, f"{p['gang']}: {'blokdan chiqarildi' if p['banned'] else 'bloklandi'}")
+        if await db.change("UPDATE players SET banned=? WHERE user_id=? AND banned!=?", act == "ban", uid, act == "ban"):
+            if act == "ban" and uid in staff.STAFF:     # bloklangan odam yordamchi admin bo'lib qolmaydi
+                await staff.put(uid, ())
+            await log(me, f"{p['gang']}: {'bloklandi' if act == 'ban' else 'blokdan chiqarildi'}")
     elif act.startswith("dn-"):
         _, pct, *rest = act.split("-")
         pct = int(pct)
@@ -717,10 +717,8 @@ async def msg_amount(msg: Message, state: FSMContext):
             await msg.answer("❗ Format: <code>odam 5</code>", reply_markup=ADM_BACK)
             return
         await state.clear()
-        n = await db.val("SELECT COUNT(*) FROM members WHERE owner_id=? AND status IN ('home','guard')", p["user_id"])
-        k = min(int(m[1]), n)
-        await db.run("DELETE FROM members WHERE id IN (SELECT id FROM members WHERE owner_id=? AND status IN ('home','guard') "
-                     "ORDER BY status='home' DESC, id LIMIT ?)", p["user_id"], k)
+        k = await db.change("DELETE FROM members WHERE id IN (SELECT id FROM members WHERE owner_id=? AND (status='home' OR status='guard' "
+                            "AND territory_id NOT IN (SELECT territory_id FROM attacks WHERE done=0 AND fight>0)) ORDER BY status='home' DESC, id LIMIT ?)", p["user_id"], int(m[1]))
         await log(msg.from_user.id, f"{p['gang']}: {k} ta odam olib tashlandi")
         text, rows = await card(p["user_id"])
         await msg.answer(f"✅ {k} ta odam olib tashlandi.\n\n" + text, reply_markup=kb(rows))
@@ -824,9 +822,10 @@ async def msg_vip(msg: Message, state: FSMContext):
         await msg.answer("❗ O'yinchi topilmadi.", reply_markup=ADM_BACK)
         return
     await state.clear()
-    await db.run("INSERT INTO orders(user_id, pack, price, status, created, decided_by, decided_at) "
-                 "VALUES(?,?,0,'approved',?,?,?)", p["user_id"], key, game.now(), msg.from_user.id, game.now())
-    text = await game.apply_pack(p["user_id"], key)
+    async with db.hold():
+        await db.run("INSERT INTO orders(user_id, pack, price, status, created, decided_by, decided_at) "
+                     "VALUES(?,?,0,'approved',?,?,?)", p["user_id"], key, game.now(), msg.from_user.id, game.now())
+        text = await game.apply_pack(p["user_id"], key)
     await log(msg.from_user.id, f"{p['gang']}: {VIP_PACKS[key]['title']} sovg'a qilindi")
     await game.notify(msg.bot, p["user_id"], "🎁 Admin sizga sovg'a qildi!\n\n" + text)
     await msg.answer(f"✅ {esc(p['gang'])} to'dasiga {VIP_PACKS[key]['title']} berildi.", reply_markup=ADM_BACK)

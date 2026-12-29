@@ -84,6 +84,7 @@ async def pick() -> str:
     return k
 
 
+@db.whole
 async def begin(bot, end, kind="") -> str:
     """Kulfat keldi. Boshlanmasa, sababi qaytadi."""
     if await state():
@@ -140,6 +141,7 @@ async def page(uid) -> tuple:
 
 
 @db.tagged("night")
+@db.whole
 async def choose(uid, night, opt) -> str:
     s = await state()
     if not s or s["id"] != night or game.now() >= s["end"]:
@@ -181,9 +183,11 @@ async def strike(uid, kind) -> str:
         if not t:
             return ""
         await game.settle(t)
-        lost = int(t["pending"] / 2)
-        await db.run("UPDATE territories SET damage=MAX(damage, MIN(?, damage+?)), pending=MAX(0, pending-?) WHERE id=? AND owner_id=?", TROUBLE_FIRE_MAX, TROUBLE_FIRE, lost, t["id"], uid)
-        return f"🔥 {esc(game.tfull(t))}: zarar +{TROUBLE_FIRE}%" + (f", {money(lost)} kuydi" if lost else "") + ". Ko'chani ta'mirlasangiz, daromadi tiklanadi."
+        lost, add = int(t["pending"] / 2), max(0, min(TROUBLE_FIRE, TROUBLE_FIRE_MAX - t["damage"]))
+        if not lost and not add:
+            return ""
+        await db.run("UPDATE territories SET damage=damage+?, pending=MAX(0, pending-?) WHERE id=? AND owner_id=?", add, lost, t["id"], uid)
+        return f"🔥 {esc(game.tfull(t))}: " + ", ".join(([f"zarar +{add}%"] if add else []) + ([f"{money(lost)} kuydi"] if lost else [])) + (". Ko'chani ta'mirlasangiz, daromadi tiklanadi." if add else ".")
     home = await db.val("SELECT COUNT(*) FROM members WHERE owner_id=? AND status='home' AND secret=0", uid)
     n = min(TROUBLE_JAIL_MAX, max(1, int(home * TROUBLE_JAIL))) if home else 0
     n = n and await db.change("UPDATE members SET status='jail', until=? WHERE id IN (SELECT id FROM members WHERE owner_id=? AND status='home' AND secret=0 ORDER BY RANDOM() LIMIT ?)", end, uid, n)
@@ -191,8 +195,11 @@ async def strike(uid, kind) -> str:
 
 
 @db.tagged("night")
+@db.whole
 async def finish(bot, s) -> None:
     """Vaqt tugadi: omad sinaladi, zarar yetadi, guruhga yakun chiqadi."""
+    if (await state() or {}).get("id") != s["id"]:          # shu orada admin to'xtatgan
+        return
     await db.set_setting("trouble", "")
     k = KINDS[s["k"]]
     n = {"pay": 0, "ok": 0, "hit": 0}
@@ -216,14 +223,17 @@ async def tick(bot) -> None:
     s, ts, now = await state(), game.now(), local()
     if s:
         if ts >= s["end"]:
-            await finish(bot, s)
+            await db.each("kulfat yakuni", [s], lambda _: finish(bot, s), lambda _: stop())
         return
     d = f"{now:%Y-%m-%d}"
     if d not in TROUBLE_DAYS or not TROUBLE_AT[0] <= now.hour * 60 + now.minute < TROUBLE_AT[0] + 180 or await db.get_setting("trouble_day") == d:
         return
-    await db.set_setting("trouble_day", d)
-    if await enabled():
-        await begin(bot, int(now.replace(hour=0, minute=0, second=0, microsecond=0).timestamp()) + TROUBLE_AT[1] * 60)
+
+    async def start(_):
+        await db.set_setting("trouble_day", d)
+        if await enabled():
+            await begin(bot, int(now.replace(hour=0, minute=0, second=0, microsecond=0).timestamp()) + TROUBLE_AT[1] * 60)
+    await db.each("kulfat", [{"id": d}], start, lambda _: db.set_setting("trouble_day", d))
 
 
 async def stop() -> None:

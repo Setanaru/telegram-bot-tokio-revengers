@@ -301,6 +301,7 @@ async def load(iid) -> dict:
     return s if s.get("id") == iid else {"id": iid, "n": 0, "log": []}
 
 
+@db.whole
 async def forget(iid):
     """Bosqin bekor qilindi: hikoyasi va yashirin natijasi ham o'chadi."""
     for key in ("saga", "saga_out"):
@@ -315,11 +316,12 @@ async def outcome(iid):
     return o if o.get("id") == iid else None
 
 
-async def keep(iid, win, st, ours, foes) -> dict:
+@db.whole
+async def keep(iid, win, st, ours, foes, face="") -> dict:
     """Natijani yashirin saqlaydi: kim yiqilgani, qolgan jon, skillar va jang borishi."""
     hp = lambda u: round(max(0.0, u["hp"]), 1)
     o = {"id": iid, "win": win, "trace": [[round(x, 1) for x in t] for t in st["trace"]], "skills": [[i, h["key"]] for i, h in st["skills"]], "tricks": [[i, h["key"], iq, k] for i, h, iq, k in st["tricks"]],
-         "ours": {str(u["id"]): hp(u) for u in ours if not u.get("hero")}, "heads": {str(u["hero"]["user_id"]): hp(u) for u in ours if u.get("hero")}, "foes": [hp(u) for u in foes], "boss": boss_kills(foes)}
+         "ours": {str(u["id"]): hp(u) for u in ours if not u.get("hero")}, "heads": {str(u["hero"]["user_id"]): hp(u) for u in ours if u.get("hero")}, "foes": [hp(u) for u in foes], "boss": boss_kills(foes), "face": face}
     await db.set_setting("saga_out", json.dumps(o))
     return o
 
@@ -470,6 +472,7 @@ def ending(inv, win, fought, fell=(), face="", dead=0, d=None, felled=0) -> str:
     return "📖 " + tidy(text.format(**d)).replace(" \n", "\n").strip()
 
 
+@db.whole
 async def tick(bot, inv):
     """Vaqti kelgan bobni chiqaradi. Bot o'chib turgan bo'lsa, o'tib ketgan boblar tashlanadi, faqat oxirgisi chiqadi."""
     from . import clash, invasion
@@ -501,6 +504,13 @@ async def tick(bot, inv):
     await msg.group_post(bot, post, channel=False, quiet=n not in LOUD)
     if n == CALL:
         await msg.broadcast(bot, post, kb([[("🛡 Chegaraga odam yuborish", "inv")]]))
+
+
+async def skip(inv):
+    """Bob qayta-qayta chiqmadi: u tashlab ketiladi, hikoya keyingisidan davom etadi."""
+    s = await load(inv["id"])
+    s["n"] = sum(game.now() - inv["arrive_at"] >= t for t in TIMES)
+    await db.set_setting("saga", json.dumps(s))
 
 
 # ------------------------------------------------------------------ kitobga yozilmay qolgan bosqin

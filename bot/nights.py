@@ -3,7 +3,6 @@
 Voqea turlari: ssenariyli kecha (nights_text.py) — 5 sahna, har birida o'yinchilar yo'l tanlaydi, shahar ko'pchilik tanlaganidan boradi;
 cup — personajlar turniri; stroll — uchlik shaharda; inv — bosqin. Birinchi ikkitasida hech kim hech narsa yo'qotmaydi.
 settings.night — ketayotgan kecha, night_off — admin bekor qilgan kunlar, night_done — o'tganlari, night_tease — kunduzgi xabar kuni."""
-import asyncio
 import json
 import logging
 import random
@@ -20,7 +19,6 @@ esc = game.esc
 OTHER = {"cup": ("🏆", "Tom ustidagi turnir", "Sakkiz qavatli uyning tomi, arqon tortilgan maydon, bitta qoida: pastga tushirish yo'q. Personajingiz ovqatlanganmi?"),
          "stroll": ("🚶", "Uchlik shaharda", "Ko'prik yonida uchta bayk ko'rindi. Qo'shin yo'q. Demak, ular kimnidir shaxsan ko'rgani kelyapti."),
          "inv": ("🚨", "Chegarada chang", "Chegara qorovuli uzoqda chang ko'rdi. Bugun yigitlarni uzoqqa yubormang.")}
-_tasks = set()
 
 
 def title(key) -> str:
@@ -56,6 +54,7 @@ async def off() -> list:
     return await _list("night_off")
 
 
+@db.whole
 async def switch(d) -> bool:
     """Admin bitta kechani bekor qiladi yoki qaytaradi. True — endi bekor."""
     x = await off()
@@ -97,6 +96,7 @@ def road(d) -> int:
     return NIGHT_INV_LONG.get(d, NIGHT_INV_H)
 
 
+@db.whole
 async def begin(bot, key, d="") -> str:
     """Kechani boshlaydi (d — taqvimdagi kuni). Boshlanmasa, sababi qaytadi."""
     if await now_on():
@@ -124,11 +124,15 @@ async def begin(bot, key, d="") -> str:
         await msg.group_post(bot, f"🎬 <b>{n['title'].upper()}</b> {n['icon']}\n\n{await echo()}\n\nBugun ko'chada hech kim urishmaydi, lekin har {NIGHT_STEP_MIN} daqiqada <b>shahar yo'l tanlaydi</b>. "
                              "Ko'pchilik tanlagan yo'ldan ketamiz. To'g'ri yo'lning izi sahnaning ichida: diqqat bilan o'qing.", channel=False)
         await act_post(bot, s)
-    task = asyncio.create_task(msg.broadcast(bot, f"🎬 <b>{title(key)}</b> boshlandi!\n\n" + ("Personajingizni tomga chiqarasizmi?" if key == "cup" else "Shahar yo'l tanlayapti. Sizning ovozingiz ham hal qiladi.")
-                                             + "\n🕊 Bu kecha hech kim hech narsa yo'qotmaydi.", kb([[("▶️ Kirish", "nt")]])))
-    _tasks.add(task)
-    task.add_done_callback(_tasks.discard)
+    await msg.broadcast(bot, f"🎬 <b>{title(key)}</b> boshlandi!\n\n" + ("Personajingizni tomga chiqarasizmi?" if key == "cup" else "Shahar yo'l tanlayapti. Sizning ovozingiz ham hal qiladi.")
+                   + "\n🕊 Bu kecha hech kim hech narsa yo'qotmaydi.", kb([[("▶️ Kirish", "nt")]]))
     return ""
+
+
+async def stop(bot, s) -> None:
+    """Sahna qayta-qayta chiqmadi: kecha yakunsiz yopiladi, mavsum esa davom etadi."""
+    await save(s | {"on": 0})
+    await msg.group_post(bot, f"🎬 <b>{title(s['key'])}</b>\n\nBu kecha yakunsiz qoldi: texnik xato chiqdi. Hech kim hech narsa yo'qotmadi.", channel=False)
 
 
 def act_text(s) -> str:
@@ -149,6 +153,7 @@ async def act_post(bot, s, before="") -> None:
     await msg.group_post(bot, before + act_text(s) + f"\n\n⏱ {NIGHT_STEP_MIN} daqiqa. Fikringiz o'zgarsa, boshqasini bosing.", channel=False, markup=kb(buttons(s)))
 
 
+@db.whole
 async def vote(uid, night, act, opt) -> str:
     """Tugma bosildi: javob matni."""
     s = await now_on()
@@ -185,6 +190,7 @@ async def page(uid) -> tuple:
 
 
 # ------------------------------------------------------------------ ssenariyli kecha
+@db.whole
 async def turn(bot, s) -> None:
     """Sahna yopildi: shahar tanlovi, keyingi sahna yoki tugash."""
     n = NIGHTS[s["key"]]
@@ -212,6 +218,7 @@ async def turn(bot, s) -> None:
     await ending(bot, s, res)
 
 
+@db.whole
 async def ending(bot, s, res="") -> None:
     n = NIGHTS[s["key"]]
     score = sum(n["acts"][a][2][o][1] for a, o in enumerate(s["picks"])) / max(1, len(s["picks"]))
@@ -261,6 +268,7 @@ def duel(a, b) -> int:
     return int(random.random() >= x / (x + y))
 
 
+@db.whole
 async def cup(bot, s) -> None:
     from .ui import kb
     if s["act"] == 0:
@@ -309,6 +317,7 @@ async def cup(bot, s) -> None:
     await msg.group_post(bot, text, channel=False, markup=kb(buttons(s)) if buttons(s) else None)
 
 
+@db.whole
 async def cup_end(bot, s, win, lose, line) -> None:
     semi = s["out"][:-1][-2:]
     pick = {r["user_id"]: r["opt"] for r in await db.all("SELECT user_id, opt FROM night_votes WHERE night=? AND act=?", s["id"], s["act"])}
@@ -354,24 +363,42 @@ WAR_TEASE = ["Tokioning ichki hisob-kitoblari yana ochildi. Kecha bir stolda o't
              "Oshpaz bugun qozonni ikki baravar katta oldi: urushdan keyin hamma och keladi."]
 
 
-async def tick(bot) -> None:
-    ts, d = game.now(), day()
+@db.whole
+async def step(bot) -> None:
+    """Vaqti kelgan sahna yopiladi."""
     s = await now_on()
-    if s and ts >= s["next"]:
+    if not s or game.now() < s["next"]:
+        return
+
+    async def go(_):
         if s["key"] == "cup":
             s["last"] = [m[0] for m in s.get("men", [])]
             await cup(bot, s)
         else:
             await turn(bot, s)
-    if NIGHT_TEASE_H <= local().hour < NIGHT_TEASE_H + 5 and await db.get_setting("night_tease") != d:
+    old = json.loads(json.dumps(s))
+    await db.each("kecha sahnasi", [{"id": f"{s['id']}:{s['act']}"}], go, lambda _: stop(bot, old))
+
+
+async def tick(bot) -> None:
+    ts, d = game.now(), day()
+    busy = await now_on()
+    await step(bot)
+
+    async def tell(_):
         await db.set_setting("night_tease", d)
         await teaser(bot, d)
-    if d in SEASON_NIGHTS and not s and 0 <= ts - opening(d) < NIGHT_LATE_MIN * 60 and d not in await _list("night_done"):
+
+    async def start(_):
         await passed(d)
         if d not in await off():
             why = await begin(bot, SEASON_NIGHTS[d][0], d)
             if why:
                 log.warning("kecha boshlanmadi: %s", why)
+    if NIGHT_TEASE_H <= local().hour < NIGHT_TEASE_H + 5 and await db.get_setting("night_tease") != d:
+        await db.each("kecha xabari", [{"id": d}], tell, lambda _: db.set_setting("night_tease", d))
+    if d in SEASON_NIGHTS and not busy and 0 <= ts - opening(d) < NIGHT_LATE_MIN * 60 and d not in await _list("night_done"):
+        await db.each("kecha boshlanishi", [{"id": d}], start, lambda _: passed(d))
 
 
 async def startup(bot) -> None:

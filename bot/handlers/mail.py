@@ -211,11 +211,11 @@ async def send(cb, d):
 
     p = await game.get_player(d["uid"]) if d["uid"] else None
     await log(me, ("Xabar: " + p["gang"] if p else "Pochta: " + WHO[d["who"]][0]) + f" ({len(users)} kishi) " + (d["msgs"][0].text or d["msgs"][0].caption or KINDS[d["msgs"][0].content_type])[:80])
-    await show(cb, "🚀 <b>Yuborilmoqda...</b>\n\n" + f"👥 {len(users)} kishi. Tugagach, nechtasiga yetgani yoziladi.\n" + "\n".join(notes)
-               + "\n\n⚠️ Tugaguncha yuborgan xabaringizni bu chatdan o'chirmang.", [[("🛠 Admin panel", "adm")]])
     job = mailer(bot, d, done=done)
     for u in users:
         await msg_.notify(bot, u, job)
+    await show(cb, "🚀 <b>Yuborilmoqda...</b>\n\n" + f"👥 {len(users)} kishi. Tugagach, nechtasiga yetgani yoziladi.\n" + "\n".join(notes)
+               + "\n\n⚠️ Tugaguncha yuborgan xabaringizni bu chatdan o'chirmang.", [[("🛠 Admin panel", "adm")]])
 
 
 @router.callback_query(F.data.startswith("adm_ml:"))

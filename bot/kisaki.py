@@ -11,6 +11,7 @@ import json
 import logging
 import math
 import random
+from contextlib import suppress
 from datetime import timedelta
 
 from aiogram.exceptions import TelegramNetworkError, TelegramRetryAfter, TelegramServerError
@@ -52,6 +53,7 @@ def alias(s) -> str:
     return "" if face(s) is FACES["kisaki"] else face(s)["name"]
 
 
+@db.whole
 async def next_face(new=False) -> str:
     """Keyingi hikoyaning niqobi. Oxirgilari takrorlanmaydi. new — boshqasini tanlash."""
     key = await db.get_setting("kisaki_face")
@@ -67,14 +69,7 @@ async def next_face(new=False) -> str:
 async def whisper(bot, uid, text, rows=None, keep=KIS_KEEP_MIN * 60, offer=0):
     """O'yinchiga maxfiy xabar: uzatib va nusxalab bo'lmaydi, keep soniyadan keyin o'chadi (None — qoladi)."""
     from .ui import kb
-
-    async def job(to, go):
-        async def call():
-            m = await bot.send_message(to, text, reply_markup=kb(rows) if rows else None, protect_content=True)
-            if keep is not None:
-                await fade(to, m.message_id, keep, offer)
-        await go(call)
-    await msg.notify(bot, uid, job)
+    await msg.notify(bot, uid, text, kb(rows) if rows else None, fade=(keep or 0, offer))
 
 
 async def fade(uid, mid, sec, offer=0):
@@ -94,6 +89,7 @@ async def sweep(bot):
         await db.run("DELETE FROM kisaki_msgs WHERE user_id=? AND msg_id=?", m["user_id"], m["msg_id"])
 
 
+@db.whole
 async def expire(older=None):
     """Javobsiz takliflarni yopadi (older — shu vaqtdan oldingilarini) va xabarlarini o'chiradi."""
     q = "state='offer'" + (" AND at<?" if older else "")
@@ -140,6 +136,7 @@ async def mask(uid, t) -> str:
     return await db.val("SELECT alias FROM kisaki_deals WHERE user_id=? AND state='in'", uid) or ""
 
 
+@db.whole
 async def new_masks():
     """Har zarbadan oldin sheriklarga yangi soxta nom: oldingisi ham, haqiqiy to'daniki ham takrorlanmaydi."""
     busy = {r["gang"].lower() for r in await db.all("SELECT gang FROM players")} | {r["alias"].lower() for r in await db.all("SELECT alias FROM kisaki_deals")}
@@ -157,6 +154,7 @@ async def tell_admins(bot, text):
 
 
 # ------------------------------------------------------------------ taklif va bitim
+@db.whole
 async def start(bot, slow=False) -> str:
     """Hikoyani boshlaydi. Boshlab bo'lmasa — sababi. slow — haftalik: takliflar bir necha kunga cho'zilib, bittadan boradi."""
     hq = await game.get_hq()
@@ -206,6 +204,7 @@ async def coming() -> int:
     return plan["at"]
 
 
+@db.whole
 async def schedule(bot):
     """Haftada bir marta o'zi keladi (admin o'chirib qo'yishi mumkin)."""
     if not await auto() or not (at := await coming()) or now() < at or not KIS_HOURS[0] <= local().hour < KIS_HOURS[1]:
@@ -218,6 +217,7 @@ async def schedule(bot):
     await tell_admins(bot, f"Kisaki bu hafta yangi niqobda keldi: {label(s)}. Takliflar bittadan, bir necha kun davomida boradi.")
 
 
+@db.whole
 async def wipe():
     seen = {u: t for u, t in json.loads(await db.get_setting("kisaki_seen") or "{}").items() if t > now() - KIS_SEEN_DAYS * 86400}
     seen |= {str(d["user_id"]): d["at"] for d in await db.all("SELECT user_id, at FROM kisaki_deals")}
@@ -228,6 +228,7 @@ async def wipe():
     await save(None)
 
 
+@db.whole
 async def invite(bot, s) -> int:
     """Bo'sh joylar sonidan ikki barobar ko'p odamga taklif turadi. Kutilayotgan takliflar sonini qaytaradi."""
     have = {r["state"]: r["c"] for r in await db.all("SELECT state, COUNT(*) c FROM kisaki_deals GROUP BY state")}
@@ -252,6 +253,7 @@ def buttons(s, why=True) -> list:
     return [[(yes, "kis:yes")], [(ask, "kis:why")], [(no, "kis:no")]] if why else [[(yes, "kis:yes")], [(no, "kis:no")]]
 
 
+@db.whole
 async def answer(bot, uid, yes) -> str:
     """O'yinchining javobi. Notanishning gapini qaytaradi."""
     s, d = await state(), await deal(uid)
@@ -280,6 +282,7 @@ async def answer(bot, uid, yes) -> str:
 
 
 @db.tagged("kisaki")
+@db.whole
 async def ship(bot, s, d):
     """Navbatdagi yuk: odam va pul (jami KIS_PARTS marta)."""
     from .raiders import compose
@@ -296,6 +299,7 @@ async def ship(bot, s, d):
                             "<i>Ular uyingizda, boshqa yigitlar qatorida. Mototsikli o'zida, oziq yemaydi va reytingda ko'rinmaydi.</i>")
 
 
+@db.whole
 async def gather(bot, s, rush=False):
     """Takliflar va yuklar. Hammasi yetib borsa, urush kutiladi."""
     ts = now()
@@ -355,6 +359,7 @@ async def grudges(don) -> list:
     return out
 
 
+@db.whole
 async def strike(bot, s) -> str:
     """Zarba rejasini tuzadi. Sheriklar nishonni bilmaydi: faqat tayyor turish so'raladi. Bo'lmasa — sababi."""
     don = (await game.get_hq())["owner_id"]
@@ -385,6 +390,7 @@ async def strike(bot, s) -> str:
     return ""
 
 
+@db.whole
 async def signals(bot, s):
     """Vaqti kelgan vazifalar: bahona va tugma. Qayerga hujum bo'lishi aytilmaydi."""
     f = face(s)
@@ -400,6 +406,7 @@ async def signals(bot, s):
 
 
 @db.tagged("kisaki")
+@db.whole
 async def obey(bot, uid, jid) -> tuple:
     """Sherik bahona ortidagi tugmani o'zi bosdi: odamlari hujumga ketadi, nishon shunda ochiladi. (matn, tugma qolsinmi)."""
     s, j = await state(), await db.one("SELECT * FROM kisaki_jobs WHERE id=? AND user_id=?", jid, uid)
@@ -434,6 +441,7 @@ async def obey(bot, uid, jid) -> tuple:
 
 
 @db.tagged("kisaki")
+@db.whole
 async def force(bot, s):
     """Signalga KIS_FORCE_MIN daqiqada javob bermagan sherik o'rniga Kisaki o'zi hujum boshlaydi: uydagi va postdagi hamma odam, hamma tayyor personaj."""
     todo = {}
@@ -445,29 +453,43 @@ async def force(bot, s):
             await db.run("UPDATE kisaki_jobs SET sent=2 WHERE id=?", j["id"])
         elif not await game.attack_block(p, t, await game.get_player(s["don"])):
             todo.setdefault(j["user_id"], []).append((j["id"], t))
-    for uid, jobs in todo.items():
-        # postdagilar ham boradi, faqat hozir jang ketayotgan ko'chadagilar qoladi
-        for x in ("members", "heroes"):
-            await db.run(f"UPDATE {x} SET status='home', territory_id=NULL, until={'NULL' if x == 'members' else 0} WHERE {'owner_id' if x == 'members' else 'user_id'}=? AND status='guard' "
-                         "AND territory_id NOT IN (SELECT territory_id FROM attacks WHERE done=0 AND fight>0)", uid)
-        home, squad = await game.home_counts(uid), sorted(await heroes.ready(uid), key=lambda h: -heroes.stats(h)["pw"])
-        for i, (jid, t) in enumerate(jobs):
-            units = {u: n // len(jobs) + (i < n % len(jobs)) for u, n in home.items()}       # bir nechta ko'cha bo'lsa, teng bo'linadi
-            p = await game.get_player(uid)
-            ok, _, aid = await game.launch_attack(p, t["id"], units, force=True)
-            if not ok:
-                continue
-            await db.run("UPDATE kisaki_jobs SET sent=3 WHERE id=?", jid)
-            mine = squad[i::len(jobs)]
-            for h in mine:
-                await db.run("UPDATE heroes SET status='attack', attack_id=? WHERE id=? AND status='home'", aid, h["id"])
-            await game.alarm(bot, p, t, aid)
-            who = f"👥 {game.count_str(units)}" + (f"\n🦸 {', '.join(heroes.name(h) for h in mine)}" if mine else "")
-            await whisper(bot, uid, f"{label(s)}\n\n{NOT_DONE[face(s)['siz']]}\n\n🎯 {esc(game.tfull(t))} (Tokio Doni)\n{who}\n"
+    await db.each("kisaki.force", [{"id": u, "jobs": x} for u, x in todo.items()], lambda r: march(bot, s, r["id"], r["jobs"]))
+
+
+class Stay(Exception):
+    """Hujum chiqmadi: chaqirilgan qo'riqchilar joyida qoladi."""
+
+
+async def march(bot, s, uid, jobs):
+    """Bitta sherikning uyidagi va postidagi hamma odami yo'lga chiqadi. Birorta ham hujum chiqmasa, qo'riqchilar joyida qoladi."""
+    with suppress(Stay):
+        async with db.part():
+            # faqat hozir jang ketayotgan ko'chadagilar qoladi
+            for x in ("members", "heroes"):
+                await db.run(f"UPDATE {x} SET status='home', territory_id=NULL, until={'NULL' if x == 'members' else 0} WHERE {'owner_id' if x == 'members' else 'user_id'}=? AND status='guard' "
+                             "AND territory_id NOT IN (SELECT territory_id FROM attacks WHERE done=0 AND fight>0)", uid)
+            home, squad, gone = await game.home_counts(uid), sorted(await heroes.ready(uid), key=lambda h: -heroes.stats(h)["pw"]), 0
+            for i, (jid, t) in enumerate(jobs):
+                units = {u: n // len(jobs) + (i < n % len(jobs)) for u, n in home.items()}       # bir nechta ko'cha bo'lsa, teng bo'linadi
+                p = await game.get_player(uid)
+                ok, _, aid = await game.launch_attack(p, t["id"], units, force=True)
+                if not ok:
+                    continue
+                gone += 1
+                await db.run("UPDATE kisaki_jobs SET sent=3 WHERE id=?", jid)
+                mine = squad[i::len(jobs)]
+                for h in mine:
+                    await db.run("UPDATE heroes SET status='attack', attack_id=? WHERE id=? AND status='home'", aid, h["id"])
+                await game.alarm(bot, p, t, aid)
+                who = f"👥 {game.count_str(units)}" + (f"\n🦸 {', '.join(heroes.name(h) for h in mine)}" if mine else "")
+                await whisper(bot, uid, f"{label(s)}\n\n{NOT_DONE[face(s)['siz']]}\n\n🎯 {esc(game.tfull(t))} (Tokio Doni)\n{who}\n"
                                         f"⏱ {WAR_TRAVEL_MIN} daqiqada yetib boradi. Omon qolganlar jangdan keyin uyga qaytadi.")
-            await tell_admins(bot, f"<b>{esc(p['gang'])}</b> buyruqni bajarmadi, Kisaki uning o'rniga hujum boshladi.\n🎯 {esc(game.tfull(t))}\n{who}")
+                await tell_admins(bot, f"<b>{esc(p['gang'])}</b> buyruqni bajarmadi, Kisaki uning o'rniga hujum boshladi.\n🎯 {esc(game.tfull(t))}\n{who}")
+            if not gone:
+                raise Stay
 
 
+@db.whole
 async def follow(bot, s):
     """Zarba ketyapti: Don yiqildimi yoki urush tugadimi."""
     hq = await game.get_hq()
@@ -512,6 +534,7 @@ async def withdraw() -> int:
     return await db.change("DELETE FROM members WHERE secret=1 AND status NOT IN ('attack','mission','border')") if await db.val("SELECT 1 FROM members WHERE secret=1 LIMIT 1") else 0
 
 
+@db.whole
 async def betray(bot, s) -> bool:
     """Kisaki odamlarini butun shahardan yig'ib, taxtni o'zi egallaydi."""
     hq = await game.get_hq()
@@ -524,7 +547,9 @@ async def betray(bot, s) -> bool:
     own = sum(units.values())
     for u, n in compose(max(KIS_THRONE_MIN, round(city * KIS_THRONE_PART))).items():
         units[u] += n
-    await db.run("UPDATE players SET yuan=yuan+?, food=food+? WHERE user_id=?", *(await income(hq)), old["user_id"])      # yig'ilgan daromad egasida qoladi
+    y, f = await income(hq)
+    with db.source("income"):       # yig'ilgan daromad egasida qoladi (kuzatuv buni «notanish pul» deb o'ylamasin)
+        await db.run("UPDATE players SET yuan=yuan+?, food=food+? WHERE user_id=?", y, f, old["user_id"])
     await withdraw()
     await game.dethrone()
     await db.run("UPDATE territories SET barricade_hp=0, garrison=? WHERE id=?", json.dumps({"inv": 0, "kis": 1, "don": "Kisaki", "city": "Tokio", "units": units}), hq["id"])
@@ -555,6 +580,7 @@ async def income(t) -> tuple:
     return await game.grab_income(t)
 
 
+@db.whole
 async def rule(bot, s):
     """Kisaki taxtda: chorraha ozod bo'lsa, hikoya tugaydi."""
     await withdraw()
@@ -571,6 +597,7 @@ async def rule(bot, s):
     await tell_admins(bot, "Hikoya tugadi: Kisaki taxtdan ketdi.")
 
 
+@db.whole
 async def stop(bot) -> int:
     """Admin to'xtatdi: odamlari ketadi, taxtda bo'lsa, u ham bo'shaydi."""
     s, crew = await state(), await partners()
@@ -587,6 +614,11 @@ async def stop(bot) -> int:
 
 async def tick(bot):
     await sweep(bot)
+    await step(bot)
+
+
+@db.whole
+async def step(bot):
     s = await state()
     if s and "face" not in s:       # niqoblar qo'shilishidan oldin boshlangan hikoya
         s["face"] = "kisaki"

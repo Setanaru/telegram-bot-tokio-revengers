@@ -235,7 +235,7 @@ TOPICS = {
         f"• Hammasini bajarsangiz kuniga ≈ {quests_day()} ¥\n\n<b>🗓 Haftalik</b> vazifalar dushanba yangilanadi, <b>🏅 umrbod yutuqlar</b> 4 bosqichli ({CAREER_REWARDS[0][0]} ¥ dan {money(CAREER_REWARDS[-1][0])} gacha).\n⚠️ Mukofotni o'zingiz olasiz: «🎁 Mukofotlarni olish».\n\n"
         "<b>🎁 Kunlik sovg'a</b> (ketma-ket kirsangiz ortadi)\n" + ", ".join(f"{i}-kun {y} ¥" for i, (y, _) in enumerate(LOGIN_GIFTS, 1))
         + f"\nBir kun qoldirsangiz, 1-kundan boshlanadi.\n\n<b>✨ Obro' va daraja</b>\nHamma ish obro' beradi. Yangi darajada {LEVEL_REWARD} ¥ × daraja (ko'pi bilan {money(LEVEL_REWARD_MAX)}) olasiz va yangi ishlar ochiladi.\n"
-        + "Kerakli obro': " + ", ".join(f"{lv}-daraja {game.num(xp_for(lv))}" for lv in (2, 5, 10, 25, 40, MAX_PLAYER_LEVEL)) + f". Eng yuqori daraja — {MAX_PLAYER_LEVEL}.\n\n"
+        + "Kerakli obro': " + ", ".join(f"{lv}-daraja {game.num(xp_for(lv))}" for lv in (2, 5, 10, 25, 40, MAX_PLAYER_LEVEL)) + f". Eng yuqori daraja — {MAX_PLAYER_LEVEL}, obro' esa undan keyin ham ko'payaveradi.\n\n"
         "<b>Unvonlar</b>: " + ", ".join(f"{lv} — {t}" for lv, t in TITLES),
         [("📋 Vazifalar", "quests"), ("🎁 Sovg'a", "gift")]),
     "bank": ("🏦 Bank va ombor",

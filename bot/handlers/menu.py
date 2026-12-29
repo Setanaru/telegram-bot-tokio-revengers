@@ -43,7 +43,7 @@ async def menu_view(p):
     text = (f"🏯 <b>TOKYO REVENGERS</b> — {await game.season_no()}-mavsum\n\n"
             f"👤 {esc(p['name'])}{badge(p)} — {('👑 HAQIQIY DON, ' if real else '🎩 TOKIO DONI, ') if is_don else ''}{ROLES[p['role']]}\n{title(p)}"
             f"🏴 To'da: <b>{esc(p['gang'])}</b>\n"
-            f"✨ {lvl}-daraja, {progress.title_of(lvl)}" + ("\n    🏆 Eng yuqori daraja!\n" if lvl >= MAX_PLAYER_LEVEL else f"\n    {bar(p['xp'] - lo, hi - lo)} {p['xp'] - lo}/{hi - lo}\n") +
+            f"✨ {lvl}-daraja, {progress.title_of(lvl)}" + (f"\n    🏆 Eng yuqori daraja! Obro': {game.num(p['xp'])}\n" if lvl >= MAX_PLAYER_LEVEL else f"\n    {bar(p['xp'] - lo, hi - lo)} {p['xp'] - lo}/{hi - lo}\n") +
             f"💴 {money(p['yuan'])}   🍙 {game.food_str(p['food'])}\n"
             f"🗺 {tcount}/{MAX_TERRITORIES} hudud\n"
             f"⚔️ Urush: {war_s}\n"

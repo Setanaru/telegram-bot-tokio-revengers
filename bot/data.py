@@ -610,22 +610,22 @@ ZAN_RIVALS = ("mikey", "draken")         # faqat shu ikkisi birga, ikkalasining 
 HERO_BUFF = {"student": ((2, 6), (2, 6)), "free": ((2, 6), (1, 3)), "hit": ((5, 15), (3, 8)), "wall": ((3, 8), (5, 15)), "rare": ((10, 20), (10, 20))}
 HERO_LEAD_SHARE = 0.60                   # buff o'sishining shuncha qismi yetakchilikdan, qolgani tumordan
 HERO_RARE_PCT = 2                        # har bir rare personajning tushish ehtimoli, %
-# Har personajning o'z ko'rsatkichlari (1-darajada). Bir darajadagilarning umumiy kuchi teng, xarakteri har xil (Zankuro bundan mustasno: hammasi hammanikidan baland): biri tez, biri chidamli, biri aqlli
+# Har personajning o'z ko'rsatkichlari (1-darajada). Bir toifadagilarning umumiy kuchi teng (bepul, premium, rare; bosqinchilarniki alohida), xarakteri har xil (Zankuro bundan mustasno: hammasi hammanikidan baland): biri tez, biri chidamli, biri aqlli
 HERO_SELF = {
     "takuya": {"atk": 81, "hp": 960, "def": 55, "agi": 22, "iq": 105},
     "makoto": {"atk": 94, "hp": 900, "def": 45, "agi": 18, "iq": 75},
     "yamagishi": {"atk": 76, "hp": 1080, "def": 45, "agi": 24, "iq": 120},
     "akkun": {"atk": 99, "hp": 820, "def": 50, "agi": 20, "iq": 85},
-    "izana": {"atk": 182, "hp": 1260, "def": 50, "agi": 32, "iq": 120},
-    "taiju": {"atk": 150, "hp": 1490, "def": 80, "agi": 5, "iq": 90},
-    "baji": {"atk": 190, "hp": 1180, "def": 50, "agi": 35, "iq": 80},
-    "mitsuya": {"atk": 119, "hp": 1930, "def": 60, "agi": 22, "iq": 125},
-    "hanma": {"atk": 173, "hp": 1390, "def": 45, "agi": 30, "iq": 115},
-    "chifuyu": {"atk": 112, "hp": 1900, "def": 65, "agi": 30, "iq": 110},
-    "kazutora": {"atk": 198, "hp": 1230, "def": 45, "agi": 28, "iq": 85},
-    "kakucho": {"atk": 131, "hp": 1720, "def": 70, "agi": 14, "iq": 105},
-    "mikey": {"atk": 190, "hp": 1470, "def": 60, "agi": 45, "iq": 115},
-    "draken": {"atk": 173, "hp": 1710, "def": 80, "agi": 15, "iq": 120},
+    "izana": {"atk": 273, "hp": 1900, "def": 70, "agi": 32, "iq": 120},
+    "taiju": {"atk": 225, "hp": 2290, "def": 100, "agi": 5, "iq": 90},
+    "baji": {"atk": 285, "hp": 1780, "def": 70, "agi": 35, "iq": 80},
+    "mitsuya": {"atk": 178, "hp": 2940, "def": 80, "agi": 22, "iq": 125},
+    "hanma": {"atk": 260, "hp": 2080, "def": 65, "agi": 30, "iq": 115},
+    "chifuyu": {"atk": 168, "hp": 2890, "def": 85, "agi": 30, "iq": 110},
+    "kazutora": {"atk": 297, "hp": 1840, "def": 65, "agi": 28, "iq": 85},
+    "kakucho": {"atk": 196, "hp": 2630, "def": 90, "agi": 14, "iq": 105},
+    "mikey": {"atk": 304, "hp": 2570, "def": 85, "agi": 45, "iq": 115},
+    "draken": {"atk": 277, "hp": 3040, "def": 105, "agi": 15, "iq": 120},
     "zankuro": {"atk": 3500, "hp": 13000, "def": 130, "agi": 80, "iq": 160},
     "tatsuomi": {"atk": 182, "hp": 1730, "def": 60, "agi": 25, "iq": 125},
     "ganzo": {"atk": 119, "hp": 1830, "def": 85, "agi": 5, "iq": 85},

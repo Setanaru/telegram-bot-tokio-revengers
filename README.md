@@ -223,6 +223,7 @@ Bosh sahifada holat, urush tugmasi va 6 ta bo'lim bor: ⚔️ Voqealar, 👥 O'y
 - **📊 Statistika** — bugun kechaga nisbatan, xulosa va 5 sahifa: umumiy, o'yinchilar, o'yin, o'yin puli, savdo (`bot/handlers/stats.py`).
 - **💾 Baza** — nusxasi faqat admin shaxsiy chatiga keladi; server ham har kuni `tokyo.db.backup` ni yangilaydi.
 - **📜 Tarix** — qaysi admin nima qilgani. **🔧 Texnik** — botni vaqtincha yopish.
+- **👥 O'yinchilar → 📨 Takliflar** — kim nechta do'st taklif qilgani, do'stlarining darajasi, faol (oxirgi `REF_ACTIVE_DAYS` = 3 kunda o'ynagan) va nofaollari.
 - **📡 Kuzatuv → 📖 Kitob** — shu paytgacha yozilgan komiks-kitobni butunlay yoki bitta bobini PDF qilib yuklash. Mavsum tugaganda kitob guruh, kanal va hamma o'yinchiga o'zi yuboriladi (keyin shu yerdan qayta yuborsa ham bo'ladi). Bo'lib o'tgan hamma bosqin kitobga kiradi (oqibati qaytarilgani ham), kitobdan oldingilari bazadagi izlardan tiklanadi. Niqobli to'da soxta nomi bilan yoziladi.
 - **♻️ Mavsum** — muddat belgilash (kun sonini yozing) yoki hozir yakunlash: natijalar tarixga yoziladi va hammani noldan boshlatadi (`MAVSUM` deb tasdiqlanadi, oldin nusxa yuboriladi). Ism, VIP va to'lovlar saqlanadi.
 

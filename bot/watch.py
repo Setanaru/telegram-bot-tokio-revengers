@@ -35,7 +35,7 @@ GAINS = {
     "inv":     ("🚨 Bosqin o'ljasi", "earn", None, None, None),
     "quest":   ("📋 Vazifalar", "earn", None, None, None),
     "lvl":     ("⬆️ Daraja mukofoti", "earn", None, LEVEL_REWARD_MAX, 0),
-    "ref":     ("📨 Do'st taklifi", "earn", REF_MAX, REF_REWARD[0], REF_REWARD[1]),
+    "ref":     ("📨 Do'st taklifi", "earn", None, REF_REWARD[0], REF_REWARD[1]),
     "gift":    ("🎁 Kunlik sovg'a", "earn", 1, max(y for y, _ in LOGIN_GIFTS), max(f for _, f in LOGIN_GIFTS)),
     "mission": ("💼 Ishlar", "earn", MISSION_DAILY * len(MISSIONS) + MISSION_SLOTS[-1][1],
                 max(m["yuan"][1] for m in MISSIONS.values()), max(m["food"] for m in MISSIONS.values())),

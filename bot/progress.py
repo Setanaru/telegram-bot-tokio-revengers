@@ -86,13 +86,9 @@ async def reward_inviter(uid):
     n = await db.val("SELECT COUNT(*) FROM referrals WHERE inviter=? AND rewarded=1", r["inviter"])
     if not await db.val("SELECT 1 FROM players WHERE user_id=?", r["inviter"]):
         return
-    if n > REF_MAX:
-        await msg.notify(msg.BOT, r["inviter"], f"📨 Taklif qilgan do'stingiz {REF_LEVEL}-darajaga chiqdi! Bu {n}-do'stingiz.\n"
-                                                f"🎁 Bonus limiti ({REF_MAX} ta) to'lgan, lekin do'stlaringiz hisoblanaveradi.")
-        return
     await track(r["inviter"], "invite")
     await reward(r["inviter"], *REF_REWARD, 50)
-    await msg.notify(msg.BOT, r["inviter"], f"📨 Taklif qilgan do'stingiz {REF_LEVEL}-darajaga chiqdi!\n"
+    await msg.notify(msg.BOT, r["inviter"], f"📨 Taklif qilgan do'stingiz {REF_LEVEL}-darajaga chiqdi! Bu {n}-do'stingiz.\n"
                                             f"🎁 +{REF_REWARD[0]} ¥, +{REF_REWARD[1]} 🍙, +50 obro'")
 
 

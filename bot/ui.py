@@ -17,7 +17,7 @@ PARENT = {"terr": WAR, "sp": WAR, "train": WAR, "hx": WAR, "don": WAR, "quests":
           "shop": TRADE, "bank": TRADE, "mk": TRADE, "season": TOP}
 # admin paneldagi bo'limlar (handlers/admin.py SECTIONS): ulardagi sahifalarda «Admin panel» tugmasi bo'limning o'ziga qaytaradi
 for _up, _pages in ((("⬅️ Voqealar", "adm_g:ev"), "adm_sched adm_x2 adm_inv adm_ic adm_iu adm_raid adm_kis adm_fest adm_donx"),
-                    (("⬅️ O'yinchi", "adm_g:pl"), "adm_find adm_list adm_give adm_gift adm_pool ap"), (("⬅️ To'lovlar", "adm_g:pay"), "adm_orders adm_vip adm_ds"),
+                    (("⬅️ O'yinchi", "adm_g:pl"), "adm_find adm_list adm_ref adm_give adm_gift adm_pool ap"), (("⬅️ To'lovlar", "adm_g:pay"), "adm_orders adm_vip adm_ds"),
                     (("⬅️ E'lonlar", "adm_g:ad"), "adm_bc adm_ml adm_news adm_quiz adm_promo"), (("⬅️ Kuzatuv", "adm_g:mon"), "rt adm_stats adm_book adm_log adm_backup"),
                     (("⬅️ Sozlama", "adm_g:set"), "adm_subs adm_hp adm_prem adm_badge adm_st adm_season")):
     PARENT |= dict.fromkeys(_pages.split(), _up)

@@ -83,7 +83,7 @@ Q += [
     _n("VIP o'yinchi necha soatda bir marta nomini bepul almashtiradi?", RENAME_VIP_HOURS, 1, 12, 48, 72),
     _n("profil videosi ko'pi bilan necha soniya bo'ladi?", MEDIA_VIDEO_SEC, 10, 15, 30, 120),
     _n(f"taklif qilingan do'st {REF_LEVEL}-darajaga chiqsa, uni chaqirgan sardor necha ¥ oladi?", REF_REWARD[0], 50, 100, 500, 1000),
-    _n("ko'pi bilan nechta taklif qilingan do'st uchun mukofot beriladi?", REF_MAX, 5, 10, 50, 100),
+    _n("taklif qilingan do'st nechanchi darajaga chiqsa, taklif qilgan odamga bonus beriladi?", REF_LEVEL, 1, 5, 7, 10),
     _n("kasalxonadagi 3-palata necha ¥ turadi?", BED_PRICE_BASE, 100, 150, 500, 1000),
     _n("Oltin pack egasini necha soat hujumdan himoya qiladi?", VIP_PACKS["oltin"]["shield_h"], 12, 24, 72, 96),
     _n("quizda bitta savolga necha soniya beriladi?", QUIZ_SEC, 5, 10, 30, 60),

@@ -280,7 +280,7 @@ TOPICS = {
         "<b>🤖 Botda</b>\n• /menu — bosh menyu\n• /help — shu qo'llanma\n• /promo KOD — promokod\n\n🔔 Mayda xabarlarni ⚙️ Yana bo'limida o'chirish mumkin. Hujum xabari doim keladi.",
         [("👤 Profil", "profile"), ("⚙️ Yana", "more")]),
     "bonus": ("🎟 Do'st, promokod, quiz",
-        f"<b>📨 Do'st taklif qilish</b>\n• ⚙️ Yana → 📨 orqali havolangizni oling\n• Do'stingiz darrov +{REF_WELCOME} ¥ oladi\n• U {REF_LEVEL}-darajaga chiqsa, sizga {REF_REWARD[0]} ¥ va {REF_REWARD[1]} 🍙 (bonus ko'pi bilan {REF_MAX} do'st uchun, undan keyingilari ham hisoblanadi)\n\n"
+        f"<b>📨 Do'st taklif qilish</b>\n• ⚙️ Yana → 📨 orqali havolangizni oling\n• Do'stingiz darrov +{REF_WELCOME} ¥ oladi\n• U {REF_LEVEL}-darajaga chiqsa, sizga {REF_REWARD[0]} ¥ va {REF_REWARD[1]} 🍙, do'stlar soniga cheklov yo'q\n\n"
         "<b>🎟 Promokod</b>\nKanalda e'lon qilinadi. Tugmasini bosing yoki ⚙️ Yana → 🎟 Promokodga yozing. Soni cheklangan!\n\n"
         f"<b>🧠 Quiz</b>\nAdmin guruhda boshlaydi, har savolga {QUIZ_SEC} soniya. Mavzusi va mukofoti quiz boshida e'lon qilinadi, odatda:\n🥇 {QUIZ_PRIZES[0]} ¥, 🥈 {QUIZ_PRIZES[1]} ¥, 🥉 {QUIZ_PRIZES[2]} ¥, 4–{len(QUIZ_PRIZES)}-o'rin {QUIZ_PRIZES[-1]} ¥ dan\nBall teng bo'lsa, tezroq javob bergan yutadi. Mukofot faqat botda ro'yxatdan o'tganlarga beriladi.",
         [("📨 Taklif qilish", "ref"), ("🎟 Promokod", "promo")]),

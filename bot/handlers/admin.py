@@ -74,7 +74,7 @@ async def section(k) -> tuple:
     elif k == "pl":
         lines = [f"👥 Jami: {await db.val('SELECT COUNT(*) FROM players WHERE banned=0')} o'yinchi", f"🏙 Egasiz ochiq ko'chalar: {await game.open_count()}",
                  "\n🔎 O'yinchini topsangiz, kartasidan pul, odam, VIP berish, pasaytirish va bloklash mumkin."]
-        btn = [("🔎 O'yinchi", "adm_find"), ("👥 Ro'yxat", "adm_list:0"), ("💴 Pul berish", "adm_give"), ("🎁 Hammaga sovg'a", "adm_gift"),
+        btn = [("🔎 O'yinchi", "adm_find"), ("👥 Ro'yxat", "adm_list:0"), ("📨 Takliflar", "adm_ref:0"), ("💴 Pul berish", "adm_give"), ("🎁 Hammaga sovg'a", "adm_gift"),
                ("🏠 Hududsizga ko'cha", "adm_home"), ("🏙 Egasizlar", "adm_pool")]
     elif k == "pay":
         pend, sale = await db.val("SELECT COUNT(*) FROM orders WHERE status='pending'"), await discount.active()
@@ -499,6 +499,49 @@ async def cb_list(cb: CallbackQuery):
     await show(cb, f"👥 <b>O'yinchilar</b> (oxirgi faollik bo'yicha), {page + 1}-bet\n\n"
                + "\n".join(f"{i}. {'⛔ ' if r['banned'] else ''}{esc(r['gang'])} ({esc(r['name'])}) — {game.left(game.now() - r['last_seen'])} oldin" for i, r in some),
                grid([(cut(f"{i}. {r['gang']}"), f"ap:{r['user_id']}:view") for i, r in some]) + [nav, [("🛠 Admin panel", "adm")]])
+
+
+REF_SQL = ("SELECT r.inviter, i.name, i.gang, COUNT(*) link, COUNT(p.user_id) joined, SUM(r.rewarded) paid, COALESCE(SUM(p.banned=0 AND p.last_seen>=?),0) live "
+           "FROM referrals r LEFT JOIN players p ON p.user_id=r.user_id LEFT JOIN players i ON i.user_id=r.inviter ")
+
+
+@router.callback_query(F.data.regexp(r"^adm_ref:\d{1,6}$"))
+async def cb_refs(cb: CallbackQuery):
+    """Kim nechta do'st taklif qilgani."""
+    since, all_ = game.now() - REF_ACTIVE_DAYS * 86400, await db.val("SELECT COUNT(DISTINCT inviter) FROM referrals") or 0
+    page = min(int(cb.data[8:]), max(0, (all_ - 1) // 10))
+    t = await db.one(REF_SQL, since)
+    rows = await db.all(REF_SQL + "GROUP BY r.inviter ORDER BY joined DESC, link DESC, r.inviter LIMIT 10 OFFSET ?", since, page * 10)
+    some = list(enumerate(rows, page * 10 + 1))
+    text = "📨 <b>TAKLIFLAR</b>\n\n"
+    if not some:
+        text += "Hali hech kim do'st taklif qilmagan."
+    else:
+        text += (f"Taklif qilganlar: <b>{all_}</b>\n👥 Ro'yxatdan o'tgan do'stlar: <b>{t['joined']}</b>\n🟢 Faol: <b>{t['live']}</b> · 💤 Nofaol: <b>{t['joined'] - t['live']}</b>\n"
+                 f"🔗 Kirib, ro'yxatdan o'tmagan: {t['link'] - t['joined']}\n🎁 Bonus berilgan: {t['paid']}\n\n"
+                 + "\n".join(f"{i}. <b>{esc(r['gang'] or 'O`chgan')}</b> ({esc(r['name'] or r['inviter'])}) — 👥 {r['joined']} · 🟢 {r['live']} · 💤 {r['joined'] - r['live']}" for i, r in some)
+                 + f"\n\n<i>🟢 faol — oxirgi {REF_ACTIVE_DAYS} kunda o'ynagan. Batafsil ko'rish uchun to'dani bosing.</i>")
+    nav = ([("◀️", f"adm_ref:{page - 1}")] if page else []) + ([("▶️", f"adm_ref:{page + 1}")] if all_ > (page + 1) * 10 else [])
+    await show(cb, text, grid([(cut(f"{i}. {r['gang'] or r['inviter']}"), f"adm_ref:{r['inviter']}:0") for i, r in some]) + [nav, [("⬅️ O'yinchilar", "adm_g:pl"), ("🛠 Admin panel", "adm")]])
+
+
+@router.callback_query(F.data.regexp(r"^adm_ref:\d{1,15}:\d{1,6}$"))
+async def cb_ref_of(cb: CallbackQuery):
+    """Bitta o'yinchi taklif qilganlar: darajasi va faolligi."""
+    uid, page = map(int, cb.data[8:].split(":"))
+    since, who = game.now() - REF_ACTIVE_DAYS * 86400, await game.get_player(uid)
+    t = await db.one(REF_SQL + "WHERE r.inviter=?", since, uid)
+    page = min(page, max(0, (t["joined"] - 1) // 10))
+    rows = await db.all("SELECT p.user_id, p.name, p.gang, p.xp, p.last_seen, p.banned, r.rewarded FROM referrals r JOIN players p ON p.user_id=r.user_id WHERE r.inviter=? "
+                        "ORDER BY p.xp DESC, p.user_id LIMIT 10 OFFSET ?", uid, page * 10)
+    some = list(enumerate(rows, page * 10 + 1))
+    mark = lambda r: "⛔" if r["banned"] else "🟢" if r["last_seen"] >= since else "💤"
+    text = (f"📨 <b>{esc(who['gang']) if who else uid}</b>{' (' + esc(who['name']) + ')' if who else ''} taklif qilganlar\n\n👥 Ro'yxatdan o'tgan: <b>{t['joined']}</b>\n🟢 Faol: <b>{t['live']}</b> · 💤 Nofaol: <b>{t['joined'] - t['live']}</b>\n"
+            f"🔗 Kirib, ro'yxatdan o'tmagan: {t['link'] - t['joined']}\n🎁 Bonus olingan: {t['paid'] or 0} ta do'st uchun\n\n"
+            + ("\n".join(f"{i}. {mark(r)} <b>{esc(r['gang'])}</b> ({esc(r['name'])}) — ⭐ {progress.level_of(r['xp'])}-daraja, {game.left(max(0, game.now() - r['last_seen']))} oldin{' 🎁' if r['rewarded'] else ''}" for i, r in some) or "Hali hech biri ro'yxatdan o'tmagan.")
+            + "\n\n<i>🎁 — shu do'st uchun bonus berilgan, ⛔ — bloklangan</i>")
+    nav = ([("◀️", f"adm_ref:{uid}:{page - 1}")] if page else []) + ([("▶️", f"adm_ref:{uid}:{page + 1}")] if t["joined"] > (page + 1) * 10 else [])
+    await show(cb, text, grid([(cut(f"{i}. {r['gang']}"), f"ap:{r['user_id']}:view") for i, r in some]) + [nav, ([(cut(f"👤 {who['gang']}"), f"ap:{uid}:view")] if who else []) + [("⬅️ Takliflar", "adm_ref:0")]])
 
 
 @router.callback_query(F.data.startswith("ap:"))

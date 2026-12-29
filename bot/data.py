@@ -488,7 +488,7 @@ CAREER_REWARDS = [(150, 100, 50), (450, 300, 120), (1200, 700, 300), (3000, 1500
 REF_LEVEL = 3                     # do'st shu darajaga chiqqach mukofot beriladi (soxta akkauntlarga qarshi)
 REF_REWARD = (300, 150)
 REF_WELCOME = 300
-REF_MAX = 25
+REF_ACTIVE_DAYS = 3               # admin sahifasida: shuncha kun ichida o'ynagan do'st faol hisoblanadi
 
 # --- Haftalik reyting mukofoti (dushanba 00:00) ---------------------------
 WEEK_PRIZES = [1500, 1050, 750] + [300] * 7

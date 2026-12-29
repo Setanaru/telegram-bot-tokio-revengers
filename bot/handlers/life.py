@@ -206,13 +206,11 @@ async def cb_ref(cb: CallbackQuery, player):
     me = await cb.bot.me()
     r = await db.one("SELECT COUNT(*) link, COUNT(p.user_id) joined, COALESCE(SUM(r.rewarded),0) grown FROM referrals r "
                      "LEFT JOIN players p ON p.user_id=r.user_id WHERE r.inviter=?", uid)
-    paid = min(r["grown"], REF_MAX)         # REF_MAX dan keyingilar ham sanaladi, faqat bonus berilmaydi
     await show(cb, f"📨 <b>Do'st taklif qilish</b>\n\nHavolangiz:\n<code>https://t.me/{me.username}?start=r{uid}</code>\n\n"
                    f"🎁 Do'stingiz darrov +{REF_WELCOME} ¥ oladi.\n"
-                   f"🎁 U {REF_LEVEL}-darajaga chiqqach, siz +{REF_REWARD[0]} ¥ va +{REF_REWARD[1]} 🍙 olasiz (bonus ko'pi bilan {REF_MAX} do'st uchun).\n\n"
+                   f"🎁 U {REF_LEVEL}-darajaga chiqqach, siz +{REF_REWARD[0]} ¥ va +{REF_REWARD[1]} 🍙 olasiz. Cheklov yo'q: har bir do'st uchun beriladi!\n\n"
                    f"📊 <b>Natijangiz</b>\n🔗 Havolangizdan kirgan: <b>{r['link']} kishi</b>\n✅ Ro'yxatdan o'tgan: <b>{r['joined']}</b>\n"
-                   f"⭐ {REF_LEVEL}-darajaga chiqqan: <b>{r['grown']}</b>\n🎁 Bonus olingan: <b>{paid}/{REF_MAX}</b>"
-                   + ("\n\nBonus limiti to'ldi, lekin taklif qilganlaringiz hisoblanaveradi." if paid >= REF_MAX else ""), [[("⚙️ Yana", "more"), BACK]])
+                   f"⭐ {REF_LEVEL}-darajaga chiqqan: <b>{r['grown']}</b> (hammasi uchun bonus berilgan)", [[("⚙️ Yana", "more"), BACK]])
 
 
 @router.callback_query(F.data == "promo")

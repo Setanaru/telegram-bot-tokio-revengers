@@ -266,7 +266,7 @@ TOPICS = {
     "top": ("🏆 Reyting va mavsum",
         "<b>🏆 Reytinglar</b>: 💪 kuch (faqat uyda turgan odamlar), 🎖 daraja, 💴 boylik (qarz ayiriladi), ✨ hafta, 🥊 arena" + (", 🤝 ittifoq" if ALLIANCE_ON else "") + ".\n\n"
         f"<b>✨ Hafta mukofoti</b> — dushanba 00:00, eng ko'p obro' yig'gan {len(WEEK_PRIZES)} to'da:\n🥇 {game.num(WEEK_PRIZES[0])} ¥, 🥈 {WEEK_PRIZES[1]} ¥, 🥉 {WEEK_PRIZES[2]} ¥, 4–{len(WEEK_PRIZES)}-o'rin {WEEK_PRIZES[3]} ¥\n\n"
-        f"<b>🗓 Mavsum ochkosi</b> = obro' + kuch/{SEASON_POWER_DIV} + har ko'cha {SEASON_TERR} + Don {game.num(SEASON_DON)}\nMavsum {SEASON_DAYS} kun davom etadi. Tugaganda top 10 o'zi aniqlanadi: Tokio Doni 1-o'rin, qolganlar ochko bo'yicha. Don bo'lmasa, hamma o'rin ochko bo'yicha. 1–2–3-o'rin {', '.join(map(str, SEASON_VIP_DAYS))} kun VIP oladi va nomi chempionlar tarixida qoladi. Yangi mavsumda hamma noldan boshlaydi.",
+        f"<b>🗓 Mavsum ochkosi</b> = obro' + kuch/{SEASON_POWER_DIV} + har ko'cha {SEASON_TERR} + Don {game.num(SEASON_DON)}\nMavsum {SEASON_DAYS} kun davom etadi. Tugaganda top 10 o'zi aniqlanadi: Tokio Doni 1-o'rin, qolganlar ochko bo'yicha. Don bo'lmasa, hamma o'rin ochko bo'yicha. 1–2–3-o'rin {', '.join(map(str, SEASON_VIP_DAYS))} kun VIP oladi va nomi chempionlar tarixida qoladi. Janglar 📖 komiks-kitobga yozib boriladi: mavsum oxirida PDF hammaga keladi. Yangi mavsumda hamma noldan boshlaydi.",
         [("🏆 Reyting", "top"), ("🗓 Mavsum", "season")]),
     "vip": ("💎 VIP va packlar",
         "To'lov kartaga qilinadi: 💎 VIP do'kon → pack → pulni o'tkazing → chek rasmini yuboring. Admin tasdiqlagach, pack o'zi keladi.\n\n" + pack_text()

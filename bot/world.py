@@ -3,7 +3,7 @@ import asyncio
 import logging
 import random
 
-from . import bank, db, don, festival, game, heroes, invasion, kisaki, msg, news, premium, quiz, raiders, season, watch
+from . import bank, book, db, don, festival, game, heroes, invasion, kisaki, msg, news, premium, quiz, raiders, season, watch
 from .data import *  # noqa: F401,F403
 from .progress import day_key, local, reward, today, track, week_key
 
@@ -124,6 +124,7 @@ async def start_war(bot, hours=0):
     await db.set_setting("war_start", now())
     await db.set_setting("war_until", now() + int(hours * 3600) if hours else 0)
     await db.set_setting("war_day", day_key())
+    await book.add("war")
     free = await game.open_count()
     text = ("🔥 <b>TO'DALAR URUSHI BOSHLANDI!</b>\n\n"
             + (f"⏱ Davomiyligi: {game.left(hours * 3600)}\n" if hours else "")
@@ -145,6 +146,7 @@ async def stop_war(bot):
     best = await db.all("SELECT p.gang, COUNT(*) c FROM (SELECT attacker_id u FROM attacks WHERE created>=? AND result='att' AND alias='' "
                         "UNION ALL SELECT defender_id FROM attacks WHERE created>=? AND result='def') w "
                         "JOIN players p ON p.user_id=w.u GROUP BY p.user_id ORDER BY c DESC LIMIT 5", since, since)
+    await book.add("peace", n=n, caps=caps, dead=dead)
     text = f"🕊 <b>Urush tugadi!</b>\n\n⚔️ Hujumlar: {n}\n🏴 Qo'lga kiritilgan ko'chalar: {caps}\n☠️ Halok bo'lgan va ketganlar: {dead}"
     if best:
         text += "\n\n🏆 <b>Eng ko'p g'alaba:</b>\n" + "\n".join(f"{i}. {esc(b['gang'])} — {b['c']}" for i, b in enumerate(best, 1))
@@ -271,6 +273,7 @@ async def startup(bot):
     await watch.startup()
     await invasion.startup()        # kunlik nusxa yangilanmasidan oldin: undan bosqingacha bo'lgan holat o'qiladi
     await season.startup()
+    await book.startup()
     await quiz.startup(bot)
     await premium.load_badges()
     await heroes.undo_free4()

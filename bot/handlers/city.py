@@ -6,7 +6,7 @@ from aiogram import F, Router
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 
-from .. import db, don, game, heroes, invasion, progress, raiders, season
+from .. import book, db, don, game, heroes, invasion, progress, raiders, season
 from .. import msg as msg_
 from ..data import *  # noqa: F401,F403
 from ..progress import day_key
@@ -238,6 +238,7 @@ async def msg_decree(msg: Message, player, state: FSMContext):
     text = msg.text.strip()[:200]
     await db.set_setting("don_decree", text)
     await db.set_setting("don_decree_at", game.now())
+    await book.add("decree", gang=player["gang"], text=text)
     await msg_.group_post(msg.bot, f"📜 <b>TOKIO DONI FARMONI</b>\n\n<i>{esc(text)}</i>\n\n— 🎩 {esc(player['name'])}, {esc(player['gang'])}")
     await msg.answer("📜 Farmon e'lon qilindi!", reply_markup=back)
 
@@ -254,6 +255,11 @@ def season_kb(tab, extra=()):
     return [*extra, *grid([(("• " if d == tab else "") + t, d) for t, d in TABS] + [BACK])]
 
 
+async def reading(n) -> list:
+    """Tugagan mavsum kitobi tugmasi (kitob chiqqan bo'lsa)."""
+    return [[(f"📖 {n}-mavsum kitobini o'qish", f"season:b:{n}")]] if await db.get_setting(f"book_file:{n}") else []
+
+
 @router.callback_query(F.data == "season")
 async def cb_season(cb: CallbackQuery, player):
     rows = await season.score_rows()
@@ -263,7 +269,7 @@ async def cb_season(cb: CallbackQuery, player):
     if await season.closed():
         res = await db.all("SELECT * FROM season_results WHERE season=? AND kind='top' ORDER BY place", n)
         await show(cb, f"🏁 <b>{n}-MAVSUM YAKUNLANDI</b>\n\n👑 <b>Top 10 chempion</b>\n" + "\n".join(f"{medal(r['place'])} <b>{esc(r['gang'])}</b> — {esc(r['val'])}" for r in res)
-                   + "\n\n♻️ Yangi mavsum tez orada boshlanadi.", season_kb("season"))
+                   + "\n\n♻️ Yangi mavsum tez orada boshlanadi.", season_kb("season", await reading(n)))
         return
     lines = [f"🗓 <b>{n}-MAVSUM</b>\n⏳ O'tdi: <b>{season.span(now - start)}</b>\n⌛️ Qoldi: <b>{season.span(end - now)}</b>\n{bar(max(0, now - start), max(1, end - start), 12)}",
              "\n🏆 <b>Top 10</b>"]
@@ -338,7 +344,7 @@ async def cb_champions(cb: CallbackQuery, player):
     i = past.index(n)
     nav = ([(f"◀️ {past[i + 1]}-mavsum", f"season:h:{past[i + 1]}")] if i + 1 < len(past) else []) \
         + ([(f"{past[i - 1]}-mavsum ▶️", f"season:h:{past[i - 1]}")] if i else [])
-    await show(cb, "\n".join(lines), season_kb("season:h", [nav] if nav else []))
+    await show(cb, "\n".join(lines), season_kb("season:h", await reading(n) + ([nav] if nav else [])))
 
 
 # ------------------------------------------------------------------ bosqin

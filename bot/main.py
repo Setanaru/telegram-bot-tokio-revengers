@@ -15,7 +15,7 @@ from aiogram.types import BotCommand, BotCommandScopeAllGroupChats, BotCommandSc
 from . import ai, chats, clash, db, flash, game, msg, premium, world
 from . import staff as helpers
 from .config import ADMIN_IDS, BOT_TOKEN, DB_PATH, PAY_CARD
-from .handlers import admin, ai_chat, alliance, bank, city, discount, events, hero, invade, kisaki, life, live, looks, mail, menu, spy, street, subs, territory, vip, war, staff, stats
+from .handlers import admin, ai_chat, alliance, bank, city, discount, events, hero, invade, kisaki, life, live, looks, mail, menu, spy, book, street, subs, territory, vip, war, staff, stats
 from .middleware import GateMiddleware
 
 NET_RETRY_SEC = 5
@@ -33,7 +33,7 @@ def build_dispatcher() -> Dispatcher:
     gate = GateMiddleware()
     dp.message.outer_middleware(gate)
     dp.callback_query.outer_middleware(gate)
-    dp.include_routers(staff.router, subs.router, events.router, live.router, admin.router, mail.router, stats.router, invade.router, kisaki.router, discount.router, ai_chat.router, vip.router, looks.router, menu.router, life.router, city.router, territory.router, war.router, hero.router, spy.router, street.router, bank.router, alliance.router, fallback)
+    dp.include_routers(staff.router, subs.router, events.router, live.router, admin.router, mail.router, stats.router, book.router, invade.router, kisaki.router, discount.router, ai_chat.router, vip.router, looks.router, menu.router, life.router, city.router, territory.router, war.router, hero.router, spy.router, street.router, bank.router, alliance.router, fallback)
     return dp
 
 

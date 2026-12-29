@@ -7,7 +7,7 @@ import logging
 import math
 import random
 
-from . import db, game
+from . import book, db, game
 from .config import ATTACK_TRAVEL_MINUTES
 from .data import *  # noqa: F401,F403
 from .msg import group_post, notify
@@ -185,6 +185,7 @@ async def fight(bot, r):
         short = f"😡 {size} bezori <b>{gang}</b>ning {street} ko'chasini talab ketdi!"
     await db.run("UPDATE raids SET result=? WHERE id=?", "def" if won else "loot", r["id"])
     await notify(bot, p["user_id"], "\n".join(lines))
+    await book.add("raid", gang=p["gang"], street=t["name"], size=size, win=bool(won))
     await group_post(bot, short, minor=True, kind="war")
 
 
@@ -278,6 +279,7 @@ async def roam_step(bot, r):
             await db.run("UPDATE raids SET done=1, result='def' WHERE id=?", r["id"])
             lines.append(await reward_win(bot, p, street, size, fell, lost, owners))
             await notify(bot, uid, "\n".join(lines) + f"\n🏚 Ko'cha zarari: {d}%")
+            await book.add("raid", gang=p["gang"], street=t["name"], size=size, win=True)
             await group_post(bot, f"🛡 <b>{esc(p['gang'])}</b> {street}dan {size} bezorini haydab yubordi!", minor=True, kind="war")
             return
         await game.release_guards(t["id"])          # omon qolganlar uyga qochadi
@@ -314,6 +316,7 @@ async def lose_street(bot, r, t, p):
     await db.run("UPDATE territories SET open=1 WHERE id=?", t["id"])
     await notify(bot, uid, f"💔 <b>{street} qo'lingizdan ketdi!</b>\n\nBezorilar {ROAM_HOLD_H} soat ko'chada yurdi va hech kim ularni haydamadi. "
                            "Endi bu egasiz hudud: urush ochilganda istagan to'da egallashi mumkin.")
+    await book.add("raid", gang=p["gang"], street=t["name"], size=sum(json.loads(r["units"]).values()), win=False)
     await group_post(bot, f"💔 <b>{esc(p['gang'])}</b> {street}ni bezorilardan himoya qila olmadi — ko'cha egasiz qoldi!", minor=True, kind="war")
 
 

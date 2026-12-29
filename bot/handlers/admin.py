@@ -30,7 +30,7 @@ async def log(admin_id, text):
 # bo'lim -> (tugma, qisqa tavsif). Ichidagi sahifalar qaysi bo'limga qaytishi: ui.PARENT
 SECTIONS = {"ev": ("⚔️ Urush va voqealar", "urush, bosqin, Kisaki, festival, x2, Don"), "pl": ("👥 O'yinchilar", "qidirish, pul va sovg'a berish, ko'chalar"),
             "pay": ("💎 To'lovlar", "to'lovlar, VIP pack, chegirma"), "ad": ("📢 E'lonlar", "xabar, yangiliklar, quiz, promokod"),
-            "mon": ("📡 Kuzatuv", "real-time, statistika, tarix, baza"), "set": ("⚙️ Sozlamalar", "obuna, bezak, yordamchilar, texnik ish, mavsum")}
+            "mon": ("📡 Kuzatuv", "real-time, statistika, mavsum kitobi, baza"), "set": ("⚙️ Sozlamalar", "obuna, bezak, yordamchilar, texnik ish, mavsum")}
 
 
 def war_buttons(on) -> list:
@@ -85,9 +85,9 @@ async def section(k) -> tuple:
         btn = [("📢 Xabar", "adm_bc"), ("📰 Yangiliklar", "adm_news"), ("🧠 Quiz", "adm_quiz"), ("🎟 Promokod", "adm_promo")]
     elif k == "mon":
         sig = await db.val("SELECT COUNT(*) FROM signals WHERE done=0")
-        lines = [f"🚨 Ochiq signallar: {sig or 'yo`q ✅'}", "\n📡 Real-time — o'yinda hozir nima bo'layotgani\n📜 Tarix — qaysi admin nima qilgani\n💾 Baza — nusxasi shu chatga keladi"]
+        lines = [f"🚨 Ochiq signallar: {sig or 'yo`q ✅'}", "\n📡 Real-time — o'yinda hozir nima bo'layotgani\n📖 Kitob — mavsum haqida o'zi yozilayotgan komiks\n📜 Tarix — qaysi admin nima qilgani\n💾 Baza — nusxasi shu chatga keladi"]
         rows = [[("📡 Real-time view game" + (f" — 🚨 {sig}" if sig else ""), "rt")]]
-        btn = [("📊 Statistika", "adm_stats"), ("📜 Tarix", "adm_log"), ("💾 Baza", "adm_backup")]
+        btn = [("📊 Statistika", "adm_stats"), ("📖 Kitob", "adm_book"), ("📜 Tarix", "adm_log"), ("💾 Baza", "adm_backup")]
     else:
         maint = await db.get_setting("maintenance") == "1"
         lines = [f"🔵 Tugma effekti: {'yoniq' if flash.enabled else 'o`chiq'}", f"🔴 Jonli jang: {'yoniq' if clash.enabled else 'o`chiq'}",

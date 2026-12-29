@@ -10,7 +10,7 @@ from aiogram.filters import Command, CommandStart
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 
-from .. import bank, db, discount, festival, game, invasion, kisaki, news, premium, progress, staff
+from .. import bank, book, db, discount, festival, game, invasion, kisaki, news, premium, progress, staff
 from .. import don as don_
 from ..config import ADMIN_IDS
 from ..data import *  # noqa: F401,F403
@@ -188,6 +188,7 @@ async def reg_gang(msg: Message, state: FSMContext):
         await msg.answer("❗ Bu nom hozirgina band bo'ldi. Boshqa nom o'ylab toping:")
         return
     await state.clear()
+    await book.add("gang", gang=gang, name=name)
     await news.record("news", f"🏴 Shaharda yangi to'da: <b>{esc(gang)}</b>, sardori {esc(name)}.")
     text = (f"🎉 <b>{esc(gang)}</b> to'dasi tuzildi!\n\n"
             f"Siz {START_MEMBERS} nafar oddiy talaba yigit bilan birga <b>{esc(game.tfull(t))}</b>ni "

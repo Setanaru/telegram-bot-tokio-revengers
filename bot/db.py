@@ -301,6 +301,13 @@ CREATE TABLE IF NOT EXISTS badges(
     emoji TEXT NOT NULL,
     custom_id TEXT NOT NULL DEFAULT ''
 );
+CREATE TABLE IF NOT EXISTS book(              -- mavsum kitobi uchun voqealar (yangi mavsumda ham o'chmaydi)
+    id INTEGER PRIMARY KEY,
+    season INTEGER NOT NULL,
+    at INTEGER NOT NULL,
+    kind TEXT NOT NULL,
+    data TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS don_log(
     id INTEGER PRIMARY KEY,
     user_id INTEGER NOT NULL,
@@ -424,6 +431,7 @@ INDEXES = """
 CREATE INDEX IF NOT EXISTS ix_members_status ON members(status, until);
 CREATE INDEX IF NOT EXISTS ix_members_terr ON members(territory_id, status);
 CREATE INDEX IF NOT EXISTS ix_members_attack ON members(attack_id);
+CREATE INDEX IF NOT EXISTS ix_book ON book(season, at);
 CREATE INDEX IF NOT EXISTS ix_terr_owner ON territories(owner_id);
 CREATE INDEX IF NOT EXISTS ix_attacks_done ON attacks(done, arrive_at);
 CREATE INDEX IF NOT EXISTS ix_attacks_att ON attacks(attacker_id, created);

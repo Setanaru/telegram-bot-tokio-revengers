@@ -4,7 +4,7 @@ import logging
 import math
 import random
 
-from . import db, game, heroes, msg, progress, saga
+from . import book, db, game, heroes, msg, progress, saga
 from .data import *  # noqa: F401,F403
 from .progress import reward, track
 
@@ -446,7 +446,11 @@ async def battle(bot, inv, rec):
     dead = sum(d + l for d, _, l in losses.values())
     head = (f"🏆 <b>TOKIO HIMOYA QILINDI!</b>\n\n{esc(inv['don'])} ({esc(inv['city'])}) yengildi, qo'shini qochib ketdi!" if win else
             f"💀 <b>TOKIO MAG'LUB BO'LDI!</b>\n\n{esc(inv['don'])} ({esc(inv['city'])}) chegarani yorib o'tdi!")
-    head += "\n\n" + saga.ending(inv, win, bool(our_u), fell, face, sum(d + l for d, _, l in losses.values()), (await saga.load(inv["id"])).get("who"))
+    end = saga.ending(inv, win, bool(our_u), fell, face, sum(d + l for d, _, l in losses.values()), (await saga.load(inv["id"])).get("who"))
+    epilog = saga.epilog(inv, win, dead, (await saga.load(inv["id"])).get("who") or {}, face)
+    head += "\n\n" + end
+    await book.add("inv", iid=inv["id"], city=inv["city"], don=inv["don"], win=bool(win), ours=len(ours), foe=len(men(foe_u)), dead=dead, foe_dead=foe_down,
+                   top=[[owners[u]["gang"], sent[u]] for u in rank[:5]], end=end, epilog=epilog.split("\n", 1)[-1])
     head += (f"\n\n⚔️ Biz: {num(len(ours))} kishi, dushman: {num(len(men(foe_u)))}\n"
              f"☠️ Talofat: bizdan {num(dead)}, dushmandan {num(foe_down)}")
     if bosses:
@@ -492,7 +496,7 @@ async def battle(bot, inv, rec):
         if u not in power:      # o'zi zarar ko'rgan bo'lsa, xabar albatta boradi
             await (msg.notify if u in own else msg.info)(bot, u, head + "\n\n😶 Siz chegaraga hech kimni yubormadingiz." + "".join(f"\n\n{x}" for x in own.get(u, [])))
     await msg.group_post(bot, head)
-    await msg.group_post(bot, saga.epilog(inv, win, dead, (await saga.load(inv["id"])).get("who") or {}, face), channel=False, quiet=True)
+    await msg.group_post(bot, epilog, channel=False, quiet=True)
 
 
 def share_out(units, weights) -> dict:
@@ -1015,6 +1019,7 @@ async def undo(bot, iid, take=False) -> dict:
     with db.source("admin"):
         out = await give_back(bot, rec, take)
     await db.run("DELETE FROM inv_undo WHERE inv_id=?", inv["id"])
+    await book.add("undo", iid=inv["id"])
     for o in await undoable():          # keyingi bosqinda ketgan ko'cha bu bosqin zarari bilan yozilgan: u ham tuzatiladi
         other = await record(o) if o["id"] > inv["id"] else None
         for s in other["streets"] if other else []:

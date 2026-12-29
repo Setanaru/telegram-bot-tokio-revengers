@@ -7,7 +7,7 @@ Kisaki bergan odam — members.secret=1: jangda boshqalar qatori, lekin reyting,
 import json
 import random
 
-from . import db, game, heroes, msg
+from . import book, db, game, heroes, msg
 from .config import ADMIN_IDS
 from .data import *  # noqa: F401,F403
 
@@ -309,6 +309,7 @@ async def follow(bot, s):
     for d in crew:
         await game.notify(bot, d["user_id"], f"{WHO}\n\n— {KIS_TRIES} marta urinding, bo'lmadi. Men yutqazadigan odam bilan ishlamayman.\n\n🥷 Kisakining odamlari to'dangizdan ketdi.")
     await wipe()
+    await book.add("kis", stage="exposed", gang=don["gang"], crew=len(crew))
     await msg.group_post(bot, f"🎭 <b>FITNA FOSH BO'LDI!</b>\n\n<b>{esc(don['gang'])}</b> taxtni {KIS_TRIES} urush himoya qildi. Endi ma'lum bo'ldi: hujumlar ortida bitta odam turgan ekan. Uning ismi — {WHO}.\n\n"
                               f"U {len(crew)} ta sardorga yashirincha odam bergan edi. Bugun {num(n)} bezorisini yig'ib, tun qorong'isida g'oyib bo'ldi.", channel=False)
 
@@ -337,6 +338,7 @@ async def betray(bot, s) -> bool:
     await db.run("UPDATE territories SET barricade_hp=0, garrison=? WHERE id=?", json.dumps({"inv": 0, "kis": 1, "don": "Kisaki", "city": "Tokio", "units": units}), hq["id"])
     await db.run("DELETE FROM kisaki_jobs")
     await save(s | {"stage": "throne", "at": now()})
+    await book.add("kis", stage="betray", gang=old["gang"], crew=len(crew))
     total, mine = sum(units.values()), {d["user_id"] for d in crew}
     await game.notify(bot, old["user_id"], f"{WHO}\n\n<i>Chorrahani birdan yuzlab bezorilar o'rab oldi. Orasida o'zingiznikilar ham bor.</i>\n\n— Rahmat, <b>{esc(old['gang'])}</b>. Eski Donni qulatib berding. "
                           "Eng kuchli bo'lmoqchimisan? <b>Eng kuchli — hammani ishlatgan odam.</b>\n\n"
@@ -368,6 +370,7 @@ async def rule(bot, s):
         return
     p = await game.get_player(hq["owner_id"]) if hq["owner_id"] else None
     if p:
+        await book.add("kis", stage="fall", gang=p["gang"])
         await msg.group_post(bot, f"🎭 <b>KISAKI QULADI!</b>\n\nU {game.left(now() - s['at'])} taxtda o'tirdi. <b>{esc(p['gang'])}</b> chorrahaga kirganda, yonida bittayam sherigi qolmagan edi.\n\n"
                                   "— Men hammasini hisoblagandim, — dedi Kisaki ko'zoynagini yerdan olib. — Faqat bitta narsani hisoblamabman: siz bir-biringizni kechirishingizni.\n\n"
                                   "U tor ko'chaga burildi va qorong'ilikda yo'qoldi. Politsiya u yerdan faqat singan ko'zoynak topdi.", channel=False)

@@ -71,6 +71,9 @@ Zipda `.env` va `tokyo.db` yo'q, shuning uchun ustidan ochsangiz ham sozlama va 
 | `bot/premium.py`, `bot/handlers/looks.py` | ✨ Premium emoji, profil rasmi/videosi, unvon, nom almashtirish |
 | `bot/handlers/life.py` | Vazifalar, ishlar, arena, mashg'ulot, promokod, taklif, qo'llanma |
 | `bot/raiders.py` | 😡 Egasiz ko'chadan quvilgan bezorilar ertasi kuni o'yinchilarga bosqin qiladi (`RAID_*` sozlamalari) |
+| `bot/book.py`, `handlers/book.py` | 📖 Mavsum kitobi: voqealar `book` jadvaliga yoziladi, admin yuklab oladi, mavsum oxirida hammaga PDF boradi |
+| `bot/tale.py`, `tale_text.py` | Kitob yozuvchisi (boblar, sahna tartibi) va uning gaplari |
+| `bot/comic.py`, `pdf.py`, `fonts/` | Komiks rasmlari, sahifa tartibi, PDF yozuvchi va ochiq litsenziyali shriftlar (qo'shimcha kutubxona kerak emas) |
 | `bot/kisaki.py` | 🐍 Kisaki hikoyasi: kuchlilarga maxfiy taklif, yashirin odamlar (`members.secret`), Don hududlariga birdan zarba, xiyonat va taxt (`KIS_*` sozlamalari) |
 | `bot/demote.py` | 📉 Admin kartasidan o'yinchini 10–50% pasaytirish |
 | `bot/guide.py` | 📖 Qo'llanma mavzulari (raqamlar `data.py` dan o'zi olinadi) |
@@ -220,6 +223,7 @@ Bosh sahifada holat, urush tugmasi va 6 ta bo'lim bor: ⚔️ Voqealar, 👥 O'y
 - **📊 Statistika** — bugun kechaga nisbatan, xulosa va 5 sahifa: umumiy, o'yinchilar, o'yin, o'yin puli, savdo (`bot/handlers/stats.py`).
 - **💾 Baza** — nusxasi faqat admin shaxsiy chatiga keladi; server ham har kuni `tokyo.db.backup` ni yangilaydi.
 - **📜 Tarix** — qaysi admin nima qilgani. **🔧 Texnik** — botni vaqtincha yopish.
+- **📡 Kuzatuv → 📖 Kitob** — shu paytgacha yozilgan komiks-kitobni butunlay yoki bitta bobini PDF qilib yuklash. Mavsum tugaganda kitob guruh, kanal va hamma o'yinchiga o'zi yuboriladi (keyin shu yerdan qayta yuborsa ham bo'ladi). Bekor qilingan bosqin kitobga kirmaydi, niqobli to'da soxta nomi bilan yoziladi.
 - **♻️ Mavsum** — muddat belgilash (kun sonini yozing) yoki hozir yakunlash: natijalar tarixga yoziladi va hammani noldan boshlatadi (`MAVSUM` deb tasdiqlanadi, oldin nusxa yuboriladi). Ism, VIP va to'lovlar saqlanadi.
 
 🔴 **Jonli jang**: jang davomida qatnashchilarga ikki tomon kuchi chiziqda ko'rinib turadi, yakunida jang qanday kechgani chiqadi. Himoyachilar soni hujumchiga ko'rsatilmaydi. Bosqinda ham ishlaydi: dushman yetib kelgach chegarada 3 daqiqa jang bo'ladi, chegaraga odam yuborganlar va guruh uni jonli kuzatadi, shu paytda ham yordam yuborsa bo'ladi. «Mayda xabarlar»ni o'chirgan o'yinchiga bormaydi. Admin panelda o'chirib-yoqiladi.

@@ -1087,6 +1087,8 @@ async def crown(bot, uid, how, quiet=False):
     old = await db.one("SELECT * FROM don_log WHERE until IS NULL ORDER BY id DESC LIMIT 1")
     await db.run("UPDATE don_log SET until=? WHERE until IS NULL", ts)
     await db.run("INSERT INTO don_log(user_id, gang, season, since) VALUES(?,?,?,?)", uid, p["gang"], await season_no(), ts)
+    from . import book
+    await book.add("don", gang=p["gang"], name=p["name"])
     await db.set_setting("don_decree", "")
     await add_xp(uid, 100)
     from .handlers.alliance import free_don
@@ -1268,6 +1270,7 @@ async def resolve_attack(bot, aid):
     teams = list(teams.values())
     def_u, guards, owners, boss = await defenders(t)
     helpers = {o for o in owners if def_p and o != def_p["user_id"]}
+    npc = None if def_p else garrison(t)
     att_u = [u for a in live for u in a["u"]]
     sides = [[u for a in team for u in a["u"]] for team in teams] + [def_u]
     D = len(teams)          # himoya tomonining raqami
@@ -1499,6 +1502,11 @@ async def resolve_attack(bot, aid):
     if dmg_new > t["damage"]:
         lines.append(f"🏚 Jangda ko'cha zarar ko'rdi: {dmg_new}% vayron. Tuzatilmaguncha daromad kam bo'ladi.")
 
+    from . import book
+    leaders = [(i, h) for i, team in enumerate(teams) for a in team for h in a["h"]] + [(D, boss)]
+    kind = "kis" if npc and npc.get("kis") else "inv" if npc else "local" if def_u else "empty"
+    await book.fight(t, teams, def_p, kind, size0, leaders, w, dead_total, real, st, crowned["p"]["gang"] if crowned and crowned["alias"] else "")
+
     # --- 5) Xabarlar: shaxsiy va guruhga
     story = "\n".join(lines)
     people = [a["attacker_id"] for a in live] + ([def_p["user_id"], *helpers] if def_p else [])
@@ -1553,6 +1561,8 @@ async def maybe_police(bot, t, aid, fighters, at_risk):
             "Qochgan qo'riqchilar postni tashlab uyga ketadi.")
     for uid in owners:
         await notify(bot, uid, text, kb([[("🏃 QOCHISH!", f"pf:{pid}")]]))
+    from . import book
+    await book.add("police", street=t["name"])
     await group_post(bot, f"🚔 Politsiya sirenalari! {esc(tfull(t))}da to'dalar jangi — politsiya yo'lda!", minor=True, kind=None)
 
 

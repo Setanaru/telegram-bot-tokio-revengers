@@ -7,7 +7,7 @@ import json
 import random
 import re
 
-from . import db, game, heroes, msg
+from . import book, db, game, heroes, msg
 from .data import *  # noqa: F401,F403
 
 esc, num = game.esc, game.num
@@ -491,6 +491,7 @@ async def tick(bot, inv):
     s["who"] = {k: d[k] for k in ("chief", "h1", "solo", "gangs", "ours")} if d["ours"] else {}
     s["n"], s["log"] = due, (s["log"] + [[n + 1, title, text]])[-2:]
     await db.set_setting("saga", json.dumps(s))        # avval saqlanadi: xato bo'lsa ham bob ikki marta chiqmaydi
+    await book.add("saga", iid=inv["id"], no=n + 1, title=title, text=text, city=inv["city"], don=inv["don"])
     pw = frame(o, part(n)) if o else view["pw"]
     bar = "\n\n" + clash.duel(*clash.shares(pw)) if d["ours"] and n < FOG else ""
     post = f"📖 <b>{n + 1}-bob. {title}</b>\n\n{text}{bar}"

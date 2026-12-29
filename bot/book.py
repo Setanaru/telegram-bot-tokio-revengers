@@ -1,0 +1,178 @@
+"""📖 Mavsum kitobi: o'yin voqealari yozib boriladi, mavsum oxirida esa hammaga komiks-kitob (PDF) bo'lib yuboriladi.
+
+add() — voqeani yozadi, build() — kitobni chizadi, publish() — tugagan mavsum kitobini tarqatadi. Matn tale.py da, rasmlar comic.py da."""
+import asyncio
+import json
+import logging
+import time
+from collections import defaultdict
+
+from aiogram.types import BufferedInputFile
+
+from . import config, db, game, heroes, msg
+from .chats import CHATS, sign
+from .config import ADMIN_IDS
+from .progress import local
+
+log = logging.getLogger(__name__)
+MAX_FILE = 45 * 1024 * 1024         # Telegram bot 50 MB gacha fayl yubora oladi
+KEEP = 3                            # shuncha oxirgi mavsum voqealari saqlanadi
+_lock, _pics = asyncio.Lock(), {}
+
+
+async def add(kind, at=None, **data):
+    """Voqeani kitobga yozadi. Xato bo'lsa ham o'yinga xalal bermaydi."""
+    try:
+        await db.run("INSERT INTO book(season, at, kind, data) VALUES(?,?,?,?)", await game.season_no(), at or game.now(), kind, json.dumps(data, ensure_ascii=False))
+    except Exception:
+        log.exception("kitobga yozilmadi: %s", kind)
+
+
+async def fight(t, teams, def_p, npc, size, leaders, w, dead, power, st, bare_face=""):
+    """Jang tugadi. teams — hujumchi tomonlar (attacks satrlari), npc — himoyachi o'yinchi bo'lmasa, turi. Niqobli to'da soxta nomi bilan yoziladi."""
+    try:
+        inf = lambda h: [h["key"], heroes.info(h)["name"]]
+        names = [(" + ".join(a["alias"] or a["p"]["gang"] for a in team), "" if team[0]["alias"] else team[0]["p"]["name"]) for team in teams] + [(def_p["gang"], def_p["name"]) if def_p else (game.npc_name(t), "")]
+        foe = max((p for i, p in enumerate(power) if i != w), default=0)
+        await add("fight", street=t["name"], sp=int(t["special"]), sides=[[g, n, size[i], [inf(h) for j, h in leaders if j == i and h]] for i, (g, n) in enumerate(names)],
+                  w=w, dead=dead, ratio=round(max(power[w] / foe, 1.1), 2) if foe and power[w] else None, mask=next((i for i, team in enumerate(teams, 1) if any(a["alias"] for a in team)), 0),
+                  tricks=[[i, heroes.info(h)["name"], iq] for i, h, iq, _ in (st or {}).get("tricks", ())], skills=[[i, heroes.info(h)["name"], heroes.HERO_SKILLS[h["key"]][0]] for i, h in (st or {}).get("skills", ())][:3],
+                  bare_face=bare_face, **{"def": "gang" if def_p else npc})
+    except Exception:
+        log.exception("jang kitobga yozilmadi")
+
+
+# ------------------------------------------------------------------ eski voqealar
+async def startup():
+    """Birinchi marta ishga tushganda shu mavsumning oldingi voqealari bazadagi yozuvlardan tiklanadi."""
+    if await db.get_setting("book_init"):
+        return
+    await db.set_setting("book_init", 1)
+    if not await db.val("SELECT 1 FROM book LIMIT 1"):
+        try:
+            await backfill()
+        except Exception:
+            log.exception("eski voqealar kitobga ko'chmadi")
+
+
+async def backfill():
+    n, start = await game.season_no(), int(await db.get_setting("season_start", 0) or 0)
+    since = 0 if n == 1 else start
+    for p in await db.all("SELECT gang, name, created FROM players WHERE banned=0 AND created>=? ORDER BY created", since):
+        await add("gang", p["created"] or start or None, gang=p["gang"], name=p["name"])
+    for d in await db.all("SELECT gang, since FROM don_log WHERE season=? ORDER BY id", n):
+        await add("don", d["since"], gang=d["gang"])
+    fights = defaultdict(list)
+    for a in await db.all("SELECT a.*, COALESCE(NULLIF(a.alias,''), x.gang) ag, x.name an, y.gang dg, y.name dn, t.name street, t.special sp FROM attacks a JOIN players x ON x.user_id=a.attacker_id "
+                          "LEFT JOIN players y ON y.user_id=a.defender_id JOIN territories t ON t.id=a.territory_id WHERE a.done=1 AND a.created>=? AND a.result IN ('att','def','free','lost') ORDER BY a.id", since):
+        fights[a["territory_id"], a["fight"] or a["arrive_at"]].append(a)
+    for (_, at), rows in fights.items():
+        win = next((i for i, a in enumerate(rows) if a["result"] in ("att", "free")), None)
+        if win is None and not any(a["result"] == "def" for a in rows):
+            continue
+        a = rows[0]
+        kind = "gang" if a["dg"] else "empty" if win is not None and not a["dead"] else "local"
+        await add("fight", at, street=a["street"], sp=int(a["sp"]), sides=[[x["ag"], x["an"] if not x["alias"] else "", None, []] for x in rows] + [[a["dg"] or "Mahalliy to'da", a["dn"] or "", None, []]],
+                  w=len(rows) if win is None else win, dead=sum(x["dead"] or 0 for x in rows), mask=next((i for i, x in enumerate(rows, 1) if x["alias"]), 0), **{"def": kind})
+
+
+# ------------------------------------------------------------------ kitob
+async def events(season) -> list:
+    out = []
+    for r in await db.all("SELECT * FROM book WHERE season=? ORDER BY at, id", season):
+        out.append(json.loads(r["data"]) | {"kind": r["kind"], "at": r["at"], "lt": local(r["at"])})
+    return out
+
+
+async def over(season) -> bool:
+    from . import season as s
+    return season < await game.season_no() or bool(await s.closed())
+
+
+async def write(season, pics=None):
+    """Boblarni tuzadi (hali chizmaydi)."""
+    from .tale import Tale
+    evs, res = await events(season), await db.all("SELECT * FROM season_results WHERE season=? ORDER BY place", season)
+    info = {"results": res, "over": await over(season), "pics": pics or {}, "link": config.BOT_LINK}
+    return await asyncio.to_thread(Tale, season, evs, info)
+
+
+async def pictures(bot, season) -> dict:
+    """Admin qo'ygan personaj rasmlari: faqat shu mavsum janglarida qatnashganlari."""
+    out = {}
+    for k in sorted({h[0] for e in await events(season) if e["kind"] == "fight" for s in e["sides"] for h in s[3]}):
+        fid = await heroes.pic(k) if k in heroes.HEROES else ""
+        if fid and fid not in _pics:
+            try:
+                _pics[fid] = (await bot.download(fid)).read()
+            except Exception as e:
+                log.info("personaj rasmi olinmadi (%s): %s", k, e)
+        if _pics.get(fid, b"")[:2] == b"\xff\xd8":
+            out[k] = _pics[fid]
+    return out
+
+
+async def build(bot, season, only=None) -> bytes:
+    """PDF kitob; only — bitta bob. Bo'sh mavsumda ham muqova va muqaddima chiqadi."""
+    from .tale import draw
+    async with _lock:
+        t0 = time.monotonic()
+        data = await asyncio.to_thread(draw, await write(season, await pictures(bot, season)), only)
+        if len(data) > MAX_FILE:
+            data = await asyncio.to_thread(draw, await write(season), only)
+        log.info("kitob tayyor: %s-mavsum, %s KB, %.1f s", season, len(data) // 1024, time.monotonic() - t0)
+    return data
+
+
+def file(data, season, only=None) -> BufferedInputFile:
+    return BufferedInputFile(data, f"Tokyo_Revengers_{season}-mavsum" + (f"_{only}-bob" if only else "") + ".pdf")
+
+
+def caption(season) -> str:
+    return (f"📖 <b>{season}-MAVSUM KITOBI</b>\n\nBu mavsumdagi janglar, taxt uchun kurash va bosqinlar bitta komiks-kitobda. Hammasi rostdan ham bo'lgan: balki sizning to'dangiz ham shu yerdadir!\n\n"
+            "Choy damlang va o'qing. 🍵")
+
+
+async def publish(bot, season, again=False) -> int:
+    """Tugagan mavsum kitobini guruh, kanal va hamma o'yinchiga yuboradi (o'zi bir marta). Nechta o'yinchiga ketganini qaytaradi."""
+    if not again and await db.get_setting(f"book_sent:{season}"):
+        return 0
+    if not await db.val("SELECT 1 FROM book WHERE season=? AND kind='fight' LIMIT 1", season):
+        return 0
+    await db.set_setting(f"book_sent:{season}", game.now())
+    try:
+        data = await build(bot, season)
+        fid = await upload(bot, data, season)
+    except Exception as e:
+        log.exception("kitob chiqmadi")
+        fid, data = "", str(e)
+    if not fid:
+        for a in ADMIN_IDS:
+            await msg.notify(bot, a, f"📖 {season}-mavsum kitobini tarqatib bo'lmadi. Kuzatuv → 📖 Kitob bo'limidan qayta urinib ko'ring.")
+        return 0
+    await db.set_setting(f"book_file:{season}", fid)
+    text = caption(season)
+
+    def post(cap):
+        async def deliver(uid, attempt):
+            await attempt(lambda: bot.send_document(uid, fid, caption=cap))
+        return deliver
+    if CHATS["group"]["id"]:
+        await msg.notify(bot, CHATS["group"]["id"], post(text))
+    if CHATS["channel"]["id"]:
+        await msg.notify(bot, CHATS["channel"]["id"], post(sign(text)))
+    n = await msg.broadcast(bot, post(text))
+    await db.run("DELETE FROM book WHERE season<=?", await game.season_no() - KEEP)
+    return n
+
+
+async def upload(bot, data, season) -> str:
+    """Faylni bir marta (adminga) yuklaydi: qolganlarga shu file_id bilan tez ketadi."""
+    for a in ADMIN_IDS:
+        try:
+            m = await bot.send_document(a, file(data, season), caption=f"📖 {season}-mavsum kitobi tayyor. Hozir hammaga yuborilyapti.")
+            if m.document:
+                return m.document.file_id
+        except Exception as e:
+            log.info("kitob adminga bormadi (%s): %s", a, e)
+    return ""

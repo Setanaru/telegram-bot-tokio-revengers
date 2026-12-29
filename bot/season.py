@@ -2,7 +2,7 @@
 import logging
 import time
 
-from . import bank, db, game, msg
+from . import bank, book, db, game, msg
 from .config import ADMIN_IDS
 from .data import *  # noqa: F401,F403
 
@@ -161,6 +161,7 @@ async def new_season(bot) -> int:
     if result:
         await msg.group_post(bot, result)
         await msg.broadcast(bot, result)
+    await book.publish(bot, await game.season_no() - 1)
     text = (f"♻️ <b>{await game.season_no()}-MAVSUM BOSHLANDI!</b>\n\nHamma noldan boshlaydi: 1 ta ko'cha, 4 yigit va teng imkoniyat. Mavsum {SEASON_DAYS} kun davom etadi.\n"
             f"🐣 {NEWBIE_SHIELD_H} soat tinchlik — to'dangizni quring!\n🎩 Birinchi Don {DON_START_DELAY_H} soatdan keyin aniqlanadi.")
     await msg.group_post(bot, text)
@@ -186,6 +187,7 @@ async def tick(bot):
         if text:
             await msg.group_post(bot, text)
             await msg.broadcast(bot, text)
+        await book.publish(bot, await game.season_no())
         for a in ADMIN_IDS:
             await msg.notify(bot, a, "🏁 Mavsum muddati tugadi! Top 10 aniqlandi va chempionlar tarixiga yozildi. Hech kimning puli va odamlari o'chirilmadi: "
                                      "o'yin davom etyapti.\n\nHammani noldan boshlatib yangi mavsum ochish uchun: /admin → ♻️ Mavsum.")

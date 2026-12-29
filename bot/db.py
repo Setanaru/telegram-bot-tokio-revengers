@@ -1,0 +1,596 @@
+import functools
+import sqlite3
+import time
+import zlib
+from collections import deque
+from contextlib import contextmanager
+from contextvars import ContextVar
+
+import aiosqlite
+
+from .data import BIKES, DON_STREET, FAMOUS, STREETS, TIER_SHARE, UNITS
+
+
+def tier_of(ward, name) -> int:
+    """Ko'cha toifasi nomidan aniqlanadi — har safar bir xil."""
+    if (ward, name) in FAMOUS:
+        return 1
+    k = zlib.crc32(f"{ward}/{name}".encode()) % 100
+    return 2 if k < TIER_SHARE[0] else 3 if k < TIER_SHARE[1] else 4
+
+
+conn: aiosqlite.Connection | None = None
+
+# ------------------------------------------------------------------ kuzatuv: har bir pul/oziq/odam o'zgarishi shu yerga yoziladi (watch.py o'qiydi)
+SRC: ContextVar[str] = ContextVar("src", default="?")     # hozir qaysi bo'lim ishlayapti
+WHO: ContextVar[int] = ContextVar("who", default=0)       # hozir kimning bosishi bajarilyapti
+EVENTS: deque = deque(maxlen=100000)
+
+
+class _Args(tuple):
+    """So'rov qiymatlari + qaysi bo'lim yuborgani."""
+    src = "?"
+
+
+class _Rows(list):
+    src = "?"
+
+
+class _Conn(sqlite3.Connection):
+    src = "?"
+
+    def execute(self, sql, args=(), /):
+        self.src = getattr(args, "src", "?")
+        return super().execute(sql, args)
+
+    def executemany(self, sql, rows, /):
+        self.src = getattr(rows, "src", "?")
+        return super().executemany(sql, rows)
+
+
+def _tag(args, cls=_Args):
+    out = cls(args)
+    out.src = SRC.get()
+    return out
+
+
+@contextmanager
+def source(name):
+    """Shu blok ichidagi pul harakatlari «name» bo'limiga yoziladi."""
+    token = SRC.set(name)
+    try:
+        yield
+    finally:
+        SRC.reset(token)
+
+
+def tagged(name):
+    def deco(fn):
+        @functools.wraps(fn)
+        async def run_(*a, **k):
+            with source(name):
+                return await fn(*a, **k)
+        return run_
+    return deco
+
+
+def note(kind, **data):
+    EVENTS.append((kind, time.time(), data))
+
+
+async def _install_watch():
+    """Vaqtinchalik (TEMP) triggerlar: faqat shu ulanishda yashaydi, baza faylining tuzilishiga tegmaydi."""
+    raw = conn._conn
+
+    def ev(uid, dy, df, dx, goods):
+        df = round(df, 6)       # oziq kasr son: (x+100)-x ba'zan 100.00000000000011 chiqadi — bu ortiqcha emas
+        EVENTS.append(("m", time.time(), uid, dy, df, dx, goods, raw.src))
+
+    def own(new, ward, name):
+        EVENTS.append(("t", time.time(), new, f"{ward}, {name}", raw.src))
+
+    await conn.create_function("w_ev", 5, ev)
+    await conn.create_function("w_own", 3, own)
+    d = lambda *cols: "+".join(f"NEW.{c}-OLD.{c}" for c in cols)
+    bikes = "+".join(f"MAX(0, NEW.bikes_{k}-OLD.bikes_{k})*{b['price']}" for k, b in BIKES.items())
+    price = "CASE NEW.type " + " ".join(f"WHEN '{k}' THEN {u['price']}" for k, u in UNITS.items()) + " ELSE 0 END"
+    # safe va ombor ham qo'shib hisoblanadi: o'z pulini safega solish — daromad emas
+    await conn.executescript(f"""
+        CREATE TEMP TRIGGER w_player AFTER UPDATE ON main.players
+        WHEN {d('yuan', 'safe')}!=0 OR {d('food', 'stock')}!=0 OR NEW.xp!=OLD.xp OR {bikes}>0
+        BEGIN SELECT w_ev(NEW.user_id, {d('yuan', 'safe')}, {d('food', 'stock')}, NEW.xp-OLD.xp, {bikes}); END;
+        CREATE TEMP TRIGGER w_member AFTER INSERT ON main.members
+        BEGIN SELECT w_ev(NEW.owner_id, 0, 0, 0, {price}); END;
+        CREATE TEMP TRIGGER w_seq AFTER DELETE ON main.members
+        BEGIN UPDATE member_seq SET last=OLD.id WHERE last<OLD.id; END;
+        CREATE TEMP TRIGGER w_street AFTER UPDATE OF owner_id ON main.territories
+        WHEN NEW.owner_id IS NOT NULL AND NEW.owner_id IS NOT OLD.owner_id
+        BEGIN SELECT w_own(NEW.owner_id, NEW.ward, NEW.name); END;""")
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS players(
+    user_id INTEGER PRIMARY KEY,
+    username TEXT,
+    name TEXT NOT NULL,
+    gang TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    yuan INTEGER NOT NULL DEFAULT 0,
+    role TEXT NOT NULL DEFAULT 'sardor',
+    commander_id INTEGER,
+    bikes_eski INTEGER NOT NULL DEFAULT 0,
+    bikes_kocha INTEGER NOT NULL DEFAULT 0,
+    bikes_kuchli INTEGER NOT NULL DEFAULT 0,
+    last_work INTEGER NOT NULL DEFAULT 0,
+    betrayals INTEGER NOT NULL DEFAULT 0,
+    tax_earned INTEGER NOT NULL DEFAULT 0,
+    banned INTEGER NOT NULL DEFAULT 0,
+    created INTEGER
+);
+CREATE TABLE IF NOT EXISTS territories(
+    id INTEGER PRIMARY KEY,
+    ward TEXT NOT NULL,
+    name TEXT NOT NULL,
+    owner_id INTEGER,
+    level INTEGER NOT NULL DEFAULT 1,
+    damage INTEGER NOT NULL DEFAULT 0,
+    pending REAL NOT NULL DEFAULT 0,
+    last_tick INTEGER NOT NULL DEFAULT 0,
+    UNIQUE(ward, name)
+);
+CREATE TABLE IF NOT EXISTS members(
+    id INTEGER PRIMARY KEY,
+    owner_id INTEGER NOT NULL,
+    type TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'home',   -- home | guard | attack | hospital
+    territory_id INTEGER,
+    attack_id INTEGER,
+    until INTEGER
+);
+CREATE INDEX IF NOT EXISTS ix_members_owner ON members(owner_id);
+CREATE TABLE IF NOT EXISTS member_seq(last INTEGER NOT NULL);     -- eng katta ishlatilgan raqam: ketgan odamning raqami boshqaga berilmaydi
+CREATE TABLE IF NOT EXISTS attacks(
+    id INTEGER PRIMARY KEY,
+    attacker_id INTEGER NOT NULL,
+    defender_id INTEGER,
+    territory_id INTEGER NOT NULL,
+    arrive_at INTEGER NOT NULL,
+    done INTEGER NOT NULL DEFAULT 0,
+    help_requested INTEGER NOT NULL DEFAULT 0,
+    help_ordered INTEGER NOT NULL DEFAULT 0,
+    b_eski INTEGER NOT NULL DEFAULT 0,
+    b_kocha INTEGER NOT NULL DEFAULT 0,
+    b_kuchli INTEGER NOT NULL DEFAULT 0,
+    created INTEGER
+);
+CREATE TABLE IF NOT EXISTS raids(
+    id INTEGER PRIMARY KEY,
+    units TEXT NOT NULL,          -- {"talaba": 3, "bezori": 2}
+    home TEXT NOT NULL,           -- qaysi ko'chadan quvilgan
+    by_uid INTEGER NOT NULL,      -- kim quvgan
+    at INTEGER NOT NULL,          -- yo'lga chiqish vaqti
+    target INTEGER,
+    territory_id INTEGER,
+    arrive_at INTEGER NOT NULL DEFAULT 0,
+    done INTEGER NOT NULL DEFAULT 0,
+    result TEXT,                  -- def | loot | gone
+    created INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS heroes(
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL,
+    key TEXT NOT NULL,                       -- data.HEROES
+    atk INTEGER NOT NULL DEFAULT 0, hp INTEGER NOT NULL DEFAULT 0, def INTEGER NOT NULL DEFAULT 0, lead INTEGER NOT NULL DEFAULT 0,
+    weapon TEXT NOT NULL DEFAULT '', armor TEXT NOT NULL DEFAULT '', charm TEXT NOT NULL DEFAULT '',   -- data.ARTIFACTS
+    fed_until INTEGER NOT NULL,
+    told INTEGER NOT NULL DEFAULT 0,         -- ochligi aytildi
+    status TEXT NOT NULL DEFAULT 'home',     -- home | guard | attack | border | rest
+    territory_id INTEGER, attack_id INTEGER,
+    until INTEGER NOT NULL DEFAULT 0,        -- rest tugashi
+    created INTEGER NOT NULL,
+    UNIQUE(user_id, key)
+);
+CREATE TABLE IF NOT EXISTS hero_items(user_id INTEGER NOT NULL, key TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(user_id, key));
+CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT);
+CREATE TABLE IF NOT EXISTS police(
+    id INTEGER PRIMARY KEY,
+    attack_id INTEGER,
+    territory_id INTEGER,
+    deadline INTEGER NOT NULL,
+    done INTEGER NOT NULL DEFAULT 0,
+    members TEXT NOT NULL,      -- xavf ostidagi a'zolar id lari (JSON)
+    fled TEXT NOT NULL DEFAULT '[]'
+);
+CREATE TABLE IF NOT EXISTS quotes(      -- o'yinchi ko'rgan chegirmali narx
+    user_id INTEGER NOT NULL,
+    pack TEXT NOT NULL,
+    price INTEGER NOT NULL,
+    at INTEGER NOT NULL,
+    PRIMARY KEY(user_id, pack)
+);
+CREATE TABLE IF NOT EXISTS orders(
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL,
+    pack TEXT NOT NULL,
+    price INTEGER NOT NULL,       -- 0 = admin sovg'asi
+    status TEXT NOT NULL DEFAULT 'pending',   -- pending | approved | rejected
+    file_id TEXT,                 -- chek rasmi / fayli
+    file_type TEXT,               -- photo | document
+    created INTEGER,
+    decided_by INTEGER,
+    decided_at INTEGER
+);
+CREATE TABLE IF NOT EXISTS counters(
+    user_id INTEGER NOT NULL,
+    period TEXT NOT NULL,         -- d:2026-12-23 | w:2026-52 | all
+    event TEXT NOT NULL,
+    n INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY(user_id, period, event)
+) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS claims(
+    user_id INTEGER NOT NULL,
+    key TEXT NOT NULL,
+    PRIMARY KEY(user_id, key)
+) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS missions(
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL,
+    key TEXT NOT NULL,
+    until INTEGER NOT NULL,
+    done INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS invasion(
+    id INTEGER PRIMARY KEY,
+    city TEXT NOT NULL,
+    don TEXT NOT NULL,
+    units TEXT NOT NULL,          -- {"talaba": 40, ...}
+    power INTEGER NOT NULL,
+    created INTEGER NOT NULL,
+    arrive_at INTEGER NOT NULL,
+    warned INTEGER NOT NULL DEFAULT 0,
+    done INTEGER NOT NULL DEFAULT 0,
+    result TEXT                   -- win | lose | off (bekor qilingan) | undone (oqibati qaytarilgan)
+);
+CREATE TABLE IF NOT EXISTS inv_undo(          -- oxirgi bosqin nimani o'zgartirgani: bekor qilish uchun
+    inv_id INTEGER PRIMARY KEY,
+    data TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS market(
+    territory_id INTEGER PRIMARY KEY,
+    seller INTEGER NOT NULL,
+    price INTEGER NOT NULL,
+    created INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS sales(             -- bo'lib o'tgan savdolar: kunlik limit va shubhali savdoni topish uchun
+    id INTEGER PRIMARY KEY,
+    day TEXT NOT NULL,
+    at INTEGER NOT NULL,
+    territory_id INTEGER NOT NULL,
+    seller INTEGER NOT NULL,
+    buyer INTEGER NOT NULL,
+    price INTEGER NOT NULL,
+    value INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS sales_day ON sales(day);
+CREATE TABLE IF NOT EXISTS bank(
+    user_id INTEGER NOT NULL,
+    kind TEXT NOT NULL,           -- loan | dep
+    amount INTEGER NOT NULL,      -- olingan yoki qo'yilgan pul
+    due INTEGER NOT NULL,         -- qolgan qarz yoki muddat oxirida beriladigan pul
+    at INTEGER NOT NULL,
+    until INTEGER NOT NULL,       -- muddat (kechikkan kreditda — keyingi undirish vaqti)
+    fine INTEGER NOT NULL DEFAULT 0,
+    told INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY(user_id, kind)
+) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS news(
+    id INTEGER PRIMARY KEY,
+    kind TEXT NOT NULL,
+    text TEXT NOT NULL,
+    at INTEGER NOT NULL,
+    sent INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS quiz_q(
+    id INTEGER PRIMARY KEY,
+    data TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS custom_emoji(
+    emoji TEXT PRIMARY KEY,
+    custom_id TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS badges(
+    key TEXT PRIMARY KEY,                    -- premium belgida custom_emoji_id, oddiysida emojining o'zi
+    emoji TEXT NOT NULL,
+    custom_id TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS don_log(
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL,
+    gang TEXT NOT NULL,
+    season INTEGER NOT NULL DEFAULT 1,
+    since INTEGER NOT NULL,
+    until INTEGER
+);
+CREATE TABLE IF NOT EXISTS season_results(
+    season INTEGER NOT NULL,
+    kind TEXT NOT NULL,           -- top | don | ally | kill | capture | arena
+    place INTEGER NOT NULL,
+    user_id INTEGER,
+    gang TEXT NOT NULL,
+    val TEXT NOT NULL,
+    ended INTEGER NOT NULL,
+    PRIMARY KEY(season, kind, place)
+);
+CREATE TABLE IF NOT EXISTS promo(
+    code TEXT PRIMARY KEY COLLATE NOCASE,
+    yuan INTEGER NOT NULL,
+    food INTEGER NOT NULL,
+    uses_left INTEGER NOT NULL,
+    created INTEGER
+);
+CREATE TABLE IF NOT EXISTS referrals(
+    user_id INTEGER PRIMARY KEY,
+    inviter INTEGER NOT NULL,
+    rewarded INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS spies(
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL,
+    territory_id INTEGER NOT NULL,
+    kind TEXT NOT NULL,           -- own | pro
+    text TEXT NOT NULL,           -- hisobot ('' — ushlangan)
+    at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS invites(
+    inviter INTEGER NOT NULL,       -- qo'mondon (yoki qo'mondon bo'lmoqchi sardor)
+    user_id INTEGER NOT NULL,       -- kim taklif qilingan
+    at INTEGER NOT NULL,
+    PRIMARY KEY(inviter, user_id)
+);
+CREATE TABLE IF NOT EXISTS pending(
+    user_id INTEGER PRIMARY KEY,  -- havola orqali kirgan, lekin hali obuna/ro'yxatdan o'tmagan
+    payload TEXT NOT NULL,
+    at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS flow(              -- kuzatuv: soatma-soat kim, qayerdan, qancha
+    user_id INTEGER NOT NULL,
+    hour INTEGER NOT NULL,
+    src TEXT NOT NULL,
+    yin INTEGER NOT NULL DEFAULT 0,
+    yout INTEGER NOT NULL DEFAULT 0,
+    fin INTEGER NOT NULL DEFAULT 0,
+    fout INTEGER NOT NULL DEFAULT 0,
+    xp INTEGER NOT NULL DEFAULT 0,
+    goods INTEGER NOT NULL DEFAULT 0,     -- qo'shilgan jangchi va mototsikllar qiymati
+    n INTEGER NOT NULL DEFAULT 0,         -- necha marta foyda ko'rgan
+    PRIMARY KEY(user_id, hour, src)
+) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS snap(              -- kuzatuv: soatma-soat o'yinchi holati
+    user_id INTEGER NOT NULL,
+    hour INTEGER NOT NULL,
+    worth INTEGER NOT NULL,
+    money INTEGER NOT NULL,
+    people INTEGER NOT NULL,
+    power INTEGER NOT NULL,
+    xp INTEGER NOT NULL,
+    streets INTEGER NOT NULL,
+    rate INTEGER NOT NULL,                -- hududlarining soatlik daromadi (shu soatdagi eng kattasi)
+    PRIMARY KEY(user_id, hour)
+) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS signals(
+    id INTEGER PRIMARY KEY,
+    kind TEXT NOT NULL,
+    key TEXT NOT NULL,
+    level TEXT NOT NULL,
+    user_id INTEGER NOT NULL DEFAULT 0,
+    src TEXT NOT NULL DEFAULT '',
+    text TEXT NOT NULL,
+    trace TEXT NOT NULL DEFAULT '',
+    n INTEGER NOT NULL DEFAULT 1,
+    at INTEGER NOT NULL,
+    last INTEGER NOT NULL,
+    yuan INTEGER NOT NULL DEFAULT 0,      -- ortiqcha olingan
+    food INTEGER NOT NULL DEFAULT 0,
+    took_yuan INTEGER NOT NULL DEFAULT 0, -- qaytarib olingan
+    took_food INTEGER NOT NULL DEFAULT 0,
+    done INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS locks(
+    user_id INTEGER NOT NULL,             -- 0 = hamma uchun
+    src TEXT NOT NULL,
+    until INTEGER NOT NULL DEFAULT 0,     -- 0 = admin ochguncha
+    PRIMARY KEY(user_id, src)
+) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS admin_log(
+    id INTEGER PRIMARY KEY,
+    admin_id INTEGER,
+    text TEXT,
+    created INTEGER
+);
+"""
+
+INDEXES = """
+CREATE INDEX IF NOT EXISTS ix_members_status ON members(status, until);
+CREATE INDEX IF NOT EXISTS ix_members_terr ON members(territory_id, status);
+CREATE INDEX IF NOT EXISTS ix_members_attack ON members(attack_id);
+CREATE INDEX IF NOT EXISTS ix_terr_owner ON territories(owner_id);
+CREATE INDEX IF NOT EXISTS ix_attacks_done ON attacks(done, arrive_at);
+CREATE INDEX IF NOT EXISTS ix_attacks_att ON attacks(attacker_id, created);
+CREATE INDEX IF NOT EXISTS ix_attacks_def ON attacks(defender_id, created);
+CREATE INDEX IF NOT EXISTS ix_members_own_st ON members(owner_id, status, type);
+CREATE INDEX IF NOT EXISTS ix_members_inv ON members(invasion_id);
+CREATE INDEX IF NOT EXISTS ix_attacks_terr ON attacks(territory_id, done);
+CREATE INDEX IF NOT EXISTS ix_spies ON spies(user_id, id);
+CREATE INDEX IF NOT EXISTS ix_police ON police(done, attack_id);
+CREATE INDEX IF NOT EXISTS ix_flow_hour ON flow(hour);
+CREATE INDEX IF NOT EXISTS ix_snap_hour ON snap(hour);
+CREATE INDEX IF NOT EXISTS ix_signals ON signals(done, key);
+CREATE INDEX IF NOT EXISTS ix_missions ON missions(done, until);
+"""
+
+
+MIGRATIONS = [
+    ("orders", "extended", "INTEGER NOT NULL DEFAULT 1"),      # 0 — pack muddati ichida qayta olingan: faqat mukofoti berilgan
+    ("don_log", "war_days", "INTEGER NOT NULL DEFAULT 0"),      # taxtni ushlab turgan urush kunlari
+    ("don_log", "war_last", "TEXT NOT NULL DEFAULT ''"),
+    ("don_log", "real_at", "INTEGER NOT NULL DEFAULT 0"),       # haqiqiy Don bo'lgan vaqti
+    ("players", "food", "REAL NOT NULL DEFAULT 0"),
+    ("players", "food_tick", "INTEGER NOT NULL DEFAULT 0"),
+    ("territories", "food_pending", "REAL NOT NULL DEFAULT 0"),
+    ("players", "beds", "INTEGER NOT NULL DEFAULT 2"),
+    ("territories", "barricade_level", "INTEGER NOT NULL DEFAULT 0"),
+    ("territories", "barricade_hp", "REAL NOT NULL DEFAULT 0"),
+    ("players", "vip_until", "INTEGER NOT NULL DEFAULT 0"),
+    ("players", "vip_daily", "INTEGER NOT NULL DEFAULT 0"),
+    ("players", "xp", "INTEGER NOT NULL DEFAULT 0"),
+    ("players", "week_xp", "INTEGER NOT NULL DEFAULT 0"),
+    ("players", "streak", "INTEGER NOT NULL DEFAULT 0"),
+    ("players", "streak_day", "TEXT NOT NULL DEFAULT ''"),
+    ("players", "shield_until", "INTEGER NOT NULL DEFAULT 0"),
+    ("players", "tr_atk", "INTEGER NOT NULL DEFAULT 0"),
+    ("players", "tr_def", "INTEGER NOT NULL DEFAULT 0"),
+    ("players", "arena", "INTEGER NOT NULL DEFAULT 1000"),
+    ("players", "mute", "INTEGER NOT NULL DEFAULT 0"),
+    ("players", "badge", "TEXT NOT NULL DEFAULT ''"),
+    ("players", "medals", "TEXT NOT NULL DEFAULT ''"),
+    ("players", "last_seen", "INTEGER NOT NULL DEFAULT 0"),
+    ("players", "free_capture_at", "INTEGER NOT NULL DEFAULT 0"),
+    ("players", "homeless_since", "INTEGER NOT NULL DEFAULT 0"),
+    ("players", "comeback_at", "INTEGER NOT NULL DEFAULT 0"),
+    ("territories", "open", "INTEGER NOT NULL DEFAULT 0"),
+    ("territories", "shield_until", "INTEGER NOT NULL DEFAULT 0"),
+    ("members", "mission_id", "INTEGER"),
+    ("attacks", "result", "TEXT"),
+    ("attacks", "dead", "INTEGER NOT NULL DEFAULT 0"),
+    ("invasion", "opts", "TEXT NOT NULL DEFAULT ''"),           # {"bike": "kuchli", "home": 1, "streets": -1, "loot": 1}
+    ("invasion", "fight", "INTEGER NOT NULL DEFAULT 0"),         # chegaradagi jang qachon tugaydi (0 — hali boshlanmagan)
+    ("attacks", "fight", "INTEGER NOT NULL DEFAULT 0"),          # jang qachon tugaydi (0 — hali yo'lda yoki kutyapti)
+    ("territories", "special", "INTEGER NOT NULL DEFAULT 0"),    # 1 = Don qarorgohi
+    ("members", "invasion_id", "INTEGER"),
+    ("players", "title", "TEXT NOT NULL DEFAULT ''"),
+    ("players", "media_type", "TEXT NOT NULL DEFAULT ''"),       # photo | video | animation
+    ("players", "media_id", "TEXT NOT NULL DEFAULT ''"),
+    ("players", "photo_until", "INTEGER NOT NULL DEFAULT 0"),
+    ("players", "video_until", "INTEGER NOT NULL DEFAULT 0"),
+    ("players", "sub_until", "INTEGER NOT NULL DEFAULT 0"),      # VIP obuna (nomni bepul almashtirish)
+    ("players", "renames", "INTEGER NOT NULL DEFAULT 0"),
+    ("players", "renamed_at", "INTEGER NOT NULL DEFAULT 0"),
+    ("players", "premium_off", "INTEGER NOT NULL DEFAULT 0"),    # VIP o'yinchi premium emojini o'chirgan
+    ("territories", "tier", "INTEGER NOT NULL DEFAULT 0"),       # 1–4; 0 — hali belgilanmagan
+    ("raids", "kind", "TEXT NOT NULL DEFAULT 'npc'"),            # npc — quvilgan mahalliy to'da, adm — admin yuborgan bezorilar
+    ("raids", "stage", "TEXT NOT NULL DEFAULT ''"),             # adm: go — yo'lda, clash — jang kutilyapti, hold — ko'chani egallab yuribdi
+    ("raids", "until", "INTEGER NOT NULL DEFAULT 0"),           # adm: clash vaqti
+    ("raids", "hold_until", "INTEGER NOT NULL DEFAULT 0"),      # adm: shu vaqtgacha quvilmasa, ko'cha egasiz qoladi
+    ("raids", "warned", "INTEGER NOT NULL DEFAULT 0"),
+    ("territories", "npc", "INTEGER NOT NULL DEFAULT 100"),
+    ("territories", "garrison", "TEXT NOT NULL DEFAULT ''"),       # Don hududini egallagan bosqinchi: {"inv", "don", "city", "units"}
+    ("players", "hero_rolls", "INTEGER NOT NULL DEFAULT 0"),     # premium personajni aylantirish huquqi
+    ("territories", "weak_pct", "INTEGER NOT NULL DEFAULT 0"),    # razvedka zaiflashtirgan himoya, %
+    ("territories", "weak_until", "INTEGER NOT NULL DEFAULT 0"),      # egasiz ko'chadagi mahalliy to'daning qolgan foizi
+    ("players", "energy", "INTEGER NOT NULL DEFAULT 12"),
+    ("players", "energy_at", "INTEGER NOT NULL DEFAULT 0"),
+    ("players", "safe", "INTEGER NOT NULL DEFAULT 0"),           # safedagi pul — reyting va profilda ko'rinmaydi
+    ("players", "pack_shield", "INTEGER NOT NULL DEFAULT 0"),    # Oltin pack himoyasi: shield_until ning shu packdan keyingi qiymati
+    ("players", "shield_base", "INTEGER NOT NULL DEFAULT 0"),    # packdan oldingi (yangilar) himoyasi
+    ("players", "street_pass", "INTEGER NOT NULL DEFAULT 0"),    # packdan kelgan, hali olinmagan 1-toifa ko'chalar
+    ("players", "spy_pass", "INTEGER NOT NULL DEFAULT 0"),       # «Josuslar ustasi» packidan qolgan maxsus josuslar
+    ("players", "loan_ban", "INTEGER NOT NULL DEFAULT 0"),       # qarzini qaytarmagan: shu vaqtgacha kredit berilmaydi
+    ("bank", "late", "INTEGER NOT NULL DEFAULT 0"),              # kredit muddati o'tgan vaqt (0 — hali o'tmagan)
+    ("players", "stock", "INTEGER NOT NULL DEFAULT 0"),          # ombordagi oziq — to'da yemaydi
+]
+
+
+async def init(path: str):
+    global conn
+    conn = await aiosqlite.connect(path, factory=_Conn)
+    conn.row_factory = aiosqlite.Row
+    # ko'p o'yinchi uchun: yozish tezroq, o'qish bilan to'qnashmaydi
+    await conn.execute("PRAGMA journal_mode=WAL")
+    await conn.execute("PRAGMA synchronous=NORMAL")
+    await conn.execute("PRAGMA busy_timeout=5000")
+    await conn.executescript(SCHEMA)
+    for table, col, ddl in MIGRATIONS:  # eski bazaga yangi ustunlarni qo'shish
+        async with conn.execute(f"PRAGMA table_info({table})") as cur:
+            cols = [r[1] for r in await cur.fetchall()]
+        if col not in cols:
+            await conn.execute(f"ALTER TABLE {table} ADD COLUMN {col} {ddl}")
+    await conn.executescript(INDEXES)
+    await conn.executemany("INSERT OR IGNORE INTO territories(ward, name) VALUES(?, ?)", STREETS + FAMOUS)
+    if await val("SELECT 1 FROM territories WHERE special=1"):
+        await conn.execute("UPDATE territories SET ward=?, name=? WHERE special=1", DON_STREET)
+    else:
+        await conn.execute("INSERT INTO territories(ward, name, level, special) VALUES(?, ?, 5, 1)", DON_STREET)
+    await fill_tiers()
+    # birinchi marta zaxira bilan boshlanadi: eski yozuvlarda qolgan raqamlar ham takrorlanmasin
+    await conn.execute("INSERT INTO member_seq(last) SELECT (SELECT COALESCE(MAX(id), 0) FROM members)+100000 WHERE NOT EXISTS (SELECT 1 FROM member_seq)")
+    await conn.commit()
+    EVENTS.clear()
+    await _install_watch()
+
+
+async def fill_tiers():
+    rows = await all("SELECT id, ward, name, special FROM territories WHERE tier=0")
+    await conn.executemany("UPDATE territories SET tier=? WHERE id=?",
+                           [(1 if r["special"] else tier_of(r["ward"], r["name"]), r["id"]) for r in rows])
+    await conn.commit()
+
+
+async def close():
+    if conn:
+        await conn.close()
+
+
+async def one(q: str, *args):
+    async with conn.execute(q, args) as cur:
+        row = await cur.fetchone()
+    return dict(row) if row else None
+
+
+async def all(q: str, *args):
+    async with conn.execute(q, args) as cur:
+        rows = await cur.fetchall()
+    return [dict(r) for r in rows]
+
+
+async def val(q: str, *args):
+    async with conn.execute(q, args) as cur:
+        row = await cur.fetchone()
+    return row[0] if row else None
+
+
+async def change(q: str, *args) -> int:
+    """UPDATE/DELETE: o'zgargan qatorlar sonini qaytaradi."""
+    cur = await conn.execute(q, _tag(args))
+    await conn.commit()
+    return cur.rowcount
+
+
+async def many(q: str, rows):
+    await conn.executemany(q, _tag(rows, _Rows))
+    await conn.commit()
+
+
+async def run(q: str, *args) -> int:
+    cur = await conn.execute(q, _tag(args))
+    await conn.commit()
+    return cur.lastrowid
+
+
+async def get_setting(key: str, default=""):
+    v = await val("SELECT value FROM settings WHERE key=?", key)
+    return default if v is None else v
+
+
+async def set_setting(key: str, value):
+    await run("INSERT OR REPLACE INTO settings(key, value) VALUES(?, ?)", key, str(value))
+
+
+async def backup(path: str):
+    """Bazaning yaxlit nusxasi (bot ishlab turganda ham xavfsiz)."""
+    import os
+    import sqlite3
+    if os.path.exists(path):
+        os.remove(path)
+    target = sqlite3.connect(path, check_same_thread=False)
+    try:
+        await conn.backup(target)
+    finally:
+        target.close()

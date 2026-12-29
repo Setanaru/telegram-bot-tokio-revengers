@@ -1,0 +1,20 @@
+# maxfiy sozlamalar va o'yinchilar bazasi — hech qachon GitHub'ga chiqmaydi
+.env
+.env.*
+!.env.example
+*.db
+*.db-*
+*.db.*
+*.undo
+*.sqlite*
+*.log
+
+# yig'ilgan va o'rnatilgan narsalar
+*.zip
+__pycache__/
+*.pyc
+venv/
+.venv/
+local/
+.local/
+.cache/

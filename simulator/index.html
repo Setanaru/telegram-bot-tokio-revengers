@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tokyo Revengers simulyatori</title>
+<meta name="claude:search" content="Telegram o'yin botining brauzerdagi simulyatori: to'da tuzish, Tokio ko'chalarini egallash, yuan va oziq-ovqat iqtisodi, qo'riqchilar, ittifoq va to'dalar urushi, guruhdagi /status buyrug'i. Telegram chatiga o'xshash telefon oynasida inline tugmalar bosiladi, bir nechta do'st akkauntlari orasida almashiladi va vaqt tezlatiladi. Tungi shahar uslubidagi bezak.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a fan game for friends, night street mood
+   IDEA a biker gang's night poster with the phone running the bot as its centrepiece
+   PICTURE the Telegram chat phone, live, beside the control desk; skyline silhouette behind
+   COLOUR fixed night palette: ink #0f0e13, banner red #d7263d, bone white #f2ede4, steel #262833
+   TYPE Dela Gothic One for the title + Zen Kaku Gothic New; phone uses the system sans like Telegram
+   LAYOUT laptop: phone left, controls right; phone: title, phone, controls stacked */
+:root{color-scheme:dark;--bg:#0f0e13;--ink:#f2ede4;--red:#d7263d;--steel:#262833;--line:#3a3c48;--mute:#a9a6a0;--tg:#0e1621;--tgh:#17212b;--tgin:#182533;--tgbtn:#22303f}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+.top{position:relative;padding:28px max(4vw,16px) 0;overflow:hidden}
+.sky{position:absolute;inset:0;z-index:0;opacity:.5}
+.sky::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(15,14,19,.2),rgba(15,14,19,.85) 70%)}
+.sky svg{width:100%;height:100%}
+.hd{position:relative;z-index:1;max-width:1180px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between}
+h1{font:400 clamp(30px,5vw,48px)/1.05 "Dela Gothic One",sans-serif;letter-spacing:-.01em;margin:0}
+h1 span{color:var(--red)}
+.hd p{margin:0;color:#cfcac2;text-shadow:0 1px 6px #000;max-width:46ch;font-size:15px}
+.main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:22px max(4vw,16px) 40px;display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:820px){.main{grid-template-columns:minmax(0,1fr)}}
+.phone{background:#000;border-radius:34px;padding:10px;box-shadow:0 0 0 2px #2c2d34,0 24px 60px rgba(0,0,0,.55);height:min(760px,calc(100svh - 40px));min-height:560px;display:flex}
+.scr{position:relative;flex:1;display:flex;flex-direction:column;background:var(--tg);border-radius:26px;overflow:hidden;font:15px/1.38 -apple-system,"Segoe UI",Roboto,system-ui,sans-serif}
+.tgh{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--tgh);border-bottom:1px solid #0a1018}
+.ava{width:40px;height:40px;border-radius:50%;background:var(--red);display:grid;place-items:center;font:400 15px "Dela Gothic One",sans-serif;color:#fff;flex:none}
+.tgh b{display:block;font-size:16px}
+.tabs{margin-left:auto;display:flex;gap:4px;background:#0e1621;border-radius:18px;padding:3px}
+.tabs button{border:0;background:none;color:#8fb3d6;font:600 13px inherit;border-radius:15px;padding:6px 10px;min-height:34px;cursor:pointer;white-space:nowrap}
+.tabs button[aria-pressed=true]{background:#2b5278;color:#fff}
+.nm{font-size:13px;font-weight:600;color:#6ab2f2;margin-bottom:2px}
+.tgh small{color:#6d8aa4;font-size:13px}
+.chat{flex:1;overflow-y:auto;padding:12px 10px 6px;background:radial-gradient(circle at 20% 10%,#13202d,transparent 60%),var(--tg)}
+.m{max-width:88%;margin:0 0 8px;display:flex;flex-direction:column}
+.m.me{margin-left:auto;align-items:end}
+.bub{background:var(--tgin);padding:7px 10px 8px;border-radius:14px 14px 14px 4px;white-space:pre-wrap;overflow-wrap:anywhere}
+.me .bub{background:#2b5278;border-radius:14px 14px 4px 14px}
+.kb{display:flex;flex-direction:column;gap:4px;margin-top:4px;width:100%}
+.kr{display:flex;gap:4px}
+.kr button{flex:1 1 0;min-height:38px;border:0;border-radius:8px;background:var(--tgbtn);color:#fff;font:500 13.5px/1.2 inherit;padding:6px 4px;cursor:pointer}
+.kr button:hover{background:#2c3e51}
+.kr button:active{transform:scale(.98)}
+.kr button:focus-visible,.ctl button:focus-visible,.inp input:focus-visible{outline:2px solid var(--red);outline-offset:1px}
+.kr button.url::after{content:" ↗";opacity:.7}
+.inp{display:flex;gap:8px;padding:8px;background:var(--tgh)}
+.inp input{flex:1;font:16px inherit;background:#0e1621;color:#fff;border:1px solid #233142;border-radius:20px;padding:9px 14px}
+.inp button{border:0;border-radius:20px;background:#2b5278;color:#fff;font:600 14px inherit;padding:0 16px;min-height:44px;cursor:pointer}
+.qk{display:flex;gap:6px;padding:0 8px 8px;background:var(--tgh)}
+.qk button{border:1px solid #2a3a4c;background:transparent;color:#8fb3d6;border-radius:14px;font:13px inherit;padding:5px 10px;cursor:pointer;min-height:32px}
+.toast{position:absolute;left:50%;top:70px;transform:translateX(-50%);background:rgba(0,0,0,.82);color:#fff;padding:8px 14px;border-radius:12px;font-size:14px;max-width:85%;text-align:center;pointer-events:none;opacity:0;transition:opacity .2s}
+.toast.on{opacity:1}
+.alert{position:absolute;inset:0;background:rgba(0,0,0,.5);display:none;place-items:center;padding:20px}
+.alert.on{display:grid}
+.alert div{background:#1e2c3a;border-radius:14px;padding:18px 18px 10px;max-width:300px;white-space:pre-wrap;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.alert button{display:block;margin:12px 0 0 auto;border:0;background:none;color:#6ab2f2;font:600 15px inherit;padding:8px 10px;cursor:pointer}
+.side{display:grid;gap:18px}
+.card{background:var(--steel);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.card h2{font:400 19px/1.2 "Dela Gothic One",sans-serif;margin:0 0 10px}
+.acc{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.acc button{position:relative;text-align:left;background:#1b1c24;border:1px solid var(--line);color:var(--ink);border-radius:12px;padding:10px 12px;cursor:pointer;font:inherit;min-height:44px}
+.acc button[aria-pressed=true]{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+.acc b{display:block;font-size:15px}
+.acc small{color:var(--mute);font-size:13px}
+.badge{position:absolute;top:8px;right:8px;background:var(--red);color:#fff;border-radius:10px;font-size:12px;padding:0 7px;line-height:20px}
+.clock{font:400 30px/1 "Dela Gothic One",sans-serif;white-space:nowrap}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ctl button{background:#1b1c24;border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:8px 12px;font:600 14px inherit;cursor:pointer;min-height:44px}
+.ctl button.red{background:var(--red);border-color:var(--red);color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;color:var(--mute);font-size:14px}
+.row label{display:flex;gap:6px;align-items:center;cursor:pointer;color:var(--ink)}
+.row input{width:18px;height:18px;accent-color:var(--red)}
+.cyc{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:15px}
+.cyc span{background:#1b1c24;border:1px solid var(--line);border-radius:10px;padding:4px 10px;white-space:nowrap}
+.note{color:var(--mute);font-size:13px;margin:8px 0 0}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-weight:400}
+.scroll{overflow-x:auto}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="sky" aria-hidden="true"><svg id="sky" preserveAspectRatio="xMidYMax slice" viewBox="0 0 1200 220"></svg></div>
+  <div class="hd">
+    <h1>Tokyo <span>Revengers</span><br>bot simulyatori</h1>
+    <p>Telegram bot qanday ishlashini shu yerda sinab ko'ring: tugmalarni bosing, do'stlar akkauntiga o'ting, guruhda /status yozing, vaqtni tezlating.</p>
+  </div>
+</header>
+<main class="main">
+  <section class="phone" aria-label="Telegram chat">
+    <div class="scr">
+      <div class="tgh"><div class="ava" id="ava">TR</div><div><b id="ttl">Tokyo Revengers</b><small><span id="sub">bot</span> · <span id="who"></span></small></div><div class="tabs" id="tabs"><button data-view="bot">🤖 Bot</button><button data-view="group">💬 Guruh</button></div></div>
+      <div class="chat" id="chat"></div>
+      <form class="inp" id="form"><input id="txt" autocomplete="off" placeholder="Xabar yozing..."><button>Yuborish</button></form>
+      <div class="qk" id="qk"></div>
+      <div class="toast" id="toast"></div>
+      <div class="alert" id="alert"><div><span id="alt"></span><button id="altok">OK</button></div></div>
+    </div>
+  </section>
+  <aside class="side">
+    <div class="card">
+      <h2>Kim bo'lib o'ynaysiz</h2>
+      <div class="acc" id="acc"></div>
+      <p class="note">«Siz» — admin akkaunti, o'yin ro'yxatdan o'tishdan boshlanadi. Qolgan uchtasi namunaviy do'stlar: Bekzod qo'mondon, Jasur uning kapitani. Serverda yana 10 ta NPC to'da bor — 🔎 qidiruv va ko'p o'yinchini sinash uchun.</p>
+    </div>
+    <div class="card">
+      <h2>O'yin vaqti</h2>
+      <div class="clock" id="clock"></div>
+      <div class="ctl">
+        <button data-skip="600">+10 daqiqa</button><button data-skip="3600">+1 soat</button>
+        <button data-skip="43200">+12 soat</button><button id="reset" class="red">Qaytadan boshlash</button>
+      </div>
+      <p class="note">Hujumchilar 10 daqiqa yo'lda yuradi, qo'riqchilar 12 soatdan keyin uyiga ketadi va qo'riqda oziq yeydi, daromad 12 soatgacha to'planadi.</p>
+    </div>
+    <div class="card">
+      <h2>Obuna (simulyatsiya)</h2>
+      <div class="row" id="subs"></div>
+      <p class="note">Haqiqiy botda bu Telegram orqali tekshiriladi. Chatdagi kanal tugmasini bossangiz ham obuna bo'lasiz.</p>
+    </div>
+    <div class="card">
+      <h2>Jangchilar</h2>
+      <div class="cyc"><span>🎒 Talaba</span>→<span>🏏 Kaltakchi</span>→<span>🛵 Mopedchi</span>→<span>👊 Bezori</span>→<span>🎒</span></div>
+      <p class="note">Strelka «kimdan ustun» degani: ustun tur raqibiga +50% zarba beradi.</p>
+      <div class="scroll"><table id="units"></table></div>
+    </div>
+    <div class="card">
+      <h2>💎 VIP packlar</h2>
+      <p class="note">O'yinchi packni tanlaydi → bot karta raqamini ko'rsatadi → o'yinchi pul o'tkazib, chek rasmini yuboradi → chek <b>«Siz · admin»</b> akkauntiga boradi → admin «✅ Tasdiqlash»ni bossa pack beriladi. Simulyatorda karta namuna, pul o'tkazilmaydi.</p>
+    </div>
+    <div class="card">
+      <h2>To'siq, kasalxona, politsiya</h2>
+      <p class="note">🚧 <b>To'siq</b> — hujumchilar 3 urinishda buzolmasa, hujum qaytariladi (🏏 kaltakchi 1.5× tez buzadi).<br>
+      🏥 <b>Palata</b> — boshida 2 ta. Jarohatlanganlarga joy yetmasa: 10% janglarda ular o'ladi, 90% da to'dani tashlab ketadi.<br>
+      🚔 <b>Politsiya</b> — ehtimol 3% + har jangchiga 1.5% (ko'pi bilan 50%). 3 daqiqada «🏃 Qochish»ni bossangiz 10%, bosmasangiz 50% yigit 12 soatga qamaladi (garov 100 ¥).</p>
+    </div>
+  </aside>
+</main>
+<script>
+{
+// ============================================================ sozlamalar (bot/data.py bilan bir xil)
+const UNITS={talaba:{name:"Talaba",emoji:"🎒",atk:15,hp:100,def:35,agi:25,price:100,food:40},bezori:{name:"Ko'cha bezorisi",emoji:"👊",atk:25,hp:140,def:45,agi:15,price:250,food:60},mopedchi:{name:"Mopedchi",emoji:"🛵",atk:30,hp:120,def:30,agi:40,price:400,food:80},kaltakchi:{name:"Kaltakchi",emoji:"🏏",atk:40,hp:160,def:50,agi:10,price:600,food:100}};
+const UO=["talaba","bezori","mopedchi","kaltakchi"];
+const BEATS={talaba:"kaltakchi",kaltakchi:"mopedchi",mopedchi:"bezori",bezori:"talaba"};
+const BIKES={eski:{name:"Eski mototsikl",price:300,bonus:1},kocha:{name:"Ko'cha mototsikli",price:800,bonus:1.1},kuchli:{name:"Kuchli mototsikl",price:2000,bonus:1.2}};
+const BO=["eski","kocha","kuchli"],BBEST=["kuchli","kocha","eski"];
+const LI={1:50,2:80,3:120,4:170,5:230},UC={2:500,3:1200,4:2500,5:5000};
+const C={maxT:5,maxL:5,freeT:1500,sell:.5,dmg:20,maxDmg:90,rep:6,defB:.05,startY:500,startM:4,maxM:60,cap:12,guard:12,hosp:3,heal:50,wMin:20,wMax:40,wCd:3600,cmdMin:5,tax:.05,travel:10,foodInc:40,startFood:500,lot:200,fSell:150,fBuy:160,bar:{1:{cost:400,hp:300},2:{cost:900,hp:700},3:{cost:1800,hp:1200},4:{cost:3200,hp:2000},5:{cost:5000,hp:3000}},barRep:.5,siegeR:3,siegeB:{kaltakchi:1.5},beds:2,maxBeds:40,bedBase:300,bedStep:150,death:.1,polBase:.03,polPer:.015,polMax:.5,polFlee:3,polCatch:.5,polFled:.1,jail:12,bail:100,vipB:.2,vipCap:24,vipDY:300,vipDF:200,card:"8600 1234 5678 9012",cardOwner:"Namuna Egasi",orderLimit:5};
+const PACKS={start:{title:"🎒 Boshlang'ich pack",price:5000,once:true,yuan:2000,food:800,units:{bezori:3},bikes:{eski:2},beds:0,days:0},bronza:{title:"🥉 Bronza pack",price:15000,yuan:6000,food:2000,units:{kaltakchi:3,mopedchi:2},bikes:{kocha:3},beds:1,days:3},kumush:{title:"🥈 Kumush pack",price:35000,yuan:15000,food:5000,units:{kaltakchi:8},bikes:{kocha:5},beds:3,days:7},oltin:{title:"🥇 Oltin pack",price:75000,yuan:40000,food:12000,units:{kaltakchi:15},bikes:{kuchli:8},beds:5,days:30},vip30:{title:"👑 VIP obuna — 30 kun",price:25000,yuan:0,food:0,units:{},bikes:{},beds:0,days:30}};
+const ROLES={sardor:"🏴 Sardor",kapitan:"🎖 Kapitan",qomondon:"👑 Qo'mondon"};
+const STREETS="Adachi:Kitasenju,Adachi:Ayase,Adachi:Takenotsuka,Adachi:Nishiarai,Adachi:Umejima,Adachi:Senju-Ohashi,Adachi:Kohoku,Adachi:Rokucho,Adachi:Hanahata,Adachi:Iko,Adachi:Yazaike,Adachi:Ogi,Adachi:Toneri,Adachi:Hokima,Adachi:Gotanno,Adachi:Kosuge,Katsushika:Shibamata,Katsushika:Tateishi,Katsushika:Kanamachi,Katsushika:Horikiri,Katsushika:Aoto,Katsushika:Yotsugi,Katsushika:Kameari,Katsushika:Ohanajaya,Katsushika:Shinkoiwa,Katsushika:Mizumoto,Katsushika:Hosoda,Katsushika:Takasago,Katsushika:Okudo,Arakawa:Machiya,Arakawa:Nippori,Arakawa:Mikawashima,Arakawa:Odai,Arakawa:Minamisenju,Arakawa:Higashiogu,Arakawa:Nishiogu,Arakawa:Arakawa-yuenchi,Kita:Akabane,Kita:Oji,Kita:Jujo,Kita:Tabata,Kita:Ukima,Kita:Kamiya,Kita:Shimo,Kita:Iwabuchi,Kita:Kirigaoka,Kita:Takinogawa,Kita:Horifune,Kita:Nishigahara,Edogawa:Koiwa,Edogawa:Kasai,Edogawa:Hirai,Edogawa:Funabori,Edogawa:Mizue,Edogawa:Ichinoe,Edogawa:Nishikasai,Edogawa:Kitakasai,Edogawa:Shinozaki,Edogawa:Seishincho,Edogawa:Komatsugawa,Edogawa:Matsue,Itabashi:Oyama,Itabashi:Narimasu,Itabashi:Tokiwadai,Itabashi:Takashimadaira,Itabashi:Shimura,Itabashi:Itabashi-honcho,Itabashi:Nakaitabashi,Itabashi:Kamiitabashi,Itabashi:Hasune,Itabashi:Nishidai,Itabashi:Akatsuka,Itabashi:Tokumaru,Ota:Kamata,Ota:Omori,Ota:Ikegami,Ota:Yaguchi,Ota:Haginaka,Ota:Unoki,Ota:Shimomaruko,Ota:Rokugo,Ota:Heiwajima,Ota:Ontakesan,Ota:Kugahara,Ota:Senzoku-ike,Ota:Zoshiki,Nerima:Shakujii,Nerima:Oizumi,Nerima:Hikarigaoka,Nerima:Sakuradai,Nerima:Fujimidai,Nerima:Toyotamakita,Nerima:Heiwadai,Nerima:Hikawadai,Nerima:Kotake-mukaihara,Nerima:Sekimachi,Nerima:Kamishakujii,Nerima:Nerimakasugacho,Sumida:Kinshicho,Sumida:Mukojima,Sumida:Hikifune,Sumida:Kyojima,Sumida:Ryogoku,Sumida:Oshiage,Sumida:Yahiro,Sumida:Tachibana,Sumida:Bunka,Sumida:Midori,Sumida:Honjo,Koto:Kameido,Koto:Monzen-nakacho,Koto:Kiba,Koto:Ojima,Koto:Sunamachi,Koto:Shinonome,Koto:Kitasuna,Koto:Minamisuna,Koto:Morishita,Koto:Kiyosumi,Koto:Higashisuna,Koto:Edagawa,Taito:Iriya,Taito:Uguisudani,Taito:Kuramae,Taito:Okachimachi,Taito:Asakusabashi,Taito:Inaricho,Taito:Minowa,Taito:Senzoku,Taito:Negishi,Taito:Torigoe,Taito:Matsugaya,Setagaya:Sangenjaya,Setagaya:Shimokitazawa,Setagaya:Kyodo,Setagaya:Chitose-Funabashi,Setagaya:Sakura-shinmachi,Setagaya:Gotokuji,Setagaya:Umegaoka,Setagaya:Matsubara,Setagaya:Kamikitazawa,Setagaya:Sakurajosui,Setagaya:Komazawa,Setagaya:Ikejiri,Setagaya:Wakabayashi,Shinjuku:Okubo,Shinjuku:Takadanobaba,Shinjuku:Ochiai,Shinjuku:Nakai,Shinjuku:Wakamatsu-kawada,Shinjuku:Ushigome,Shinjuku:Akebonobashi,Shinjuku:Higashi-Shinjuku,Shinjuku:Kitashinjuku,Nakano:Nogata,Nakano:Arai,Nakano:Saginomiya,Nakano:Nakano-sakaue,Nakano:Shin-nakano,Nakano:Yayoicho,Nakano:Numabukuro,Nakano:Toritsukasei,Nakano:Ekoda,Nakano:Kamitakada,Suginami:Koenji,Suginami:Asagaya,Suginami:Ogikubo,Suginami:Nishiogikubo,Suginami:Kugayama,Suginami:Hamadayama,Suginami:Takaido,Suginami:Eifukucho,Suginami:Honancho,Suginami:Shimoigusa,Suginami:Iogi,Suginami:Amanuma,Toshima:Sugamo,Toshima:Otsuka,Toshima:Komagome,Toshima:Mejiro,Toshima:Higashi-Nagasaki,Toshima:Shiinamachi,Toshima:Senkawa,Toshima:Kanamecho,Toshima:Zoshigaya,Toshima:Minami-Otsuka,Shibuya:Hatagaya,Shibuya:Sasazuka,Shibuya:Hatsudai,Shibuya:Yoyogi-uehara,Shibuya:Tomigaya,Shibuya:Sendagaya,Shibuya:Uehara,Meguro:Gakugei-daigaku,Meguro:Yutenji,Meguro:Toritsudaigaku,Meguro:Kakinokizaka,Meguro:Himonya,Meguro:Komaba,Meguro:Ohashi,Shinagawa:Togoshi,Shinagawa:Musashi-Koyama,Shinagawa:Ebara,Shinagawa:Oimachi,Shinagawa:Osaki,Shinagawa:Nishikoyama,Shinagawa:Hatanodai,Shinagawa:Aomono-yokocho,Shinagawa:Tachiaigawa,Shinagawa:Nakanobu,Shinagawa:Shinbamba,Bunkyo:Hakusan,Bunkyo:Sendagi,Bunkyo:Nezu,Bunkyo:Yushima,Bunkyo:Myogadani,Bunkyo:Edogawabashi,Bunkyo:Hongo,Bunkyo:Gokokuji,Bunkyo:Hon-komagome,Chuo:Tsukishima,Chuo:Kachidoki,Chuo:Ningyocho,Chuo:Hatchobori,Chuo:Shinkawa,Minato:Shibaura,Minato:Mita,Minato:Tamachi,Minato:Shirokane,Chiyoda:Kanda,Chiyoda:Jimbocho,Chiyoda:Iidabashi,Chiyoda:Ochanomizu,Musashino:Kichijoji,Musashino:Musashi-sakai,Mitaka:Shimorenjaku,Mitaka:Inokashira,Chofu:Sengawa,Chofu:Kokuryo,Chofu:Fuda,Fuchu:Bubaigawara,Fuchu:Higashi-Fuchu,Tachikawa:Nishikunitachi,Tachikawa:Sunagawa,Hachioji:Mejirodai,Hachioji:Hachioji-Minamino".split(",");
+const ADMIN=1;
+
+// ============================================================ yordamchilar
+const esc=s=>String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+const money=n=>String(Math.trunc(n)).replace(/\B(?=(\d{3})+(?!\d))/g," ")+" ¥";
+const left=s=>{s=Math.max(0,Math.trunc(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h>=48?`${Math.floor(h/24)} kun`:h?`${h} soat ${m} daq`:`${m} daq`};
+const fstr=n=>String(Math.trunc(n)).replace(/\B(?=(\d{3})+(?!\d))/g," ")+" 🍙";
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+let S;
+const now=()=>S.t;
+
+function fresh(){
+  S={t:Math.floor(Date.now()/1000),war:false,seq:{m:1,a:1,msg:1,p:1},players:{},terr:STREETS.map((s,i)=>{const[w,n]=s.split(":");return{id:i+1,ward:w,name:n,owner:null,level:1,damage:0,pending:0,fpend:0,last:0,bl:0,bh:0}}),mem:[],atk:[],pol:[],orders:[],chats:{1:[],2:[],3:[],4:[]},unread:{},fsm:{},group:[],view:"bot",subs:{1:{ch:false,gr:false},2:{ch:true,gr:true},3:{ch:true,gr:true},4:{ch:true,gr:true}},me:1};
+  const mk=(uid,name,gang,yuan,extraT,members,bikes)=>{createPlayer(uid,name,gang);const p=S.players[uid];p.yuan=yuan;Object.assign(p.bikes,bikes);
+    for(let i=0;i<extraT;i++){const t=freeTerr();take(t.id,uid)}
+    for(const[type,n,where]of members){const ts=terrOf(uid);addMembers(uid,type,n,where==="g"?"guard":"home",where==="g"?ts[Math.floor(Math.random()*ts.length)].id:null,where==="g"?now()+C.guard*3600:null)}};
+  mk(2,"Aziz","Qora Bo'rilar",1200,1,[["bezori",3,"h"],["talaba",2,"g"]],{eski:2});
+  mk(3,"Bekzod","Shamol",5000,4,[["kaltakchi",4,"g"],["mopedchi",3,"h"],["talaba",6,"g"]],{kocha:3});
+  mk(4,"Jasur","Temir Qanot",800,1,[["mopedchi",2,"h"],["talaba",2,"g"]],{eski:1});
+  terrOf(3).forEach((t,i)=>t.level=1+(i%3));terrOf(2)[0].level=2;
+  // ko'p o'yinchili server taqlidi: qo'shimcha NPC to'dalar
+  const NPC=[[101,"Rustam","Kechki Bo'ron"],[102,"Doniyor","Qizil Tulkilar"],[103,"Akmal","Po'lat Mushtlar"],[104,"Sherzod","Tungi Arslonlar"],[105,"Javlon","Kumush Tishlar"],[106,"Ulug'bek","Shimol Shamoli"],[107,"Farrux","Qora Burgutlar"],[108,"Ilhom","Olov Yo'li"],[109,"Nodir","Temir Panjalar"],[110,"Otabek","Yashil Ilonlar"]];
+  NPC.forEach(([u,n,g],i)=>{mk(u,n,g,1000,i%3,[[UO[i%4],2+i%4,"g"],["talaba",i%3,"g"]],{eski:1});terrOf(u).forEach((t,j)=>{t.level=1+((i+j)%3);if((i+j)%2){t.bl=1+(i%3);t.bh=C.bar[t.bl].hp}})});
+  S.players[3].role="qomondon";S.players[3].cmd=3;S.players[4].role="kapitan";S.players[4].cmd=3;
+  S.chats={1:[],2:[],3:[],4:[]};
+  for(const u of[2,3,4])send(u,"(Namunaviy do'st akkaunti. /menu ni bosing.)");
+  S.group=[];gsend(2,"Kim urushga tayyor? 😤");onGroup(3,"/status");gsend(4,"Bekzod aka, men tayyorman 🫡");
+}
+
+// ============================================================ o'yin mantiqi (bot/game.py)
+const P=uid=>S.players[uid];
+const byGang=g=>Object.values(S.players).find(p=>p.gang.toLowerCase()===g.trim().toLowerCase());
+const sameAlly=(a,b)=>!!(a&&b&&a.cmd&&a.cmd===b.cmd);
+const allyMembers=c=>Object.values(S.players).filter(p=>p.cmd===c).sort((a,b)=>(b.role==="qomondon")-(a.role==="qomondon"));
+const T=id=>S.terr.find(t=>t.id===id);
+const rate=t=>LI[t.level]*(100-t.damage)/100;
+const tname=t=>`${t.ward}, ${t.name}`;
+const tfull=t=>`Tokio, ${t.ward} tumani, ${t.name} ko'chasi`;
+const tval=t=>{let v=C.freeT;for(let l=2;l<=t.level;l++)v+=UC[l];return v};
+const sellP=t=>Math.trunc(tval(t)*C.sell*(100-t.damage)/100);
+const upC=t=>UC[t.level+1];
+const repC=t=>t.damage*C.rep*t.level;
+const terrOf=u=>S.terr.filter(t=>t.owner===u);
+const tcount=u=>terrOf(u).length;
+const freeTerr=()=>{const f=S.terr.filter(t=>t.owner===null);return f.length?pick(f):null};
+const activeOn=tid=>S.atk.filter(a=>a.tid===tid&&!a.done).sort((a,b)=>a.arrive-b.arrive)[0];
+const slots=u=>tcount(u)+S.atk.filter(a=>a.attacker===u&&!a.done).length;
+const frate=t=>C.foodInc*(100-t.damage)/100;
+const isVip=p=>!!p&&(p.vip||0)>now();
+function settle(t){const ts=now();if(t.owner===null){t.pending=0;t.fpend=0;t.last=ts;return 0}const v=isVip(P(t.owner)),mu=v?1+C.vipB:1,cp=v?C.vipCap:C.cap,r=rate(t)*mu,fr=frate(t)*mu,hr=Math.max(0,ts-t.last)/3600;t.pending=Math.max(t.pending,Math.min(t.pending+r*hr,r*cp));t.fpend=Math.max(t.fpend,Math.min(t.fpend+fr*hr,fr*cp));t.last=ts;return t.pending}
+function collect(u){let g=0,f=0;for(const t of terrOf(u)){settle(t);g+=Math.trunc(t.pending);t.pending-=Math.trunc(t.pending);f+=Math.trunc(t.fpend);t.fpend-=Math.trunc(t.fpend)}if(g<=0&&f<=0)return[0,0,0,0];const p=P(u);let tax=0,ft=0;if(p.role==="kapitan"&&p.cmd){tax=Math.trunc(g*C.tax);ft=Math.trunc(f*C.tax);P(p.cmd).yuan+=tax;P(p.cmd).food+=ft;P(p.cmd).tax+=tax}p.yuan+=g-tax;p.food+=f-ft;return[g,tax,f,ft]}
+function take(tid,u,level=1){const t=T(tid);t.owner=u;t.level=level;t.pending=0;t.fpend=0;t.last=now()}
+function releaseGuards(tid){for(const m of S.mem)if(m.status==="guard"&&m.tid===tid){m.status="home";m.tid=null;m.until=null}}
+function freeT(tid){releaseGuards(tid);Object.assign(T(tid),{owner:null,level:1,damage:0,pending:0,fpend:0,bl:0,bh:0})}
+const mine=u=>S.mem.filter(m=>m.owner===u);
+function stats(u){const r={};for(const x of UO)r[x]={home:0,guard:0,attack:0,hospital:0,jail:0};for(const m of mine(u))r[m.type][m.status]++;return r}
+function homeC(u){const r={};for(const x of UO)r[x]=0;for(const m of mine(u))if(m.status==="home")r[m.type]++;return r}
+const guardsAt=(tid,o)=>S.mem.filter(m=>m.status==="guard"&&m.tid===tid&&(o==null||m.owner===o));
+const countStr=c=>UO.filter(x=>c[x]).map(x=>`${UNITS[x].emoji}×${c[x]}`).join(" ")||"—";
+const countM=rows=>{const c={};for(const x of UO)c[x]=0;for(const m of rows)c[m.type]++;return c};
+function addMembers(u,type,n,status="home",tid=null,until=null){for(let i=0;i<n;i++)S.mem.push({id:S.seq.m++,owner:u,type,status,tid,aid:null,until})}
+const dailyFood=u=>mine(u).filter(m=>m.status==="guard").reduce((s,m)=>s+UNITS[m.type].food,0);
+function consumeFood(u){const p=P(u),ts=now(),e=dailyFood(u)*Math.max(0,ts-(p.foodTick||ts))/86400;p.food-=e;p.foodTick=ts;const out=p.food<=0&&e>0;if(p.food<0)p.food=0;return out}
+function sendGuards(u,tid,type,n){consumeFood(u);const rows=mine(u).filter(m=>m.status==="home"&&m.type===type).slice(0,n||9999);for(const m of rows){m.status="guard";m.tid=tid;m.until=now()+C.guard*3600}return rows.length}
+function recall(u,tid,type,n){consumeFood(u);let g=guardsAt(tid,u).filter(m=>!type||m.type===type).sort((a,b)=>a.until-b.until);if(n)g=g.slice(0,n);for(const m of g){m.status="home";m.tid=null;m.until=null}return g.length}
+const powerOf=rows=>Math.trunc(rows.reduce((s,m)=>{const x=UNITS[m.type];return s+x.atk+x.hp/4+x.def/2+x.agi/2},0));
+const power=u=>powerOf(mine(u).filter(m=>m.status!=="hospital"&&m.status!=="jail"));
+function freeBikes(p){const b={...p.bikes};for(const a of S.atk)if(a.attacker===p.uid&&!a.done)for(const k of BO)b[k]-=a.b[k];return b}
+const sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
+function createPlayer(uid,name,gang){S.players[uid]={uid,name,gang,yuan:C.startY,role:"sardor",cmd:null,bikes:{eski:0,kocha:0,kuchli:0},lastWork:0,betrayals:0,tax:0,banned:false,food:C.startFood,foodTick:now(),beds:C.beds,vip:0,vipDaily:0};const t=freeTerr();if(t){take(t.id,uid);addMembers(uid,"talaba",C.startM,"guard",t.id,now()+C.guard*3600)}else addMembers(uid,"talaba",C.startM);return t}
+
+function simulate(att,dfn){const st={rounds:0,hits:0,dodges:0,adv:0};const alive=s=>s.filter(u=>u.hp>0);
+  while(st.rounds<25&&alive(att).length&&alive(dfn).length){st.rounds++;const order=[...att.map(u=>[u,dfn]),...dfn.map(u=>[u,att])].sort(()=>Math.random()-.5);
+    for(const[u,en]of order){if(u.hp<=0)continue;const ts=alive(en);if(!ts.length)break;const tg=pick(ts);if(Math.random()<tg.agi/200){st.dodges++;continue}
+      let d=u.atk*u.mult*(0.85+Math.random()*.3)*100/(100+tg.def);if(BEATS[u.type]===tg.type){d*=1.5;st.adv++}tg.hp-=d;st.hits++}}
+  const a=alive(att),d=alive(dfn);let w;if(!d.length&&a.length)w="att";else if(!a.length)w="def";else{const af=a.reduce((s,u)=>s+u.hp,0)/att.reduce((s,u)=>s+u.max,0),df=d.reduce((s,u)=>s+u.hp,0)/dfn.reduce((s,u)=>s+u.max,0);w=af>df?"att":"def"}return[w,st]}
+const unit=(m,mult=1)=>{const x=UNITS[m.type];return{id:m.id,owner:m.owner,type:m.type,hp:x.hp,max:x.hp,atk:x.atk,def:x.def,agi:x.agi,mult}};
+const INTROS=["Yarim tunda {n} ta motor ovozi {s}ni titratdi...","Shom qorong'isida <b>{g}</b> to'dasi {s}ga bostirib kirdi!","Ko'cha chiroqlari ostida {n} ta biker saf tortdi. Havoda benzin hidi...","{s}da chang-to'zon ko'tarildi — <b>{g}</b> keldi!","Yomg'irli kechada {s} ko'chasida faralar chaqnadi..."];
+
+function launch(p,tid,c){const u=p.uid;if(!S.war)return"Urush hozir yopiq.";const t=T(tid);if(!t)return"Hudud topilmadi.";if(t.owner===u)return"Bu o'zingizning hududingiz.";
+  if(t.owner&&sameAlly(p,P(t.owner)))return"Ittifoqdoshingizga hujum qila olmaysiz.";if(slots(u)>=C.maxT)return`Sizda ${C.maxT} ta hudud (yoki yo'ldagi hujumlar bilan) to'la. Avval bittasidan voz keching yoki soting.`;
+  if(S.atk.some(a=>a.attacker===u&&a.tid===tid&&!a.done))return"Bu hududga hujumingiz allaqachon yo'lda.";const h=homeC(u);if(sum(c)<=0)return"Hujumga hech kim tanlanmadi.";
+  for(const x of UO)if(c[x]>h[x])return`Uyda ${UNITS[x].name} yetarli emas.`;let need=sum(c)-c.mopedchi;const fb=freeBikes(p);if(need>sum(fb))return`Mototsikl yetarli emas: ${need} ta kerak, bo'shi ${sum(fb)} ta.`;
+  const b={};for(const k of BBEST){b[k]=Math.min(fb[k],need);need-=b[k]}const a={id:S.seq.a++,attacker:u,defender:t.owner,tid,arrive:now()+C.travel*60,done:false,hreq:false,hord:false,b};S.atk.push(a);
+  for(const x of UO)mine(u).filter(m=>m.status==="home"&&m.type===x).slice(0,c[x]).forEach(m=>{m.status="attack";m.aid=a.id});return a}
+
+function siege(au,hp){let d=0;for(let r=0;r<C.siegeR;r++)for(const u of au){d+=u.atk*u.mult*(0.85+Math.random()*0.3)*(C.siegeB[u.type]||1);if(d>=hp)return[true,hp]}return[false,d]}
+const bedPrice=b=>C.bedBase+C.bedStep*(b-C.beds);
+const hospUsed=u=>mine(u).filter(m=>m.status==="hospital").length;
+function wounded(down){const by={};for(const u of down)(by[u.owner]=by[u.owner]||[]).push(u.id);const res={};
+  for(const o in by){const p=P(+o),free=Math.max(0,p.beds-hospUsed(+o)),ids=by[o],bed=ids.slice(0,free),lost=new Set(ids.slice(free));
+    for(const id of bed)Object.assign(S.mem.find(m=>m.id===id),{status:"hospital",tid:null,aid:null,until:now()+C.hosp*3600});S.mem=S.mem.filter(m=>!lost.has(m.id));res[o]=[bed.length,lost.size]}return res}
+const polChance=n=>Math.min(C.polMax,C.polBase+C.polPer*n);
+
+function resolve(a){if(a.done)return;a.done=true;let t=T(a.tid);const ap=P(a.attacker);const am=S.mem.filter(m=>m.aid===a.id&&m.status==="attack");
+  const home=()=>{for(const m of S.mem)if(m.aid===a.id&&m.status==="attack"){m.status="home";m.aid=null}};const dp=t.owner?P(t.owner):null;
+  if(dp&&(dp.uid===ap.uid||sameAlly(ap,dp))){home();notify(ap.uid,`↩️ ${esc(tfull(t))} hujumi bekor qilindi — hudud endi sizniki yoki ittifoqdoshingizniki.`);return}
+  if(!dp){home();if(tcount(ap.uid)<C.maxT){take(t.id,ap.uid,t.level);notify(ap.uid,`🏴 ${esc(tfull(t))} bo'sh qolgan ekan — to'dangiz uni jangsiz egalladi!`)}else notify(ap.uid,`↩️ ${esc(tfull(t))} bo'sh edi, lekin hududlaringiz soni to'la.`);return}
+  const guards=guardsAt(t.id);const bikes=[...Array(a.b.kuchli).fill("kuchli"),...Array(a.b.kocha).fill("kocha"),...Array(a.b.eski).fill("eski")];
+  const riders=am.filter(m=>m.type!=="mopedchi").sort((x,y)=>UNITS[y.type].atk-UNITS[x.type].atk);const bon={};riders.forEach((m,i)=>{if(bikes[i])bon[m.id]=BIKES[bikes[i]].bonus});
+  const au=am.map(m=>unit(m,bon[m.id]||1)),du=guards.map(m=>unit(m,1+C.defB*(t.level-1)));
+  const intro=pick(INTROS).replace("{n}",am.length).replace("{s}",esc(t.name)).replace("{g}",esc(ap.gang)).replace("{s}",esc(t.name));
+  const helpers=new Set(guards.filter(m=>m.owner!==dp.uid).map(m=>m.owner));let dl=guards.length?countStr(countM(guards)):"qo'riqchi yo'q!";
+  if(helpers.size)dl+=` (shundan ${guards.filter(m=>helpers.has(m.owner)).length} tasi ittifoqdoshlardan)`;
+  const L=["⚔️ <b>TO'DALAR JANGI</b>",`📍 ${esc(tfull(t))}`,`<i>${intro}</i>`,"",`🔥 Hujum: <b>${esc(ap.gang)}</b> — ${countStr(countM(am))}`,`🛡 Himoya: <b>${esc(dp.gang)}</b> — ${dl}`,""];
+  const rec=new Set([ap.uid,dp.uid,...helpers]);
+  if(t.bh>0&&au.length){const[br,dealt]=siege(au,t.bh);
+    if(!br){t.bh-=dealt;L.push(`🚧 Hujumchilar to'siqqa ${Math.trunc(dealt)} zarba berishdi, lekin <b>buza olmadilar</b>! (to'siqda ${Math.trunc(t.bh)}/${C.bar[t.bl].hp} HP qoldi)`,"",`🏆 <b>G'olib: ${esc(dp.gang)}</b>`,"🛡 Hujum to'siqda qaytarildi — hudud va qo'riqchilar zarar ko'rmadi. To'siqni tiklashni unutmang!");
+      const rep=L.join("\n");for(const u of rec)notify(u,rep);maybePolice(t,a.id,au.length,au.map(u=>u.id));return}
+    t.bh=0;L.push(`🚧 To'siq (${t.bl}-daraja) <b>buzib tashlandi!</b> Hujumchilar ichkariga yorib kirdi.`)}
+  let w,st=null;if(!du.length)w="att";else if(!au.length)w="def";else[w,st]=simulate(au,du);
+  const fatal=Math.random()<C.death;const wd=wounded([...au,...du].filter(u=>u.hp<=0));
+  settle(t);let out,wg;
+  if(w==="att"){const loot=Math.trunc(t.pending),fl=Math.trunc(t.fpend);releaseGuards(t.id);ap.yuan+=loot;ap.food+=fl;
+    if(tcount(ap.uid)<C.maxT){const nl=Math.max(1,t.level-1);take(t.id,ap.uid,nl);out=`🏴 <b>${esc(ap.gang)}</b> hududni egalladi! Hudud darajasi ⭐${nl} ga tushdi.\n💰 O'lja: ${money(loot)} va ${fstr(fl)}`}
+    else{t.damage=Math.min(C.maxDmg,t.damage+C.dmg);t.pending=0;t.fpend=0;out=`Hujumchining hududlari soni to'la — hudud egallanmadi, lekin ${money(loot)} va ${fstr(fl)} o'lja olindi va hudud ${t.damage}% zararlandi.`}wg=ap.gang}
+  else{t.damage=Math.min(C.maxDmg,t.damage+C.dmg);out=`🛡 <b>${esc(dp.gang)}</b> hududni himoya qilib qoldi, lekin hudud ${C.dmg}% zarar ko'rdi (jami ${t.damage}%). Ta'mirlash kerak!`;wg=dp.gang}
+  if(st){L.push(`🥊 Raund: ${st.rounds} | 💥 Zarba: ${st.hits} | 💨 Chap berish: ${st.dodges} | ⚡ Ustun zarba: ${st.adv}`);
+    for(const o in wd){const[h,l]=wd[o];L.push(`🤕 ${esc(P(+o).gang)}: 🏥 palataga ${h}`+(l?(fatal?`, ☠️ joy yetmay jiddiy jarohatdan vafot etdi: ${l}`:`, 🚶 davolanmay to'dani tashlab ketdi: ${l}`):""))}}
+  else L.push(!du.length?"Hudud qo'riqchisiz qolgan edi — jang bo'lmadi!":"Hujumchilar yetib kelmadi.");
+  L.push("",`🏆 <b>G'olib: ${esc(wg)}</b>`,out);const rep=L.join("\n");for(const u of rec)notify(u,rep);
+  if(w==="att"&&tcount(dp.uid)===0)notify(dp.uid,"😔 To'dangiz barcha hududlaridan ajraldi.\n🔨 Bosh menyudagi «Ishga borish» orqali pul topib to'dani tiklang yoki biror qo'mondonga xizmatga o'ting.");
+  const surv=[...au,...du].filter(u=>u.hp>0).map(u=>u.id);if(st||t.bl)maybePolice(t,a.id,au.length+du.length,surv);else home()}
+
+// --- politsiya
+function maybePolice(t,aid,n,risk){const ch=polChance(n);
+  if(!risk.length||Math.random()>=ch){for(const m of S.mem)if(m.aid===aid&&m.status==="attack"){m.status="home";m.aid=null}return}
+  const pol={id:S.seq.p++,aid,tid:t.id,deadline:now()+C.polFlee*60,done:false,mem:risk,fled:[]};S.pol.push(pol);
+  const owners=new Set(S.mem.filter(m=>risk.includes(m.id)).map(m=>m.owner));
+  const txt=`🚔 <b>POLITSIYA!</b>\n\n${esc(tname(t))}dagi jang shovqiniga politsiya yetib kelmoqda (ehtimol ${Math.trunc(ch*100)}% edi)!\n⏱ ${C.polFlee} daqiqa ichida «Qochish»ni bosing — aks holda yigitlaringizning taxminan ${C.polCatch*100}% qo'lga olinadi.\nQochsangiz ham har biri ${C.polFled*100}% ehtimol bilan ushlanishi mumkin. Qochgan qo'riqchilar postni tashlab uyga ketadi.`;
+  for(const o of owners)notify(o,txt,[[["🏃 QOCHISH!",`pf:${pol.id}`]]]);gsend("bot",`🚔 Politsiya sirenalari! ${esc(tfull(t))}da to'dalar jangi — politsiya yo'lda!`)}
+const polMembers=(pol,o)=>S.mem.filter(m=>pol.mem.includes(m.id)&&((m.status==="attack"&&m.aid===pol.aid)||(m.status==="guard"&&m.tid===pol.tid))&&(o==null||m.owner===o));
+function polCatch(ms,prob){const res={};for(const m of ms){const c=Math.random()<prob;if(c)Object.assign(m,{status:"jail",tid:null,aid:null,until:now()+C.jail*3600});else if(m.status==="attack"){m.status="home";m.aid=null}const r=res[m.owner]||[0,0];r[c?0:1]++;res[m.owner]=r}return res}
+function resolvePol(pol){pol.done=true;const t=T(pol.tid);const res=polCatch(polMembers(pol),C.polCatch);
+  for(const o in res)notify(+o,`🚔 Politsiya ${esc(tname(t))}ga yetib keldi! Siz qochishga ulgurmadingiz.\n⛓ Qo'lga olindi: ${res[o][0]} kishi (${C.jail} soatga qamoqqa)\n🏃 Qochib qutuldi: ${res[o][1]} kishi\n💸 Qamoqdagilarni «👥 To'dam» bo'limidan garov to'lab chiqarish mumkin.`)}
+function hPf(p,id){const pol=S.pol.find(x=>x.id===+id);const m0=S.chats[p.uid].find(x=>x.id===ctx.mid);
+  if(!pol||pol.done){alertBox("Kech qoldingiz — politsiya allaqachon ishini tugatdi.");if(m0)m0.rows=null;return}if(pol.fled.includes(p.uid)){alertBox("Siz allaqachon qochgansiz.");return}
+  const ms=polMembers(pol,p.uid);if(!ms.length){alertBox("Voqea joyida odamingiz qolmagan.");return}
+  for(const m of ms)if(m.status==="guard"){m.status="home";m.tid=null;m.until=null}const r=polCatch(ms,C.polFled)[p.uid]||[0,0];pol.fled.push(p.uid);if(m0)m0.rows=null;
+  alertBox(`🏃 To'dangiz qochib qoldi! ${r[1]} kishi uyga yetib keldi`+(r[0]?`, ⛓ ${r[0]} kishi qo'lga tushdi (${C.jail} soatga qamoqqa).`:", hech kim ushlanmadi!"))}
+
+function tick(){const ts=now();
+  for(const o of new Set(S.mem.filter(m=>m.status==="guard").map(m=>m.owner)))if(consumeFood(o)){const g=mine(o).filter(m=>m.status==="guard");g.forEach(m=>{m.status="home";m.tid=null;m.until=null});notify(o,`🍙 Oziq tugadi! ${g.length} ta qo'riqchingiz och qolib, hududlarni tashlab uyiga ketdi.\nOziq yig'ing yoki 🛒 Do'kon → 🍙 Oziq bozoridan sotib oling.`)}for(const a of S.atk.filter(a=>!a.done&&a.arrive<=ts))resolve(a);
+  const exp={};for(const m of S.mem)if(m.status==="guard"&&m.until<=ts){const k=m.owner+":"+m.tid;exp[k]=(exp[k]||0)+1;m.status="home";m.tid=null;m.until=null}
+  for(const k in exp){const[o,tid]=k.split(":").map(Number);notify(o,`🏠 ${exp[k]} ta qo'riqchingiz ${C.guard} soatlik navbatdan so'ng <b>${esc(tname(T(tid)))}</b> hududidan uyiga dam olishga ketdi.\nHudud himoyasiz qolmasin — yangi qo'riqchilar yuboring!`)}
+  const hs={};for(const m of S.mem)if(m.status==="hospital"&&m.until<=ts){hs[m.owner]=(hs[m.owner]||0)+1;m.status="home";m.until=null}
+  for(const o in hs)notify(+o,`🏥 ${hs[o]} ta a'zongiz kasalxonadan chiqib uyga qaytdi.`);
+  for(const pol of S.pol.filter(x=>!x.done&&x.deadline<=ts))resolvePol(pol);S.pol=S.pol.filter(x=>!x.done||x.deadline>ts-86400);
+  const js={};for(const m of S.mem)if(m.status==="jail"&&m.until<=ts){js[m.owner]=(js[m.owner]||0)+1;m.status="home";m.until=null}
+  for(const o in js)notify(+o,`🔓 ${js[o]} ta a'zongiz qamoqdan chiqib uyga qaytdi.`)}
+
+// ============================================================ chat (Telegram o'rniga)
+function send(uid,text,rows,from="bot"){const m={id:S.seq.msg++,from,text,rows:rows||null};const c=S.chats[uid]||(S.chats[uid]=[]);c.push(m);if(c.length>80)c.splice(0,c.length-80);if(uid!==S.me)S.unread[uid]=(S.unread[uid]||0)+1;else stick=true;return m}
+const notify=(uid,text,rows)=>send(uid,text,rows);
+let ctx=null,stick=true;
+function show(text,rows){const m=S.chats[ctx.uid].find(x=>x.id===ctx.mid);if(m&&m.from==="bot"){m.text=text;m.rows=rows}else send(ctx.uid,text,rows)}
+function alertBox(t){altText=t}
+function toastMsg(t){toastText=t}
+let altText=null,toastText=null;
+const BACK=["⬅️ Bosh menyu","menu"];
+const FSM={get:u=>S.fsm[u]?.st,set:(u,st,data)=>{S.fsm[u]={st,data:{...(S.fsm[u]?.data||{}),...(data||{})}}},clear:u=>delete S.fsm[u],data:u=>S.fsm[u]?.data||{}};
+const SUBT="🏯 <b>TOKYO REVENGERS</b> o'yiniga xush kelibsiz!\n\nO'yinni boshlash uchun rasmiy kanal va guruhimizga obuna bo'ling, so'ng «✅ Tekshirish» tugmasini bosing.";
+const subKb=()=>[[["📢 Rasmiy kanal","url:ch"]],[["💬 Rasmiy guruh","url:gr"]],[["✅ Tekshirish","check_sub"]]];
+const subbed=u=>S.subs[u].ch&&S.subs[u].gr;
+const askName=u=>send(u,"📝 Ro'yxatdan o'tish\n\nAvvalo personajingizga ism bering (2–20 belgi):");
+
+function menuView(p){const tc=tcount(p.uid);const text=`🏯 <b>TOKYO REVENGERS</b>\n\n👤 ${esc(p.name)}${isVip(p)?" 👑":""} — ${ROLES[p.role]}\n🏴 To'da: <b>${esc(p.gang)}</b>\n💴 ${money(p.yuan)}   🍙 ${fstr(p.food)}\n🗺 ${tc}/${C.maxT} hudud\n⚔️ Urush: ${S.war?"🔥 OCHIQ":"🕊 yopiq"}`;
+  const rows=[[["👤 Profil","profile"],["👥 To'dam","gang"]],[["🗺 Hududlar","terr"],["💴 Daromad","income"]],[["🛒 Do'kon","shop"],["⚔️ Urush","war"]],[["🤝 Ittifoq","ally"],["🏆 Reyting","top"]],[["💎 VIP do'kon","vip"]]];
+  if(!tc)rows.push([["🔨 Ishga borish","work"]]);if(p.uid===ADMIN)rows.push([["🛠 Admin panel","adm"]]);return[text,rows]}
+const sendMenu=u=>{const[t,r]=menuView(P(u));send(u,t,r)};
+const showMenu=u=>{const[t,r]=menuView(P(u));show(t,r)};
+const NAME_RE=/^[\p{L}\p{N}_ ʻʼ'`.\-]+$/u;
+
+// --- matnli xabarlar
+function onText(u,raw){send(u,esc(raw),null,"me");const p=P(u);if(p&&p.banned){send(u,"⛔ Siz o'yindan bloklangansiz.");return}
+  if(!subbed(u)){send(u,SUBT,subKb());return}const st=FSM.get(u);const txt=raw.split(/\s+/).filter(Boolean).join(" ");
+  if(!p){if(raw==="/start"){FSM.set(u,"reg_name");askName(u);return}
+    if(st==="reg_name"){if(txt.length<2||txt.length>20||!NAME_RE.test(txt)){send(u,"❗ Ism 2–20 belgidan iborat bo'lsin (harf, raqam, probel). Qayta yozing:");return}FSM.set(u,"reg_gang",{name:txt});send(u,`Zo'r, <b>${esc(txt)}</b>!\n\n🏴 Endi to'dangiz nomi nima bo'ladi? (3–20 belgi)`);return}
+    if(st==="reg_gang"){if(txt.length<3||txt.length>20||!NAME_RE.test(txt)){send(u,"❗ To'da nomi 3–20 belgidan iborat bo'lsin. Qayta yozing:");return}if(byGang(txt)){send(u,"❗ Bu nomdagi to'da allaqachon bor. Boshqa nom o'ylab toping:");return}
+      const t=createPlayer(u,FSM.data(u).name,txt);FSM.clear(u);send(u,t?`🎉 <b>${esc(txt)}</b> to'dasi tuzildi!\n\nSiz ${C.startM} nafar oddiy talaba yigit bilan birga <b>${esc(tfull(t))}</b>ni nazoratingizga oldingiz!\n\n💴 Bu hududdan soatiga <b>${money(LI[1])}</b> daromad keladi.\n🛡 Yigitlaringiz hozir hududni qo'riqlamoqda (${C.guard} soat), keyin dam olishga ketishadi.\n💰 Boshlang'ich pul: ${money(C.startY)}`:`🎉 <b>${esc(txt)}</b> to'dasi tuzildi! Afsuski, bo'sh ko'cha qolmadi — hududni jangda qo'lga kiriting.`);sendMenu(u);return}
+    FSM.set(u,"reg_name");askName(u);return}
+  if(u===ADMIN&&raw==="/admin"){FSM.clear(u);const[t,r]=panel();send(u,t,r);return}
+  if(raw==="/start"||raw==="/menu"){FSM.clear(u);sendMenu(u);return}
+  if(raw==="/paysupport"){send(u,"💬 <b>To'lov bo'yicha yordam</b>\n\nPul o'tkazdingiz-u, pack hali kelmagan bo'lsa — admin chekni tekshirayotgan bo'lishi mumkin, biroz kuting. Uzoq vaqt javob bo'lmasa yoki to'lov rad etilgan bo'lsa, rasmiy guruhda adminlarga yozing va buyurtma raqamini ayting.");return}
+  if(u===ADMIN&&st&&st.startsWith("adm_"))return admText(u,st,raw);
+  if(st==="receipt"){send(u,"📸 Iltimos, to'lov chekining <b>rasmini</b> yoki faylini yuboring.",[[["🖼 Chek rasmini yuborish (simulyatsiya)",`vsend:${FSM.data(u).pack}`]],[["❌ Bekor qilish","vip"]]]);return}
+  if(st==="wsearch"){FSM.clear(u);const q=txt.slice(0,30).toLowerCase();const f=Object.values(S.players).filter(x=>x.uid!==u&&!x.banned&&(x.gang.toLowerCase().includes(q)||x.name.toLowerCase().includes(q))).sort((a,b)=>tcount(b.uid)-tcount(a.uid)).slice(0,10);
+    send(u,f.length?`🔎 «${esc(q)}» bo'yicha ${f.length} ta to'da topildi:`:`🔎 «${esc(q)}» — hech narsa topilmadi.`,[...f.map(x=>[[`🏴 ${x.gang} (${x.name}) — 🗺 ${tcount(x.uid)}`+(sameAlly(p,x)?" 🤝":""),`wg:${x.uid}`]]),[["🔎 Yana qidirish","wsearch"],["⬅️ To'dalar","wt:0"]]]);return}
+  if(st==="ally_inv"){FSM.clear(u);const tg=byGang(raw);const back=[[["🤝 Ittifoq","ally"],BACK]];
+    if(!tg||tg.uid===u){send(u,"❗ Bunday to'da topilmadi.",back);return}if(tg.role!=="sardor"){send(u,"❗ Bu to'da allaqachon boshqa ittifoqda.",back);return}
+    notify(tg.uid,`👑 <b>${esc(p.name)}</b> (${esc(p.gang)}) sizni ittifoqqa taklif qilmoqda!\n\n• Siz <b>kapitan</b> bo'lasiz va odamlaringizni o'zingiz boshqarasiz.\n• Daromadingizning ${C.tax*100}% qo'mondonga o'tadi.\n• Hududlaringiz ittifoq hududlariga qo'shiladi, hujumda yordam so'rashingiz mumkin.`,[[["✅ Qabul qilish",`ai:${u}`],["❌ Rad etish",`ad:${u}`]]]);
+    send(u,`📨 Taklif <b>${esc(tg.gang)}</b> to'dasiga yuborildi.`,back);return}
+  sendMenu(u)}
+
+// --- tugmalar
+function onCb(u,mid,data){ctx={uid:u,mid};const p=P(u);
+  if(data.startsWith("url:")){S.subs[u][data.slice(4)]=true;toastMsg(data==="url:ch"?"📢 Kanalga obuna bo'ldingiz (simulyatsiya)":"💬 Guruhga qo'shildingiz (simulyatsiya)");return}
+  if(p&&p.banned){alertBox("⛔ Siz bloklangansiz.");return}
+  if(data==="check_sub"){if(!subbed(u)){alertBox("❌ Hali hammasiga obuna bo'lmadingiz!");return}toastMsg("✅ Rahmat!");if(p)sendMenu(u);else{FSM.set(u,"reg_name");askName(u)}return}
+  if(!subbed(u)){alertBox("Avval kanal va guruhga obuna bo'ling!");send(u,SUBT,subKb());return}
+  if(!p){FSM.set(u,"reg_name");askName(u);return}
+  const[k,...a]=data.split(":");const h=H[k];if(h){if(k.startsWith("adm")&&u!==ADMIN)return;h(p,...a)}}
+
+const H={};
+H.noop=()=>{};
+H.pf=hPf;
+H.menu=p=>{FSM.clear(p.uid);showMenu(p.uid)};
+function statusText(p){consumeFood(p.uid);const st=stats(p.uid);const tot={};for(const x of UO)tot[x]=sum(st[x]);let ally="yo'q";if(p.cmd)ally=`${esc(P(p.cmd).gang)} ittifoqi`;
+  let t=`👤 <b>${esc(p.name)}</b>${isVip(p)?" 👑 VIP":""}\nLavozim: ${ROLES[p.role]}\n🏴 To'da: <b>${esc(p.gang)}</b>\n🤝 Ittifoq: ${ally}\n💴 Pul: ${money(p.yuan)}\n🍙 Oziq: ${fstr(p.food)} (qo'riqchilar kuniga ${dailyFood(p.uid)} ta yeydi)\n🗺 Hududlar: ${tcount(p.uid)}/${C.maxT}\n👥 A'zolar: ${sum(tot)} ta — ${countStr(tot)}\n🏍 Mototsikllar: eski ${p.bikes.eski}, ko'cha ${p.bikes.kocha}, kuchli ${p.bikes.kuchli}\n💪 Kuch: ${power(p.uid)}`;
+  if(p.betrayals)t+=`\n🗡 Xiyonatlar: ${p.betrayals}`;return t}
+// --- VIP do'kon: kartaga to'lov → chek → admin tasdig'i
+const som=n=>String(Math.trunc(n)).replace(/\B(?=(\d{3})+(?!\d))/g," ")+" so'm";
+const packLine=k=>{const q=PACKS[k],a=[];if(q.yuan)a.push(`💴 ${money(q.yuan)}`);if(q.food)a.push(`🍙 ${q.food}`);for(const u in q.units)a.push(`${UNITS[u].emoji}×${q.units[u]}`);for(const b in q.bikes)a.push(`🏍×${q.bikes[b]} (${BIKES[b].name.split(" ")[0].toLowerCase()})`);if(q.beds)a.push(`🛏 +${q.beds} palata`);if(q.days)a.push(`👑 VIP ${q.days} kun`);return a.join(", ")};
+function applyPack(u,k){const q=PACKS[k],p=P(u);const L=[`🎉 <b>${q.title}</b> faollashtirildi!\n`];let ex=0,room=C.maxM-mine(u).length;
+  for(const x in q.units){const n=q.units[x],kk=Math.max(0,Math.min(n,room));room-=kk;if(kk){addMembers(u,x,kk);L.push(`${UNITS[x].emoji} +${kk} ${UNITS[x].name}`)}ex+=(n-kk)*UNITS[x].price}
+  for(const b in q.bikes){p.bikes[b]+=q.bikes[b];L.push(`🏍 +${q.bikes[b]} ${BIKES[b].name}`)}
+  if(q.beds){const kk=Math.max(0,Math.min(q.beds,C.maxBeds-p.beds));if(kk){p.beds+=kk;L.push(`🛏 +${kk} palata`)}for(let i=0;i<q.beds-kk;i++)ex+=bedPrice(p.beds+i)}
+  const y=q.yuan+ex;if(y||q.food){p.yuan+=y;p.food+=q.food;const add=[`💴 +${money(y)}`+(ex?` (shundan ${money(ex)} — to'da/palata chegarasidan oshgani uchun)`:"")];if(q.food)add.push(`🍙 +${fstr(q.food)}`);L.splice(1,0,...add)}
+  if(q.days){for(const t of terrOf(u))settle(t);p.vip=Math.max(now(),p.vip||0)+q.days*86400;L.push(`👑 VIP: +${q.days} kun (tugashiga ${left(p.vip-now())})`)}return L.join("\n")}
+const pendingOrder=u=>S.orders.find(o=>o.uid===u&&o.status==="pending");
+const packBought=(u,k)=>S.orders.some(o=>o.uid===u&&o.pack===k&&(o.status==="approved"||o.status==="pending"));
+H.vip=p=>{FSM.clear(p.uid);const v=isVip(p),pend=pendingOrder(p.uid);const L=["💎 <b>VIP do'kon</b>\n",`👑 VIP holati: ${v?`✅ faol — tugashiga ${left(p.vip-now())}`:"❌ yo'q"}\n`,"<b>VIP imtiyozlari:</b>",`• hududlardan +${C.vipB*100}% yuan va oziq`,`• daromad ${C.cap} emas, ${C.vipCap} soatgacha to'planadi`,`• har kuni 🎁 ${money(C.vipDY)} va ${C.vipDF} 🍙 sovg'a`,"• profil, reyting va guruhdagi /status'da 👑 belgisi\n","<b>Packlar:</b>"],rows=[];
+  for(const k in PACKS){const q=PACKS[k],done=q.once&&packBought(p.uid,k);L.push(`${q.title} — <b>${som(q.price)}</b>${q.once?" (bir martalik)":""}${done?"  ✅ olingan":""}\n   ${packLine(k)}`);if(!done&&!pend)rows.push([[`${q.title} — ${som(q.price)}`,`vb:${k}`]])}
+  L.push(pend?`\n⏳ <b>${PACKS[pend.pack].title}</b> uchun to'lovingiz admin tasdig'ini kutmoqda. Tasdiqlangach pack avtomatik beriladi.`:"\nPackni tanlang → kartaga pul o'tkazing → chek rasmini yuboring → admin tasdiqlagach pack beriladi.");
+  if(v){const w=p.vipDaily+86400-now();rows.unshift([[w<=0?"🎁 Kunlik VIP sovg'a":`🎁 Sovg'a ${left(w)}dan keyin`,"vd"]])}rows.push([BACK]);show(L.join("\n"),rows)};
+function canOrder(p,k){const q=PACKS[k];if(!q)return false;if(pendingOrder(p.uid)){alertBox("Sizda tasdiq kutayotgan to'lov bor. Avval admin uni ko'rib chiqsin.");return false}
+  if(q.once&&packBought(p.uid,k)){alertBox("Bu pack bir martalik — siz uni allaqachon olgansiz.");return false}
+  if(S.orders.filter(o=>o.uid===p.uid&&o.price>0&&o.created>now()-86400).length>=C.orderLimit){alertBox("Bugun juda ko'p buyurtma yubordingiz. Ertaga urinib ko'ring.");return false}return true}
+H.vb=(p,k)=>{if(!canOrder(p,k))return;const q=PACKS[k];show(`💳 <b>${q.title}</b>\n${packLine(k)}\n\n💰 To'lov summasi: <b>${som(q.price)}</b>\n\nShu summani quyidagi kartaga o'tkazing:\n💳 <code>${C.card}</code>\n👤 ${C.cardOwner}\n\nSo'ng «📸 To'ladim — chek yuborish»ni bosing va to'lov chekining rasmini (skrinshotini) yuboring. Admin tekshirib tasdiqlagach, pack avtomatik beriladi.\n\n⚠️ Aynan ko'rsatilgan summani o'tkazing. Soxta chek yuborganlar o'yindan bloklanadi.\n\n<i>Simulyator: karta raqami namuna, hech qanday pul o'tkazilmaydi.</i>`,[[["📸 To'ladim — chek yuborish",`vr:${k}`]],[["⬅️ VIP do'kon","vip"]]])};
+H.vr=(p,k)=>{if(!canOrder(p,k))return;FSM.set(p.uid,"receipt",{pack:k});show(`📸 <b>${PACKS[k].title}</b> — ${som(PACKS[k].price)}\n\nTo'lov chekining rasmini (skrinshot) yoki PDF faylini shu chatga yuboring:\n\n<i>Simulyator: rasm o'rniga pastdagi tugmani bosing.</i>`,[[["🖼 Chek rasmini yuborish (simulyatsiya)",`vsend:${k}`]],[["❌ Bekor qilish","vip"]]])};
+const orderCard=o=>{const p=P(o.uid);return `🧾 <b>VIP to'lov — buyurtma №${o.id}</b>\n\n🖼 <i>[to'lov cheki rasmi]</i>\n\n👤 <b>${esc(p.gang)}</b> (${esc(p.name)}, ID <code>${p.uid}</code>)\n📦 ${PACKS[o.pack].title}\n💰 Summa: <b>${som(o.price)}</b>\n🕒 ${left(now()-o.created)} oldin\n\nKartangizga shu summa tushganini tekshiring.`};
+const sendOrder=o=>notify(ADMIN,orderCard(o),[[["✅ Tasdiqlash",`vok:${o.id}`],["❌ Rad etish",`vno:${o.id}`]]]);
+H.vsend=(p,k)=>{const m0=S.chats[p.uid].find(x=>x.id===ctx.mid);if(m0)m0.rows=null;if(FSM.get(p.uid)!=="receipt"||FSM.data(p.uid).pack!==k||!canOrder(p,k)){FSM.clear(p.uid);return}FSM.clear(p.uid);
+  send(p.uid,"🖼 <i>[to'lov cheki rasmi]</i>",null,"me");const o={id:(S.orders.length?Math.max(...S.orders.map(x=>x.id)):0)+1,uid:p.uid,pack:k,price:PACKS[k].price,status:"pending",created:now()};S.orders.push(o);
+  send(p.uid,`✅ Chek qabul qilindi! Buyurtma №${o.id}\n\n⏳ Admin to'lovni tekshirib tasdiqlagach, <b>${PACKS[k].title}</b> avtomatik beriladi va sizga xabar keladi.${p.uid!==ADMIN?"\n\n<i>Simulyator: «Siz · admin» akkauntiga o'tib, to'lovni tasdiqlang.</i>":""}`,[[BACK]]);sendOrder(o)};
+function decide(p,id,ok){if(p.uid!==ADMIN)return;const o=S.orders.find(x=>x.id===+id);const m0=S.chats[p.uid].find(x=>x.id===ctx.mid);
+  if(!o||o.status!=="pending"){alertBox(`Bu buyurtma allaqachon ko'rib chiqilgan (${o?o.status:"topilmadi"}).`);if(m0){m0.rows=null;m0.text+="\n\nℹ️ Allaqachon ko'rib chiqilgan."}return}
+  o.status=ok?"approved":"rejected";o.decided=now();if(m0){m0.rows=null;m0.text+=ok?"\n\n✅ TASDIQLANDI":"\n\n❌ RAD ETILDI"}
+  if(ok){notify(o.uid,`✅ To'lovingiz tasdiqlandi! (buyurtma №${o.id})\n\n${applyPack(o.uid,o.pack)}\n\nRahmat! 🙏`,[[["💎 VIP","vip"],BACK]]);toastMsg("✅ Tasdiqlandi, pack berildi.")}
+  else{notify(o.uid,`❌ Buyurtma №${o.id} (${PACKS[o.pack].title}) bo'yicha to'lov tasdiqlanmadi.\n\nPul kartaga tushmagan yoki chek noto'g'ri. Xato deb o'ylasangiz, rasmiy guruhda adminga buyurtma raqamini aytib yozing.`,[[["💎 VIP do'kon","vip"]]]);toastMsg("❌ Rad etildi.")}}
+H.vok=(p,id)=>decide(p,id,true);
+H.vno=(p,id)=>decide(p,id,false);
+H.adm_orders=p=>{const os=S.orders.filter(o=>o.status==="pending");if(!os.length){alertBox("Tasdiq kutayotgan to'lov yo'q.");return}os.slice(0,10).forEach(sendOrder);toastMsg(`${os.length} ta buyurtma yuborildi`)};
+H.vd=p=>{if(!isVip(p)){alertBox("Kunlik sovg'a faqat VIP o'yinchilar uchun.");return}const w=p.vipDaily+86400-now();if(w>0){alertBox(`🎁 Keyingi sovg'a ${left(w)}dan keyin.`);return}p.yuan+=C.vipDY;p.food+=C.vipDF;p.vipDaily=now();alertBox(`🎁 VIP sovg'a: +${money(C.vipDY)} va +${C.vipDF} 🍙!`);H.vip(p)};
+H.profile=p=>show(statusText(p),[[BACK]]);
+H.top=p=>{const rows=Object.values(S.players).filter(x=>!x.banned).map(x=>({...x,tc:tcount(x.uid),pw:power(x.uid)})).sort((a,b)=>b.tc-a.tc||b.pw-a.pw);const md=["🥇","🥈","🥉"];
+  show(["🏆 <b>Eng kuchli to'dalar</b>\n",...rows.slice(0,10).map((r,i)=>`${md[i]||i+1+"."} <b>${esc(r.gang)}</b>${isVip(r)?" 👑":""} (${esc(r.name)}) — 🗺 ${r.tc}  💪 ${r.pw}`)].join("\n"),[[BACK]])};
+H.income=p=>{const ts=terrOf(p.uid),mu=isVip(p)?1+C.vipB:1;let pend=0,fp=0;const L=["💴 <b>Daromad</b>\n"];for(const t of ts){pend+=settle(t);fp+=t.fpend;L.push(`📍 ${esc(tname(t))} ⭐${t.level} — ${Math.trunc(rate(t)*mu)} ¥ va ${Math.trunc(frate(t)*mu)} 🍙 /soat`+(t.damage?` (🔧 ${t.damage}% zarar)`:""))}
+  if(!ts.length)L.push("Sizda hudud yo'q, daromad kelmaydi.");L.push(`\n💰 Yig'ilgan: <b>${money(pend)}</b> va <b>${fstr(fp)}</b>`,isVip(p)?`👑 VIP: +${C.vipB*100}% daromad, ${C.vipCap} soatgacha to'planadi`:`⏳ Daromad ko'pi bilan ${C.cap} soat to'planadi — vaqtida yig'ib turing! (👑 VIP'da ${C.vipCap} soat va +${C.vipB*100}%)`);
+  if(p.role==="kapitan")L.push(`🤝 Qo'mondonga ${C.tax*100}% ulush o'tadi.`);show(L.join("\n"),[[["💴 Yig'ish","collect"]],[BACK]])};
+H.collect=p=>{const[g,tax,f,ft]=collect(p.uid);if(g<=0&&f<=0){alertBox("Hozircha yig'adigan daromad yo'q.");return}alertBox(`💴 ${money(g)} va 🍙 ${f} oziq yig'ildi!`+(tax||ft?`\n🤝 Qo'mondonga ulush: ${money(tax)} va ${ft} oziq`:""));showMenu(p.uid)};
+const WORKS=["yuk tashuvchi bo'lib ishladingiz","ramen do'konida idish yuvdingiz","avtoyuvishda mashina yuvdingiz","gazeta tarqatdingiz","ustaxonada mototsikl ta'mirladingiz","qurilishda g'isht tashidingiz"];
+H.work=p=>{if(tcount(p.uid)){alertBox("Ishga faqat hududi yo'q to'dalar boradi — sizda daromad bor.");return}const w=p.lastWork+C.wCd-now();if(w>0){alertBox(`😮‍💨 Charchadingiz. Yana ${left(w)}dan keyin ishlash mumkin.`);return}
+  const pay=rnd(C.wMin,C.wMax);p.yuan+=pay;p.lastWork=now();alertBox(`🔨 Siz ${pick(WORKS)} va ${money(pay)} topdingiz!`);showMenu(p.uid)};
+const SN={home:"🏠 uyda",guard:"🛡 qo'riqda",attack:"🏍 hujumda",hospital:"🏥 kasalxonada",jail:"⛓ qamoqda"};
+H.gang=p=>{const st=stats(p.uid);const L=[`👥 <b>${esc(p.gang)}</b> to'dasi a'zolari\n`];for(const x of UO){const t=sum(st[x]);if(!t)continue;L.push(`${UNITS[x].emoji} <b>${UNITS[x].name}</b> — ${t} ta (${Object.entries(st[x]).filter(e=>e[1]).map(([s,n])=>`${SN[s]} ${n}`).join(", ")})`)}
+  const hosp=UO.reduce((s,x)=>s+st[x].hospital,0),jail=UO.reduce((s,x)=>s+st[x].jail,0);consumeFood(p.uid);const dl=dailyFood(p.uid);L.push(`\nJami: ${mine(p.uid).length}/${C.maxM}`,`🏥 Kasalxona: ${hosp}/${p.beds} palata band — joy yetmasa, jarohatlanganlar o'ladi yoki to'dadan ketadi`,...(jail?[`⛓ Qamoqda: ${jail} kishi (${C.jail} soatdan keyin chiqadi)`]:[]),`🍙 Oziq: ${fstr(p.food)} — qo'riqchilar kuniga ${dl} ta yeydi`+(dl?` (~${left(p.food/dl*86400)}ga yetadi)`:""),`\nℹ️ Qo'riqchilarni xohlagan payt yuborasiz va chaqirib olasiz. Qo'riqda hudud bo'ylab aylanib yurganlar oziq yeydi, ${C.guard} soatdan keyin esa o'zlari dam olishga uyiga ketadi.`);
+  const rows=[[["🛡 Qo'riqchilarni boshqarish","terr"]]];if(hosp)rows.push([[`🏥 Hammasini davolatish (${money(hosp*C.heal)})`,"heal"]]);if(p.beds<C.maxBeds)rows.push([[`🛏 Palata qo'shish (${money(bedPrice(p.beds))})`,"bed"]]);if(jail)rows.push([[`💸 Garov to'lab chiqarish (${money(jail*C.bail)})`,"bail"]]);rows.push([["🛒 Odam yollash","shop_u"]],[BACK]);show(L.join("\n"),rows)};
+H.bed=p=>{if(p.beds>=C.maxBeds){alertBox(`Ko'pi bilan ${C.maxBeds} ta palata.`);return}const c=bedPrice(p.beds);if(p.yuan<c){alertBox(`Pul yetmaydi: ${money(c)} kerak.`);return}p.yuan-=c;p.beds++;alertBox(`🛏 Yashirin kasalxonaga yangi palata qo'shildi! Endi ${p.beds} ta joy bor.`);H.gang(p)};
+H.bail=p=>{const js=mine(p.uid).filter(m=>m.status==="jail");const c=js.length*C.bail;if(!js.length){alertBox("Qamoqda hech kim yo'q.");return}if(p.yuan<c){alertBox(`Pul yetmaydi: ${money(c)} kerak.`);return}p.yuan-=c;js.forEach(m=>{m.status="home";m.until=null});alertBox(`💸 Garov to'landi — ${js.length} kishi qamoqdan chiqdi!`);H.gang(p)};
+H.heal=p=>{const hs=mine(p.uid).filter(m=>m.status==="hospital");const cost=hs.length*C.heal;if(!hs.length){alertBox("Kasalxonada hech kim yo'q.");return}if(p.yuan<cost){alertBox(`Pul yetmaydi: ${money(cost)} kerak.`);return}
+  p.yuan-=cost;hs.forEach(m=>{m.status="home";m.until=null});alertBox(`🏥 ${hs.length} ta a'zo davolandi va uyga qaytdi!`);H.gang(p)};
+H.shop=p=>show(`🛒 <b>Do'kon</b>\n\n💴 Pulingiz: ${money(p.yuan)}`,[[["👥 Odam yollash","shop_u"]],[["🏍 Mototsikllar","shop_b"]],[["🍙 Oziq bozori","food"]],[BACK]]);
+H.food=p=>{consumeFood(p.uid);show(`🍙 <b>Oziq bozori</b>\n\n💴 Pulingiz: ${money(p.yuan)}\n🍙 Oziq: ${fstr(p.food)}\n🛡 Qo'riqchilar kuniga ${dailyFood(p.uid)} ta oziq yeydi\n\n🟢 Sotish: ${C.lot} oziq → ${money(C.fSell)}\n🔵 Sotib olish: ${C.lot} oziq ← ${money(C.fBuy)}\n\nHar hudud soatiga oziq beradi — uni «💴 Daromad» bo'limidan yig'asiz.`,[[[`🟢 Sotish ${C.lot}`,"fs:1"],[`🟢 Sotish ${C.lot*5}`,"fs:5"]],[[`🔵 Olish ${C.lot}`,"fb:1"],[`🔵 Olish ${C.lot*5}`,"fb:5"]],[["⬅️ Do'kon","shop"],BACK]])};
+H.fs=(p,n)=>{n=+n;consumeFood(p.uid);const a=C.lot*n;if(p.food<a){alertBox(`Oziq yetmaydi: ${a} ta kerak.`);return}p.food-=a;p.yuan+=C.fSell*n;alertBox(`🟢 ${a} oziq sotildi: +${money(C.fSell*n)}`);H.food(p)};
+H.fb=(p,n)=>{n=+n;const c=C.fBuy*n;if(p.yuan<c){alertBox(`Pul yetmaydi: ${money(c)} kerak.`);return}consumeFood(p.uid);p.yuan-=c;p.food+=C.lot*n;alertBox(`🔵 ${C.lot*n} oziq sotib olindi: −${money(c)}`);H.food(p)};
+H.shop_u=p=>{const L=[`👥 <b>Odam yollash</b>\n💴 Pulingiz: ${money(p.yuan)}   👥 ${mine(p.uid).length}/${C.maxM}\n`];for(const x of UO){const d=UNITS[x],b=UNITS[BEATS[x]];L.push(`${d.emoji} <b>${d.name}</b> — ${money(d.price)}\n   ⚔️${d.atk} ❤️${d.hp} 🛡${d.def} 💨${d.agi} 🍙${d.food}/kun | ${b.emoji} ${b.name}dan ustun`)}
+  L.push("\n🔄 Aylanma ustunlik: 🎒 → 🏏 → 🛵 → 👊 → 🎒 (ustun tur +50% zarba beradi)");show(L.join("\n"),[...UO.map(x=>[[`${UNITS[x].emoji} +1`,`buyu:${x}:1`],[`${UNITS[x].emoji} +5`,`buyu:${x}:5`]]),[["⬅️ Do'kon","shop"],BACK]])};
+H.buyu=(p,x,n)=>{n=+n;if(mine(p.uid).length+n>C.maxM){alertBox(`To'dada ko'pi bilan ${C.maxM} kishi bo'ladi.`);return}const c=UNITS[x].price*n;if(p.yuan<c){alertBox(`Pul yetmaydi: ${money(c)} kerak.`);return}p.yuan-=c;addMembers(p.uid,x,n);alertBox(`✅ ${n} ta ${UNITS[x].name} to'dangizga qo'shildi!`);H.shop_u(p)};
+H.shop_b=p=>{const L=[`🏍 <b>Mototsikllar</b>\n💴 Pulingiz: ${money(p.yuan)}\n`,"Hujumga faqat mototsikli bor a'zolar chiqadi (🛵 Mopedchining o'z mopedi bor).\n"];for(const k of BO){const b=BIKES[k],bn=Math.round((b.bonus-1)*100);L.push(`🏍 <b>${b.name}</b> — ${money(b.price)}${bn?` (+${bn}% zarba)`:""} — sizda: ${p.bikes[k]}`)}
+  show(L.join("\n"),[...BO.map(k=>[[`🏍 ${BIKES[k].name} +1`,`buyb:${k}`]]),[["⬅️ Do'kon","shop"],BACK]])};
+H.buyb=(p,k)=>{if(p.yuan<BIKES[k].price){alertBox(`Pul yetmaydi: ${money(BIKES[k].price)} kerak.`);return}p.yuan-=BIKES[k].price;p.bikes[k]++;alertBox(`✅ ${BIKES[k].name} sotib olindi!`);H.shop_b(p)};
+
+// --- hududlar
+const own=(p,tid)=>{const t=T(+tid);if(!t||t.owner!==p.uid){alertBox("Bu hudud endi sizniki emas.");return null}return t};
+H.terr=p=>{const ts=terrOf(p.uid);const L=[`🗺 <b>Hududlaringiz</b> (${ts.length}/${C.maxT})\n`],rows=[];for(const t of ts){const g=guardsAt(t.id).length,w=g?"":" ⚠️";L.push(`📍 <b>${esc(tname(t))}</b> ⭐${t.level} — ${Math.trunc(rate(t))} ¥/soat, 🛡 ${g} qo'riqchi${w}`+(t.bl?`, 🚧${t.bl} (${Math.trunc(t.bh)} HP)`:"")+(t.damage?`, 🔧 ${t.damage}%`:""));rows.push([[`📍 ${t.name} ⭐${t.level}${w}`,`t:${t.id}`]])}
+  if(!ts.length)L.push("Sizda hudud yo'q. Hududni faqat urushda egallash mumkin — raqib hududiga yoki egasiz ko'chaga bikelarda boring.");if(ts.length)rows.push([["⚖️ Uydagilarni teng taqsimlash","gdist"]]);rows.push([BACK]);L.push("\n⚠️ — qo'riqchisiz hudud (to'sig'i bo'lmasa, hujumda jangsiz qo'ldan ketadi!)");show(L.join("\n"),rows)};
+function terrView(p,t){settle(t);const g=guardsAt(t.id),my=g.filter(m=>m.owner===p.uid),al=g.length-my.length;
+  const L=[`📍 <b>${esc(tfull(t))}</b>\n`,`⭐ Daraja: ${t.level}/${C.maxL}`,`💴 Daromad: ${Math.trunc(rate(t))} ¥/soat (to'plangan: ${money(t.pending)})`,`🔧 Zarar: ${t.damage}%`,`🛡 Qo'riqchilar: ${countStr(countM(my))}`+(al?` + ittifoqdan ${al}`:""),`🛡 Himoya bonusi: +${Math.round(C.defB*100*(t.level-1))}% zarba`,t.bl?`🚧 To'siq: ${t.bl}-daraja — ${Math.trunc(t.bh)}/${C.bar[t.bl].hp} HP`:"🚧 To'siq yo'q — dushman to'g'ridan-to'g'ri kirib keladi"];
+  const a=activeOn(t.id);if(a)L.push(`\n🚨 <b>${esc(P(a.attacker).gang)}</b> hujumga kelmoqda! ⏱ ${left(a.arrive-now())}`);
+  const rows=[[["🛡 Qo'riqchilar",`g:${t.id}`]]];if(upC(t))rows.push([[`⬆️ Rivojlantirish → ⭐${t.level+1} (${money(upC(t))})`,`tup:${t.id}`]]);if(t.damage)rows.push([[`🔧 Ta'mirlash (${money(repC(t))})`,`trp:${t.id}`]]);
+  const nb=C.bar[t.bl+1];if(nb)rows.push([[`🚧 To'siq ${t.bl?"kuchaytirish":"qurish"} → ${t.bl+1} (${money(nb.cost)})`,`bar:${t.id}`]]);if(t.bl&&t.bh<C.bar[t.bl].hp)rows.push([[`🔨 To'siqni tiklash (${money(barRepC(t))})`,`barr:${t.id}`]]);
+  rows.push([[`💰 Sotish (${money(sellP(t))})`,`ts:${t.id}`],["🏳 Voz kechish",`ta:${t.id}`]],[["⬅️ Hududlar","terr"],BACK]);show(L.join("\n"),rows)}
+const barRepC=t=>Math.trunc((C.bar[t.bl].hp-t.bh)*C.barRep);
+H.bar=(p,id)=>{const t=own(p,id);if(!t)return;const nb=C.bar[t.bl+1];if(!nb){alertBox("To'siq allaqachon eng kuchli darajada.");return}if(activeOn(t.id)){alertBox("Dushman yo'lda — hozir qurilish qilib bo'lmaydi!");return}if(p.yuan<nb.cost){alertBox(`Pul yetmaydi: ${money(nb.cost)} kerak.`);return}
+  p.yuan-=nb.cost;t.bl++;t.bh=nb.hp;alertBox(`🚧 Ko'chaga kirishda ${t.bl}-darajali to'siq qurildi (${nb.hp} HP)!`);terrView(p,t)};
+H.barr=(p,id)=>{const t=own(p,id);if(!t||!t.bl)return;if(activeOn(t.id)){alertBox("Dushman yo'lda — hozir ta'mirlab bo'lmaydi!");return}const c=barRepC(t);if(p.yuan<c){alertBox(`Pul yetmaydi: ${money(c)} kerak.`);return}p.yuan-=c;t.bh=C.bar[t.bl].hp;alertBox("🔨 To'siq to'liq tiklandi!");terrView(p,t)};
+H.gdist=p=>{const ts=terrOf(p.uid);if(!ts.length)return;consumeFood(p.uid);if(p.food<=0){alertBox("🍙 Oziq yo'q — och yigitlar qo'riqqa chiqmaydi.");return}const hm=mine(p.uid).filter(m=>m.status==="home").sort((a,b)=>a.type<b.type?-1:1);if(!hm.length){alertBox("Uyda hech kim yo'q.");return}
+  const cnt={};for(const t of ts)cnt[t.id]=guardsAt(t.id,p.uid).length;for(const m of hm){const tid=+Object.keys(cnt).sort((a,b)=>cnt[a]-cnt[b])[0];cnt[tid]++;Object.assign(m,{status:"guard",tid,until:now()+C.guard*3600})}
+  alertBox(`⚖️ ${hm.length} kishi ${ts.length} ta hududga teng taqsimlandi.`);H.terr(p)};
+H.t=(p,id)=>{const t=own(p,id);if(t)terrView(p,t)};
+H.tup=(p,id)=>{const t=own(p,id);if(!t)return;const c=upC(t);if(!c){alertBox("Hudud allaqachon maksimal darajada.");return}if(p.yuan<c){alertBox(`Pul yetmaydi: ${money(c)} kerak.`);return}settle(t);p.yuan-=c;t.level++;alertBox(`⬆️ Hudud ⭐${t.level} darajaga ko'tarildi! Daromad: ${LI[t.level]} ¥/soat`);terrView(p,t)};
+H.trp=(p,id)=>{const t=own(p,id);if(!t||!t.damage)return;const c=repC(t);if(p.yuan<c){alertBox(`Pul yetmaydi: ${money(c)} kerak.`);return}settle(t);p.yuan-=c;t.damage=0;alertBox("🔧 Hudud to'liq ta'mirlandi!");terrView(p,t)};
+const canDrop=t=>{if(activeOn(t.id)){alertBox("Hududga hujum ketmoqda — hozir buni qilib bo'lmaydi!");return false}return true};
+H.ts=(p,id)=>{const t=own(p,id);if(t&&canDrop(t))show(`💰 <b>${esc(tname(t))}</b> hududini ${money(sellP(t))}ga sotasizmi?\nQo'riqchilar uyga qaytadi, to'plangan daromad yig'ib olinadi.`,[[["✅ Ha, sotaman",`tsy:${t.id}`],["❌ Yo'q",`t:${t.id}`]]])};
+H.tsy=(p,id)=>{const t=own(p,id);if(!t||!canDrop(t))return;settle(t);const tot=sellP(t)+Math.trunc(t.pending);freeT(t.id);p.yuan+=tot;alertBox(`💰 Hudud sotildi: +${money(tot)}`);H.terr(p)};
+H.ta=(p,id)=>{const t=own(p,id);if(t&&canDrop(t))show(`🏳 <b>${esc(tname(t))}</b> hududidan tekinga voz kechasizmi?\nTo'plangan daromad yig'ib olinadi, qo'riqchilar uyga qaytadi.`,[[["✅ Ha",`tay:${t.id}`],["❌ Yo'q",`t:${t.id}`]]])};
+H.tay=(p,id)=>{const t=own(p,id);if(!t||!canDrop(t))return;settle(t);p.yuan+=Math.trunc(t.pending);freeT(t.id);alertBox("🏳 Hududdan voz kechdingiz.");H.terr(p)};
+function access(p,t){if(!t||!t.owner)return null;if(t.owner===p.uid)return"own";if(sameAlly(p,P(t.owner))&&(S.atk.some(a=>a.tid===t.id&&!a.done&&a.hord)||guardsAt(t.id,p.uid).length))return"ally";return null}
+function guardsView(p,tid,step=1){const t=T(+tid),ac=access(p,t);if(!ac){alertBox("Bu hududga odam yubora olmaysiz.");return}consumeFood(p.uid);const my=guardsAt(t.id,p.uid),on=countM(my),h=homeC(p.uid);const L=[`🛡 <b>${esc(tname(t))}</b> — qo'riqchilar\n`];
+  if(ac==="ally")L.push(`🤝 Ittifoqdosh <b>${esc(P(t.owner).gang)}</b> hududiga yordam\n`);L.push(`🛡 Qo'riqda: ${countStr(on)}`);if(my.length)L.push(`⏳ Birinchi guruh ${left(Math.min(...my.map(m=>m.until))-now())}dan keyin dam olishga ketadi`);
+  L.push(`🏠 Uyda: ${countStr(h)}`,`\n🍙 Oziq: ${fstr(p.food)} — barcha qo'riqchilaringiz kuniga ${dailyFood(p.uid)} ta yeydi`,`\n➕ — qo'riqqa yuborish, ➖ — chaqirib olish. Qo'riqchilar ${C.guard} soatdan keyin o'zlari ham dam olishga ketadi.`);
+  const rows=[STEPS.map(n=>[(n===step?"✅ ":"")+`${n} tadan`,`g:${t.id}:${n}`])];for(const x of UO.filter(x=>h[x]||on[x])){const e=UNITS[x].emoji;rows.push([[`➖${step}${e}`,on[x]?`gc:${t.id}:${x}:${step}`:"noop"],[`${e} ${on[x]} | 🏠${h[x]}`,"noop"],[`➕${step}${e}`,h[x]?`gs:${t.id}:${x}:${step}`:"noop"]])}
+  rows.push([["🛡 Hammasini yuborish",`ga:${t.id}`],["🏠 Hammasini chaqirish",`gr:${t.id}`]],[ac==="own"?["⬅️ Hudud",`t:${t.id}`]:BACK]);show(L.join("\n"),rows)}
+const STEPS=[1,5,10],stp=n=>STEPS.includes(+n)?+n:1;
+H.g=(p,id,n)=>guardsView(p,id,stp(n));
+function doSend(p,id,types,n){if(!access(p,T(+id))){alertBox("Bu hududga odam yubora olmaysiz.");return}consumeFood(p.uid);if(p.food<=0){alertBox("🍙 Oziq yo'q — och yigitlar qo'riqqa chiqmaydi. Oziq yig'ing yoki bozordan sotib oling.");return}let s=0;for(const x of types)s+=sendGuards(p.uid,+id,x,n);toastMsg(`🛡 ${s} ta a'zo qo'riqqa chiqdi`);guardsView(p,id,stp(n))}
+H.gs=(p,id,x,n)=>doSend(p,id,[x],+n);
+H.ga=(p,id)=>doSend(p,id,UO,0);
+H.gc=(p,id,x,n)=>{const k=recall(p.uid,+id,x,+n);toastMsg(`🏠 ${k} ta a'zo chaqirib olindi`);guardsView(p,id,stp(n))};
+H.gr=(p,id)=>{const n=recall(p.uid,+id);toastMsg(`🏠 ${n} ta a'zo uyiga dam olishga ketdi`);guardsView(p,id)};
+
+// --- urush
+H.war=p=>{const h=homeC(p.uid),fb=freeBikes(p);const L=["⚔️ <b>To'dalar urushi</b>\n",`Holat: ${S.war?"🔥 <b>OCHIQ</b>":"🕊 yopiq — admin urushni yoqqanda e'lon qilinadi"}`,`🏠 Hujumga tayyor (uyda): ${countStr(h)}`,`🏍 Bo'sh mototsikllar: ${sum(fb)} ta (🛵 mopedchilarga kerak emas)`,`🗺 Hududlar + yo'ldagi hujumlar: ${slots(p.uid)}/${C.maxT}`];
+  const my=S.atk.filter(a=>a.attacker===p.uid&&!a.done);if(my.length){L.push("\n🏍 <b>Yo'ldagi hujumlaringiz:</b>");for(const a of my)L.push(`• ${esc(tname(T(a.tid)))} — ⏱ ${left(a.arrive-now())}`)}
+  show(L.join("\n"),[...(S.war?[[["🎯 Nishon tanlash","wt:0"]]]:[]),[BACK]])};
+H.wt=p=>{const g=Object.values(S.players).filter(x=>x.uid!==p.uid&&!x.banned&&tcount(x.uid)&&!sameAlly(p,x)).sort((a,b)=>tcount(b.uid)-tcount(a.uid)).slice(0,8);
+  show((g.length?"🎯 <b>Qaysi to'daga hujum qilamiz?</b>":"Hujum qilsa bo'ladigan to'da yo'q.")+"\n\n🏙 Egasiz ko'chalarni ham faqat urush paytida, bikelarda borib egallash mumkin.",[...g.map(x=>[[`🏴 ${x.gang} — 🗺 ${tcount(x.uid)}`,`wg:${x.uid}`]]),[["🔎 To'da qidirish","wsearch"],["🏙 Egasiz ko'cha","wf"]],[["⬅️ Urush","war"],BACK]])};
+H.wsearch=p=>{FSM.set(p.uid,"wsearch");show("🔎 To'da yoki sardor nomini (yoki uning bir qismini) yozing:",[[["❌ Bekor qilish","wt:0"]]])};
+H.wf=p=>{const f=S.terr.filter(t=>!t.owner).sort(()=>Math.random()-.5).slice(0,6);show(f.length?"🏙 <b>Egasiz ko'chalar</b>\n\nBu ko'chalarni hech kim qo'riqlamaydi — bikelarda yetib borsangiz, jangsiz sizniki bo'ladi. Lekin yo'lda kimdir sizdan oldin egallab olishi mumkin!":"Egasiz ko'cha qolmadi — faqat boshqa to'dalardan tortib olish mumkin.",[...f.map(t=>[[`🏙 ${t.ward}, ${t.name}`,`ac:${t.id}:0:0:0:0`]]),[["🔄 Boshqa ko'chalar","wf"]],[["⬅️ To'dalar","wt:0"],BACK]])};
+H.wg=(p,id)=>{const g=P(+id);const ts=terrOf(g.uid);show([`🏴 <b>${esc(g.gang)}</b> (${esc(g.name)}) — ${ROLES[g.role]}\n`,...ts.map(t=>`📍 ${esc(tname(t))} ⭐${t.level} — 🛡 ${guardsAt(t.id).length} qo'riqchi`+(t.bl?`, 🚧 to'siq ${t.bl}-daraja (${Math.trunc(t.bh)} HP)`:"")),"\nℹ️ Qo'riqchilar soni ko'rinadi, turlari esa jangda ma'lum bo'ladi.\n🚧 To'siqni avval buzish kerak (🏏 kaltakchilar tezroq buzadi). Katta janglarda politsiya kelishi ehtimoli oshadi!"].join("\n"),
+  [...ts.map(t=>[[`⚔️ ${t.name} ⭐${t.level}`,`ac:${t.id}:0:0:0:0`]]),[["⬅️ To'dalar","wt:0"],BACK]])};
+const enc=(tid,c)=>`ac:${tid}:`+UO.map(x=>c[x]).join(":");
+H.ac=(p,tid,...n)=>{tid=+tid;const t=T(tid);if(!t){alertBox("Hudud topilmadi.");return}const o=t.owner?P(t.owner):null,h=homeC(p.uid),fb=sum(freeBikes(p));const c={};UO.forEach((x,i)=>c[x]=Math.min(+n[i]||0,h[x]));const riders=sum(c)-c.mopedchi;
+  const L=["⚔️ <b>Hujum tarkibi</b>",`🎯 ${esc(tfull(t))} ⭐${t.level}`,(o?`🏴 Egasi: <b>${esc(o.gang)}</b> — 🛡 ${guardsAt(tid).length} qo'riqchi\n`:"🏙 Egasiz ko'cha — yetib borgan birinchi to'daniki bo'ladi\n"),`Tanlandi: ${countStr(c)} (${sum(c)} kishi)`,`🏍 Mototsikl: ${riders}/${fb} (🛵 mopedchilar o'z mopedida)`,(t.bl?`🚧 To'siq: ${t.bl}-daraja, ${Math.trunc(t.bh)} HP — ${C.siegeR} hujumda buzilmasa, chekinasiz\n`:"")+`🚓 Politsiya kelish ehtimoli: ~${Math.trunc(polChance(sum(c)+guardsAt(tid).length)*100)}%`,`⏱ Yo'lda: ${C.travel} daqiqa`+(o?" — raqib bu vaqtda yordam chaqira oladi!":"")];
+  const rows=UO.map(x=>{const e=UNITS[x].emoji,can=c[x]<h[x]&&(x==="mopedchi"||riders<fb);return[[`➖${e}`,enc(tid,{...c,[x]:Math.max(0,c[x]-1)})],[`${e} ${c[x]}/${h[x]}`,"noop"],[`➕${e}`,can?enc(tid,{...c,[x]:c[x]+1}):"noop"]]});
+  const mx={...c,mopedchi:h.mopedchi};let fr=fb;for(const x of["kaltakchi","bezori","talaba"]){mx[x]=Math.min(h[x],fr);fr-=mx[x]}rows.push([["⚡ Maksimal",enc(tid,mx)],["♻️ Tozalash",`ac:${tid}:0:0:0:0`]]);
+  if(sum(c))rows.push([["🚀 HUJUMGA!","go:"+enc(tid,c).slice(3)]]);rows.push([["⬅️ Orqaga",o?`wg:${o.uid}`:"wf"],BACK]);show(L.join("\n"),rows)};
+H.go=(p,tid,...n)=>{tid=+tid;const c={};UO.forEach((x,i)=>c[x]=+n[i]||0);const a=launch(p,tid,c);if(typeof a==="string"){alertBox("❌ "+a);return}const t=T(tid),d=t.owner?P(t.owner):null;
+  show(`🏍💨 <b>${esc(p.gang)}</b> to'dasi yo'lga chiqdi!\n\n🎯 ${esc(tfull(t))}\n👥 ${countStr(c)}\n⏱ ${C.travel} daqiqadan keyin jang boshlanadi. Natija sizga yuboriladi.`,[[["⚔️ Urush","war"],BACK]]);if(!d)return;
+  const rows=[[["🛡 Qo'riqchi yuborish",`g:${tid}`]]];if(d.role==="kapitan")rows.push([["📣 Qo'mondondan yordam so'rash",`hr:${a.id}`]]);else if(d.role==="qomondon")rows.push([["📣 Kapitanlarni yordamga chaqirish",`ho:${a.id}`]]);
+  notify(d.uid,`🚨 <b>HUJUM!</b>\n\n<b>${esc(p.gang)}</b> to'dasi bikelarini minib <b>${esc(tname(t))}</b> hududingizga yo'lga chiqdi!\n👥 Hujumchilar: ${sum(c)} kishi\n⏱ ${C.travel} daqiqadan keyin yetib keladi.\n🛡 Hozir hududda: ${guardsAt(tid).length} qo'riqchi`,rows)};
+const live=id=>{const a=S.atk.find(x=>x.id===+id);if(!a||a.done){alertBox("Bu jang allaqachon tugagan.");return null}return a};
+H.hr=(p,id)=>{const a=live(id);if(!a)return;const t=T(a.tid);if(t.owner!==p.uid||p.role!=="kapitan"){alertBox("Yordam so'ray olmaysiz.");return}if(a.hreq){alertBox("Qo'mondonga allaqachon xabar yuborilgan.");return}a.hreq=true;
+  notify(p.cmd,`📣 <b>Kapitan ${esc(p.name)}</b> (${esc(p.gang)}) yordam so'ramoqda!\n\n🚨 <b>${esc(P(a.attacker).gang)}</b> to'dasi ${esc(tname(t))} hududiga hujumga kelmoqda.\n⏱ ${left(a.arrive-now())} qoldi.`,[[["✅ Yordamga borish buyrug'i",`ho:${a.id}`]],[["❌ Rad etish",`hn:${a.id}`]]]);alertBox("📣 Qo'mondonga xabar yuborildi!")};
+H.ho=(p,id)=>{const a=live(id);if(!a)return;const t=T(a.tid),o=P(t.owner);if(p.role!=="qomondon"||!sameAlly(p,o)){alertBox("Faqat qo'mondon buyruq bera oladi.");return}if(a.hord){alertBox("Buyruq allaqachon berilgan.");return}a.hord=true;
+  const txt=`⚔️ <b>Qo'mondon buyrug'i!</b>\n\nIttifoqdoshimiz <b>${esc(o.gang)}</b>ning ${esc(tname(t))} hududiga <b>${esc(P(a.attacker).gang)}</b> hujum qilmoqda!\n⏱ ${left(a.arrive-now())} qoldi. Ko'ngillilar, odam yuboring!`;
+  for(const m of allyMembers(p.cmd))if(m.uid!==o.uid&&m.uid!==p.uid)notify(m.uid,txt,[[["🤝 Ko'ngilli: odam yuborish",`g:${t.id}`]]]);if(o.uid!==p.uid)notify(o.uid,"✅ Qo'mondon yordamga borishga buyruq berdi! Ko'ngillilar yo'lda.");
+  show(txt.replace("Ko'ngillilar, odam yuboring!","Buyruq barcha kapitanlarga yuborildi.")+(o.uid!==p.uid?"\n\nSiz ham odam yuborishingiz mumkin:":""),[[["🛡 Odam yuborish",`g:${t.id}`]],[BACK]])};
+H.hn=(p,id)=>{const a=live(id);if(!a||p.role!=="qomondon")return;const t=T(a.tid);if(t.owner)notify(t.owner,"❌ Qo'mondon yordam yuborishni rad etdi. O'z kuchingizga tayaning!");show("❌ Yordam rad etildi.",[[BACK]])};
+
+// --- ittifoq
+function setSardor(u){const p=P(u);if(p.cmd)for(const o of allyMembers(p.cmd))if(o.uid!==u)for(const[a,b]of[[u,o.uid],[o.uid,u]])for(const m of S.mem)if(m.owner===a&&m.status==="guard"&&T(m.tid).owner===b){m.status="home";m.tid=null;m.until=null}p.role="sardor";p.cmd=null}
+function aloneCheck(c){if(allyMembers(c).every(m=>m.uid===c)){setSardor(c);notify(c,"ℹ️ Ittifoqingizda kapitan qolmadi — ittifoq tarqaldi, siz yana sardorsiz.")}}
+H.ally=p=>{const tc=tcount(p.uid),rows=[];let L;
+  if(p.role==="sardor"){L=["🤝 <b>Ittifoq</b>\n","Siz hech qaysi ittifoqda emassiz.\n",`👑 Qo'mondon bo'lish uchun kamida ${C.cmdMin} ta hudud kerak (sizda ${tc}).`,`Qo'mondon ittifoq tuzadi, kapitanlar daromadidan ${C.tax*100}% ulush oladi.`,"\nYoki biror qo'mondon sizga taklif yuborishini kuting."];if(tc>=C.cmdMin)rows.push([["📨 Ittifoqqa taklif yuborish","ally_inv"]])}
+  else{const ms=allyMembers(p.cmd);let tt=0;L=[`🤝 <b>${esc(P(p.cmd).gang)} ittifoqi</b>\n`];for(const m of ms){const n=tcount(m.uid);tt+=n;L.push(`${ROLES[m.role]} ${esc(m.name)} — 🏴 ${esc(m.gang)}, 🗺 ${n}`)}L.push(`\n🗺 Ittifoq hududlari: ${tt} ta`);
+    if(p.role==="qomondon"){L.push(`💴 Kapitanlardan olingan ulush: ${money(p.tax)}`);rows.push([["📨 Taklif yuborish","ally_inv"]]);if(ms.length>1)rows.push([["🚪 Kapitanni chiqarish","ally_kick"]])}
+    else{L.push(`Daromadingizning ${C.tax*100}% qo'mondonga o'tadi.`);rows.push([["🤝 Tinch tark etishni so'rash","lr"]],[["🗡 Keskin chiqish (xiyonat)","lx"]])}}
+  rows.push([BACK]);show(L.join("\n"),rows)};
+H.ally_inv=p=>{if(p.role==="kapitan")return;if(p.role==="sardor"&&tcount(p.uid)<C.cmdMin){alertBox(`Qo'mondon bo'lish uchun kamida ${C.cmdMin} ta hudud kerak.`);return}FSM.set(p.uid,"ally_inv");show("📨 Ittifoqqa taklif qilmoqchi bo'lgan <b>to'da nomini</b> yozing:",[[["❌ Bekor qilish","menu"]]])};
+H.ai=(p,id)=>{const iv=P(+id);if(p.role!=="sardor"){alertBox("Siz allaqachon ittifoqdasiz.");return}if(!iv||iv.role==="kapitan"||(iv.role==="sardor"&&tcount(iv.uid)<C.cmdMin)){alertBox("Taklif endi kuchda emas.");return}
+  iv.role="qomondon";iv.cmd=iv.uid;p.role="kapitan";p.cmd=iv.uid;notify(iv.uid,`🤝 <b>${esc(p.gang)}</b> taklifingizni qabul qildi! ${esc(p.name)} endi sizning kapitaningiz. Siz — 👑 Qo'mondon!`);
+  show(`🤝 Siz <b>${esc(iv.gang)}</b> ittifoqiga qo'shildingiz! Lavozimingiz: 🎖 Kapitan.`,[[["🤝 Ittifoq","ally"],BACK]])};
+H.ad=(p,id)=>{notify(+id,`❌ <b>${esc(p.gang)}</b> ittifoq taklifingizni rad etdi.`);show("❌ Taklif rad etildi.",[[BACK]])};
+H.lr=p=>{if(p.role!=="kapitan")return;notify(p.cmd,`🤝 Kapitan <b>${esc(p.name)}</b> (${esc(p.gang)}) ittifoqni tinch tark etish uchun siz bilan kelishmoqchi.`,[[["✅ Ruxsat berish",`la:${p.uid}`],["❌ Rad etish",`ln:${p.uid}`]]]);alertBox("📨 So'rov qo'mondonga yuborildi.")};
+H.la=(p,id)=>{const c=P(+id);if(!c||c.cmd!==p.uid||c.role!=="kapitan"){alertBox("So'rov endi kuchda emas.");return}setSardor(c.uid);notify(c.uid,"🤝 Qo'mondon ruxsat berdi — siz ittifoqni tinch tark etdingiz. Endi yana sardorsiz.");show(`✅ ${esc(c.name)} ittifoqni tinch tark etdi.`,[[BACK]]);aloneCheck(p.uid)};
+H.ln=(p,id)=>{notify(+id,"❌ Qo'mondon ittifoqdan chiqishingizga rozi bo'lmadi.");show("❌ So'rov rad etildi.",[[BACK]])};
+H.lx=p=>{if(p.role==="kapitan")show("🗡 <b>Keskin chiqish</b>\n\nQo'mondon bilan kelishmasdan chiqsangiz, bu <b>xiyonat</b> hisoblanadi: qo'mondon va butun ittifoqqa xabar boradi, profilingizda xiyonat belgisi qoladi.\n\nRostdan ham chiqasizmi?",[[["🗡 Ha, chiqaman","lxy"],["❌ Yo'q","ally"]]])};
+H.lxy=p=>{if(p.role!=="kapitan")return;const c=p.cmd;setSardor(p.uid);p.betrayals++;const txt=`⚠️ <b>XIYONAT!</b>\n\nKapitan <b>${esc(p.name)}</b> (${esc(p.gang)}) bizga xiyonat qildi va ittifoqni tark etdi!`;for(const m of allyMembers(c))notify(m.uid,txt);show("🗡 Siz ittifoqni tark etdingiz. Endi mustaqil sardorsiz.",[[BACK]]);aloneCheck(c)};
+H.ally_kick=p=>{if(p.role!=="qomondon")return;show("Qaysi kapitanni ittifoqdan chiqarasiz?",[...allyMembers(p.uid).filter(m=>m.role==="kapitan").map(m=>[[`🚪 ${m.name} — ${m.gang}`,`ak:${m.uid}`]]),[["⬅️ Ittifoq","ally"]]])};
+H.ak=(p,id)=>{const c=P(+id);if(!c||c.cmd!==p.uid||c.role!=="kapitan")return;setSardor(c.uid);notify(c.uid,"🚪 Qo'mondon sizni ittifoqdan chiqardi. Endi yana mustaqil sardorsiz.");show(`🚪 ${esc(c.name)} ittifoqdan chiqarildi.`,[[["🤝 Ittifoq","ally"],BACK]]);aloneCheck(p.uid)};
+
+// --- admin
+const panel=()=>[`🛠 <b>Admin panel</b>\n\n⚔️ Urush: ${S.war?"🔥 OCHIQ":"🕊 yopiq"}\n🧾 Tasdiq kutayotgan to'lovlar: ${S.orders.filter(o=>o.status==="pending").length}`,[[[S.war?"🕊 Urushni to'xtatish":"🔥 Urushni boshlash","adm_war"]],[["📊 Statistika","adm_stats"]],[["📢 Hammaga xabar","adm_bc"],["💴 Pul berish","adm_give"]],[["🚫 Bloklash","adm_ban"],["✅ Blokdan chiqarish","adm_unban"]],[[`🧾 To'lovlar (${S.orders.filter(o=>o.status==="pending").length})`,"adm_orders"],["💎 VIP pack berish","adm_vip"]],[BACK]]];
+const admBack=[[["🛠 Admin panel","adm"]]];
+H.adm=p=>{FSM.clear(p.uid);const[t,r]=panel();show(t,r)};
+H.adm_war=p=>{S.war=!S.war;const txt=S.war?"🔥 <b>TO'DALAR URUSHI BOSHLANDI!</b>\n\nBikelaringizni minib jangga chiqing! Qo'riqchilaringizni hududlarga yuborishni unutmang. ⚔️":"🕊 <b>Urush tugadi.</b>\n\nTo'dalar ko'chalarga qaytdi. Kuch to'plang — keyingi urushga tayyorlaning!";
+  const[t,r]=panel();show(t,r);for(const x of Object.values(S.players))if(!x.banned)notify(x.uid,txt,[[["⚔️ Urush","war"]]]);gsend("bot",txt);toastMsg("Guruhga ham e'lon yuborildi")};
+H.adm_stats=()=>{const pl=Object.values(S.players);show(`📊 <b>Statistika</b>\n\n👤 O'yinchilar: ${pl.length} (bloklangan: ${pl.filter(x=>x.banned).length})\n🗺 Egallangan hududlar: ${S.terr.filter(t=>t.owner).length}/${S.terr.length}\n👥 Jami a'zolar: ${S.mem.length}\n💴 Muomaladagi pul: ${money(pl.reduce((s,x)=>s+x.yuan,0))}\n🤝 Ittifoqlar: ${pl.filter(x=>x.role==="qomondon").length}\n🏍 Yo'ldagi hujumlar: ${S.atk.filter(a=>!a.done).length}\n⚔️ O'tgan janglar: ${S.atk.filter(a=>a.done).length}\n👑 Faol VIP: ${pl.filter(isVip).length}\n💎 Sotilgan packlar: ${S.orders.filter(o=>o.status==="approved"&&o.price>0).length} ta — ${som(S.orders.filter(o=>o.status==="approved").reduce((a,o)=>a+o.price,0))}\n🧾 Tasdiq kutayotgan: ${S.orders.filter(o=>o.status==="pending").length}`,admBack)};
+const PR={adm_bc:"📢 Barcha o'yinchilarga yuboriladigan xabarni yozing:",adm_give:"💴 Format: <code>ID summa</code> yoki <code>To'da_nomi summa</code>\nMasalan: <code>Shamol 5000</code>  (ID lar: siz 1, Aziz 2, Bekzod 3, Jasur 4)",adm_ban:"🚫 Bloklanadigan o'yinchi ID raqami yoki to'da nomini yozing:",adm_unban:"✅ Blokdan chiqariladigan o'yinchi ID raqami yoki to'da nomini yozing:",adm_vip:"💎 Format: <code>ID pack</code> yoki <code>To'da_nomi pack</code>\nPacklar: start, bronza, kumush, oltin, vip30\nMasalan: <code>Shamol oltin</code> (to'lovsiz sovg'a)"};
+for(const k in PR)H[k]=p=>{FSM.set(p.uid,k);show(PR[k],[[["❌ Bekor qilish","adm"]]])};
+const findP=s=>{s=s.trim();return/^\d+$/.test(s)&&P(+s)||byGang(s)};
+function admText(u,st,raw){if(st==="adm_bc"){FSM.clear(u);let n=0;for(const x of Object.values(S.players))if(!x.banned){notify(x.uid,"📢 <b>Admin xabari</b>\n\n"+esc(raw));n++}send(u,`✅ ${n} ta o'yinchiga yuborildi.`,admBack);return}
+  if(st==="adm_give"){const i=raw.trim().lastIndexOf(" "),who=raw.trim().slice(0,i),am=raw.trim().slice(i+1);if(i<1||!/^-?\d+$/.test(am)){send(u,"❗ Format: <code>ID summa</code>",admBack);return}const p=findP(who);if(!p){send(u,"❗ O'yinchi topilmadi.",admBack);return}
+    FSM.clear(u);p.yuan+=+am;notify(p.uid,`🎁 Admin sizga ${money(+am)} berdi!`);send(u,`✅ ${esc(p.gang)} to'dasiga ${money(+am)} berildi.`,admBack);return}
+  if(st==="adm_vip"){const i=raw.trim().lastIndexOf(" "),who=raw.trim().slice(0,i),k=raw.trim().slice(i+1).toLowerCase();if(i<1||!PACKS[k]){send(u,"❗ Format: <code>ID pack</code>. Packlar: start, bronza, kumush, oltin, vip30",admBack);return}const p=findP(who);if(!p){send(u,"❗ O'yinchi topilmadi.",admBack);return}
+    FSM.clear(u);S.orders.push({id:(S.orders.length?Math.max(...S.orders.map(x=>x.id)):0)+1,uid:p.uid,pack:k,price:0,status:"approved",created:now()});notify(p.uid,"🎁 Admin sizga sovg'a qildi!\n\n"+applyPack(p.uid,k));send(u,`✅ ${esc(p.gang)} to'dasiga ${PACKS[k].title} berildi.`,admBack);return}
+  const ban=st==="adm_ban";const p=findP(raw);FSM.clear(u);if(!p){send(u,"❗ O'yinchi topilmadi.",admBack);return}p.banned=ban;send(u,`${ban?"🚫 Bloklandi":"✅ Blokdan chiqarildi"}: ${esc(p.gang)}`,admBack)}
+
+// ============================================================ guruh chati (/status)
+function gsend(from,text,rows){S.group.push({id:S.seq.msg++,from,text,rows:rows||null});if(S.group.length>80)S.group.splice(0,S.group.length-80)}
+function onGroup(u,raw){gsend(u,esc(raw));const p=P(u);const cmd=(raw.trim().split(/\s+/)[0]||"").split("@")[0].toLowerCase();if(cmd!=="/status"||(p&&p.banned))return;
+  if(!p){gsend("bot",`${esc(NAMES[u])}, siz hali o'yinda ro'yxatdan o'tmagansiz.`,[[["🏯 O'yinni boshlash","open_bot"]]]);return}
+  const ts=terrOf(u);gsend("bot",statusText(p)+(ts.length?"\n\n📍 "+ts.map(t=>`${esc(tname(t))} ⭐${t.level}`).join("\n📍 "):""))}
+
+// ============================================================ ko'rinish
+const $=id=>document.getElementById(id);
+const chatEl=$("chat");
+const NAMES={1:"Siz",2:"Aziz",3:"Bekzod",4:"Jasur"};
+function renderChat(){const grp=S.view==="group";const msgs=grp?S.group:S.chats[S.me];const mineM=m=>grp?m.from===S.me:m.from==="me";const nm=m=>grp&&!mineM(m)?`<div class="nm">${m.from==="bot"?"Tokyo Revengers bot":esc(NAMES[m.from])}</div>`:"";
+  chatEl.innerHTML=msgs.map(m=>`<div class="m ${mineM(m)?"me":""}" data-id="${m.id}"><div class="bub">${nm(m)}${m.text}</div>${m.rows?`<div class="kb">${m.rows.map(r=>`<div class="kr">${r.map(([t,d])=>`<button class="${d.startsWith("url:")?"url":""}" data-cb="${esc(d)}">${esc(t)}</button>`).join("")}</div>`).join("")}</div>`:""}</div>`).join("")||`<p class="note" style="text-align:center">${grp?"Guruh jim. /status yozib ko'ring.":"Chat bo'sh — pastdagi /start ni bosing."}</p>`;
+  $("ttl").textContent=grp?"Tokyo Revengers guruhi":"Tokyo Revengers";$("sub").textContent=grp?"guruh, 4 a'zo":"bot";$("ava").textContent=grp?"👥":"TR";
+  for(const b of $("tabs").children)b.setAttribute("aria-pressed",String(b.dataset.view===S.view));
+  $("qk").innerHTML=(grp?["/status"]:["/start","/menu","/admin","/paysupport"]).map(q=>`<button data-q="${q}">${q}</button>`).join("");
+  if(stick){chatEl.scrollTop=chatEl.scrollHeight;stick=false}}
+function renderSide(){$("acc").innerHTML=[1,2,3,4].map(u=>{const p=P(u),n=S.unread[u]||0;return`<button aria-pressed="${u===S.me}" data-acc="${u}"><b>${NAMES[u]}${u===ADMIN?" · admin":""}</b><small>${p?`${esc(p.gang)} · ${ROLES[p.role]}`:"ro'yxatdan o'tmagan"}</small>${n?`<span class="badge">${n}</span>`:""}</button>`}).join("");
+  const d=new Date(S.t*1000);$("clock").textContent=d.toLocaleString("uz-UZ",{weekday:"short",hour:"2-digit",minute:"2-digit"});
+  const s=S.subs[S.me];$("subs").innerHTML=`<label><input type="checkbox" data-sub="ch" ${s.ch?"checked":""}> Kanalga obuna</label><label><input type="checkbox" data-sub="gr" ${s.gr?"checked":""}> Guruhga a'zo</label>`;
+  $("who").textContent=NAMES[S.me]+" sifatida"}
+function render(){renderChat();renderSide();if(altText){$("alt").textContent=altText;$("alert").classList.add("on");altText=null}if(toastText){const t=$("toast");t.textContent=toastText;t.classList.add("on");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("on"),1800);toastText=null}save()}
+function save(){try{localStorage.setItem("tr-sim-v5",JSON.stringify(S))}catch(e){}}
+$("units").innerHTML=`<tr><th>Tur</th><th>Zarba</th><th>HP</th><th>Chidam</th><th>Chaqqon</th><th>Oziq/kun</th><th>Narx</th></tr>`+UO.map(x=>{const u=UNITS[x];return`<tr><td>${u.emoji} ${u.name}</td><td>${u.atk}</td><td>${u.hp}</td><td>${u.def}</td><td>${u.agi}</td><td>${u.food}</td><td>${money(u.price)}</td></tr>`}).join("");
+chatEl.addEventListener("click",e=>{const b=e.target.closest("button[data-cb]");if(!b)return;if(b.dataset.cb==="open_bot"){S.view="bot";stick=true;onText(S.me,"/start");render();return}if(S.view==="group")return;const mid=+b.closest(".m").dataset.id;onCb(S.me,mid,b.dataset.cb);render()});
+$("tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-view]");if(!b)return;S.view=b.dataset.view;stick=true;render()});
+const say=v=>{stick=true;if(S.view==="group")onGroup(S.me,v);else onText(S.me,v);render()};
+$("form").addEventListener("submit",e=>{e.preventDefault();const v=$("txt").value.trim();if(!v)return;$("txt").value="";say(v)});
+$("qk").addEventListener("click",e=>{const b=e.target.closest("button[data-q]");if(b)say(b.dataset.q)});
+$("acc").addEventListener("click",e=>{const b=e.target.closest("button[data-acc]");if(!b)return;S.me=+b.dataset.acc;S.unread[S.me]=0;stick=true;render()});
+$("subs").addEventListener("change",e=>{const k=e.target.dataset.sub;if(k){S.subs[S.me][k]=e.target.checked;render()}});
+document.querySelector(".side").addEventListener("click",e=>{const b=e.target.closest("button[data-skip]");if(!b)return;S.t+=+b.dataset.skip;tick();stick=true;render()});
+$("reset").addEventListener("click",()=>{fresh();stick=true;render()});
+$("altok").addEventListener("click",()=>$("alert").classList.remove("on"));
+setInterval(()=>{S.t+=5;const before=JSON.stringify(S.unread)+S.chats[S.me].length;tick();if(JSON.stringify(S.unread)+S.chats[S.me].length!==before)render();else renderSide()},5000);
+// osmono'par silueti
+(()=>{let s=7,r=()=>(s=s*16807%2147483647)/2147483647,h="";for(let x=0;x<1200;){const w=30+r()*60,ht=60+r()*140;h+=`<rect x="${x}" y="${220-ht}" width="${w}" height="${ht}" fill="#1a1a22"/>`;for(let wy=220-ht+10;wy<210;wy+=16)for(let wx=x+6;wx<x+w-8;wx+=12)if(r()<.22)h+=`<rect x="${wx}" y="${wy}" width="5" height="7" fill="${r()<.15?"#d7263d":"#f2ede4"}" opacity="${.25+r()*.5}"/>`;x+=w+2}
+  $("sky").innerHTML=`<defs><linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f0e13"/><stop offset="1" stop-color="#2a0f17"/></linearGradient></defs><rect width="1200" height="220" fill="url(#gl)"/><circle cx="980" cy="60" r="34" fill="#d7263d" opacity=".85"/>${h}`})();
+let boot=null;try{boot=JSON.parse(localStorage.getItem("tr-sim-v5")||"null")}catch(e){}
+const ok=d=>d&&d.players&&d.terr&&d.pol&&d.orders;const start=d=>{if(ok(d))S=d;else if(ok(boot))S=boot;else fresh();stick=true;render()};
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>

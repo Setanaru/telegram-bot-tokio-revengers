@@ -1,0 +1,331 @@
+"""🦸 Personajlar: hujumni yoki ko'cha himoyasini boshqaradi, o'z turidagi yigitlarni kuchaytiradi. Ro'yxati va sonlari — data.py da."""
+import random
+from collections import Counter
+
+from . import db, game
+from .data import *  # noqa: F401,F403
+
+DAY = 86400
+esc = game.esc
+
+
+def info(h) -> dict:
+    return HEROES.get(h["key"]) or INV_HEROES[h["key"]]
+
+
+def name(h) -> str:
+    return f"{info(h)['emoji']} {info(h)['name']}"
+
+
+def flock(hs) -> str:
+    """Bir nechta personaj qisqa: har birining o'z emojisi va soni (emoji×soni)."""
+    n = Counter(info(h)["emoji"] for h in hs)
+    return " ".join(e + (f"×{k}" if k > 1 else "") for e, k in n.most_common())
+
+
+def level(h) -> int:
+    return 1 + sum(h[s] for s in HERO_STATS)
+
+
+def skill(h, locked=False):
+    """🔥 Skilli (nomi, zarba +%, zarar −%, o'z zarbasi ×) yoki None. locked=True — hali ochilmaganini ham qaytaradi."""
+    s = HERO_SKILLS.get(h["key"])
+    return s if s and (locked or level(h) >= HERO_SKILL_LEVEL) else None
+
+
+def skill_text(key) -> str:
+    """Skill nima qilishi, o'yinchi tilida."""
+    _, a, d, own = HERO_SKILLS[key]
+    return f"safi zarbasi +{a}%, ko'radigan zarari −{d}%, o'z zarbasi ×{own}"
+
+
+def skill_line(h) -> str:
+    """Personaj sahifasidagi skill satri. Ochilmaguncha nima qilishi sir turadi."""
+    s = skill(h)
+    if s:
+        return f"🔥 <b>Skill: {s[0]}</b>\nJang qizigach yonadi: {skill_text(h['key'])}\n"
+    return f"🔒 <b>Yashirin skill</b>: {HERO_SKILL_LEVEL}-darajada ochiladi\n" if skill(h, True) else ""
+
+
+def fired(st, names, most=8) -> list:
+    """Jangda yongan skillar satrlari (hisobot uchun). names — tomonlar nomi."""
+    out = [f"🔥 {names[i]}: <b>{name(h)}</b> «{HERO_SKILLS[h['key']][0]}» skillini yoqdi!" for i, h in st["skills"]]
+    return out[:most] + ([f"🔥 ...va yana {len(out) - most} ta skill yondi"] if len(out) > most else [])
+
+
+def art(h, slot) -> float:
+    """Taqilgan artefakt bonusi (0.0–0.35)."""
+    return ARTIFACTS[h[slot]]["bonus"] if h[slot] in ARTIFACTS else 0.0
+
+
+def satiety(h) -> int:
+    return max(0, min(100, -(-(h["fed_until"] - game.now()) * 100 // DAY)))
+
+
+def fit(h) -> bool:
+    """Jangga yaraydimi: qorni yetarli to'qmi."""
+    return satiety(h) >= HERO_MIN_FOOD
+
+
+def stats(h) -> dict:
+    """Personajning jangdagi o'z ko'rsatkichlari."""
+    b = HERO_BASE[info(h)["base"]]
+    s = {"atk": b["atk"] * (1 + HERO_STEP * h["atk"] + art(h, "weapon")), "hp": b["hp"] * (1 + HERO_STEP * h["hp"] + art(h, "armor")),
+         "def": b["def"] + HERO_DEF_STEP * h["def"], "agi": b["agi"]}
+    # odamlar kuchi bilan bir xil formulada (game.unit_power)
+    s["pw"] = game.strength(s["atk"], s["hp"], s["def"], s["agi"])
+    return s
+
+
+def aura(h) -> tuple:
+    """(zarba, jon) buffi ulushlarda: rare — hamma yigitga, qolganlar faqat o'z turiga."""
+    k = min(1.0, HERO_LEAD_SHARE * h["lead"] / HERO_STAT_MAX + art(h, "charm"))
+    return tuple((lo + (hi - lo) * k) / 100 for lo, hi in HERO_BUFF[info(h)["base"]])
+
+
+def join(h, units) -> None:
+    """Yetakchi safga qo'shiladi: units dagi yigitlar kuchayadi, o'zi ham jang qiladi."""
+    a, d = aura(h)
+    before = game.side_power(units)
+    for u in units:
+        if not u.get("hero") and (info(h)["rare"] or u["type"] == info(h)["unit"]):
+            u["mult"] *= 1 + a
+            u["hp"] *= 1 + d
+            u["max"] *= 1 + d
+    s, sk = stats(h), skill(h)
+    tag = (h.get("user_id", 0), h["key"])                # skill shu belgi bo'yicha o'z safini topadi (battle.simulate)
+    for u in units if sk else ():
+        if not u.get("hero"):
+            u["led"] = u.get("led", ()) + (tag,)
+    # owner=0: palata, politsiya va o'lim personajga tegishli emas
+    # rare personaj hech qaysi turga kirmaydi: unga qarshi ustun tur yo'q
+    units.append({"id": 0, "owner": 0, "type": None if info(h)["rare"] else info(h)["unit"], "hp": s["hp"], "max": s["hp"], "atk": s["atk"], "def": s["def"],
+                  "agi": s["agi"], "mult": 1.0, "hero": h} | ({"led": (tag,), "skill": sk, "tag": tag} if sk else {}))
+    units[-1]["gain"] = game.side_power(units) - before         # safga qancha kuch qo'shgani (hisobotda ko'rsatiladi)
+
+
+# ------------------------------------------------------------------ rasmi (admin qo'yadi, hamma o'yinchiga bir xil)
+async def pic(key) -> str:
+    return await db.get_setting(f"hero_pic:{key}", "") or ""
+
+
+async def pics() -> set:
+    """Rasmi bor personajlar kalitlari."""
+    return {k for k in HEROES if await pic(k)}
+
+
+async def set_pic(key, file_id) -> None:
+    await db.set_setting(f"hero_pic:{key}", file_id)
+
+
+# ------------------------------------------------------------------ holati
+async def mine(uid) -> list:
+    await db.run("UPDATE heroes SET status='home', until=0 WHERE user_id=? AND status='rest' AND until<=?", uid, game.now())
+    return await db.all("SELECT * FROM heroes WHERE user_id=? ORDER BY id", uid)
+
+
+async def get(uid, hid):
+    return next((h for h in await mine(uid) if h["id"] == hid), None)
+
+
+async def ready(uid) -> list:
+    """Hozir hujumga chiqa oladiganlar: uyda va qorni to'q."""
+    return [h for h in await mine(uid) if h["status"] == "home" and fit(h)]
+
+
+async def guard_of(t, hungry=False):
+    """Ko'chani qo'riqlayotgan personaj. Och bo'lsa jang qilmaydi (hungry=True — baribir qaytaradi)."""
+    if not t["owner_id"]:
+        return None
+    h = await db.one("SELECT * FROM heroes WHERE territory_id=? AND status='guard' AND user_id=?", t["id"], t["owner_id"])
+    return h if h and (hungry or fit(h)) else None
+
+
+async def leader_of(aid):
+    return await db.one("SELECT * FROM heroes WHERE attack_id=? AND status='attack'", aid)
+
+
+async def at_border() -> dict:
+    """Bosqinga qarshi chegarada turgan personajlar: {egasi: personaj}."""
+    return {h["user_id"]: h for h in await db.all("SELECT * FROM heroes WHERE status='border'")}
+
+
+async def send_home(cond, *args) -> None:
+    await db.run(f"UPDATE heroes SET status='home', territory_id=NULL, attack_id=NULL WHERE {cond}", *args)
+
+
+async def after_battle(units) -> dict:
+    """Yiqilgan personaj dam oladi (o'lmaydi), hujumdan omon chiqqani uyga qaytadi. {egasi: matn} — yiqilganlar haqida."""
+    out = {}
+    for u in units:
+        h = u.get("hero")
+        if not h:
+            continue
+        if u["hp"] <= 0:
+            await db.run("UPDATE heroes SET status='rest', territory_id=NULL, attack_id=NULL, until=? WHERE id=?",
+                         game.now() + HERO_REST_H * 3600, h["id"])
+            out[h["user_id"]] = f"🤕 {name(h)} yaralandi: {HERO_REST_H} soat dam oladi."
+        elif h["status"] in ("attack", "border"):
+            await send_home("id=?", h["id"])
+    return out
+
+
+# ------------------------------------------------------------------ olish
+async def add(uid, key) -> int:
+    return await db.run("INSERT INTO heroes(user_id, key, fed_until, created) VALUES(?,?,?,?)", uid, key, game.now() + DAY, game.now())
+
+
+async def roll_free(uid):
+    """Bepul personaj — bir marta. Kalitini qaytaradi."""
+    if any(not info(h)["pro"] for h in await mine(uid)):
+        return None
+    key = random.choice([k for k, x in HEROES.items() if not x["pro"]])
+    await add(uid, key)
+    return key
+
+
+async def undo_free4() -> None:
+    """Bitta versiyada hammaga 4 ta bepul personaj berilgan edi. Har o'yinchida bittasi qoladi: birinchi olgani, birga berilgan bo'lsa — eng
+    kuchaytirilgani. Olib qo'yilganlarining artefakti sumkaga, kuchaytirish puli egasiga qaytadi."""
+    if await db.get_setting("free_heroes_v1") != "1":
+        return
+    own = {}
+    for h in await db.all("SELECT * FROM heroes ORDER BY id"):
+        if not info(h)["pro"]:
+            own.setdefault(h["user_id"], []).append(h)
+    for uid, hs in own.items():
+        first = min(h["created"] for h in hs)
+        keep = max((h for h in hs if h["created"] <= first + 5), key=lambda h: (level(h), sum(bool(h[s]) for s in HERO_SLOTS), random.random()))
+        for h in hs:
+            if h["id"] == keep["id"]:
+                continue
+            for slot in HERO_SLOTS:
+                await unequip(uid, h, slot)
+            back = sum(HERO_COST * n for s in HERO_STATS for n in range(1, h[s] + 1))
+            if await db.change("DELETE FROM heroes WHERE id=?", h["id"]) and back:
+                await db.run("UPDATE players SET yuan=yuan+? WHERE user_id=?", back, uid)
+    await db.set_setting("free_heroes_v1", "0")
+
+
+async def missing(uid) -> list:
+    have = {h["key"] for h in await mine(uid)}
+    return [k for k, x in HEROES.items() if x["pro"] and k not in have]
+
+
+async def roll_pro(uid):
+    """Packdan kelgan aylantirish: hali yo'q premium personajlardan biri, takrorlanmaydi. Rare ehtimoli doim HERO_RARE_PCT;
+    oddiy premiumlarning hammasi olingan bo'lsa, faqat rare qoladi."""
+    left = await missing(uid)
+    if not left or not await db.change("UPDATE players SET hero_rolls=hero_rolls-1 WHERE user_id=? AND hero_rolls>0", uid):
+        return None
+    rare, usual = [k for k in left if HEROES[k]["rare"]], [k for k in left if not HEROES[k]["rare"]]
+    w = [HERO_RARE_PCT] * len(rare) + [(100 - HERO_RARE_PCT * len(rare)) / len(usual)] * len(usual) if usual else [1] * len(rare)
+    key = random.choices(rare + usual, w)[0]
+    await add(uid, key)
+    return key
+
+
+async def room(uid) -> int:
+    """Yana nechta premium aylantirish sotib olish mumkin."""
+    return len(await missing(uid)) - ((await game.get_player(uid))["hero_rolls"])
+
+
+# ------------------------------------------------------------------ kuchaytirish
+def cost(h, stat) -> int:
+    return (HERO_COST_RARE if info(h)["rare"] else HERO_COST_PRO if info(h)["pro"] else HERO_COST) * (h[stat] + 1)
+
+
+def feed_cost(h) -> int:
+    return -(-HERO_FOOD * (100 - satiety(h)) // 100)
+
+
+async def upgrade(uid, h, stat) -> str:
+    """Kuchaytiradi. Xato yoki skill ochilgani haqida xabar qaytaradi."""
+    if h[stat] >= HERO_STAT_MAX:
+        return "Bu ko'rsatkich eng yuqori darajada."
+    c = cost(h, stat)
+    if not await game.pay(uid, c):
+        return f"Pul yetmaydi: {game.money(c)} kerak."
+    await db.run(f"UPDATE heroes SET {stat}={stat}+1 WHERE id=?", h["id"])
+    if level(h) + 1 == HERO_SKILL_LEVEL and skill(h, True):
+        return f"🔥 YASHIRIN SKILL OCHILDI: {skill(h, True)[0]}!\n\nJang qizigach yonadi: {skill_text(h['key'])}."
+    return ""
+
+
+async def feed(uid, h) -> str:
+    c = feed_cost(h)
+    if c <= 0:
+        return "Qorni to'q."
+    await game.consume_food(uid)
+    if not await db.change("UPDATE players SET food=food-? WHERE user_id=? AND food>=?", c, uid, c):
+        return f"Oziq yetmaydi: {c} 🍙 kerak."
+    await db.run("UPDATE heroes SET fed_until=?, told=0 WHERE id=?", game.now() + DAY, h["id"])
+    return ""
+
+
+async def bag(uid) -> dict:
+    return {r["key"]: r["n"] for r in await db.all("SELECT key, n FROM hero_items WHERE user_id=? AND n>0", uid)}
+
+
+async def put(uid, key, n) -> None:
+    await db.run("INSERT INTO hero_items(user_id, key, n) VALUES(?,?,?) ON CONFLICT(user_id, key) DO UPDATE SET n=n+excluded.n", uid, key, n)
+
+
+async def equip(uid, h, key) -> str:
+    """Sumkada bo'lsa taqadi, bo'lmasa sotib olib taqadi. Eskisi sumkaga qaytadi."""
+    a = ARTIFACTS[key]
+    if h[a["slot"]] == key:
+        return "Bu allaqachon taqilgan."
+    if not await db.change("UPDATE hero_items SET n=n-1 WHERE user_id=? AND key=? AND n>0", uid, key) and not await game.pay(uid, a["price"]):
+        return f"Pul yetmaydi: {game.money(a['price'])} kerak."
+    if h[a["slot"]]:
+        await put(uid, h[a["slot"]], 1)
+    await db.run(f"UPDATE heroes SET {a['slot']}=? WHERE id=?", key, h["id"])
+    return ""
+
+
+async def unequip(uid, h, slot) -> None:
+    if h[slot]:
+        await db.run(f"UPDATE heroes SET {slot}='' WHERE id=?", h["id"])
+        await put(uid, h[slot], 1)
+
+
+async def set_guard(uid, h, tid) -> str:
+    t = await game.get_territory(tid)
+    if not t or t["owner_id"] != uid:
+        return "Bu ko'cha endi sizniki emas."
+    if h["status"] not in ("home", "guard"):
+        return "Personaj hozir band."
+    if not fit(h):
+        return f"Qorni och ({satiety(h)}%). Himoyaga chiqishi uchun kamida {HERO_MIN_FOOD}% kerak — avval to'ydiring."
+    if h["status"] == "guard" and await game.fight_end(h["territory_id"]):
+        return "U hozir jang qilyapti. Jang tugashini kuting."
+    old = await guard_of(t, hungry=True)
+    if old and old["id"] != h["id"]:
+        return f"Bu ko'chada {name(old)} turibdi. Avval uni chaqirib oling."
+    await db.run("UPDATE heroes SET status='guard', territory_id=? WHERE id=?", tid, h["id"])
+    return ""
+
+
+# ------------------------------------------------------------------ tozalash va tekshiruv
+async def wipe(uid=None) -> None:
+    """Noldan boshlash: hamma personaj va artefakt ketadi. Hali ochilmagan premium random (hero_rolls) qoladi."""
+    w, a = (" WHERE user_id=?", (uid,)) if uid else ("", ())
+    await db.run(f"DELETE FROM heroes{w}", *a)
+    await db.run(f"DELETE FROM hero_items{w}", *a)
+
+
+async def tick(bot):
+    from .ui import kb
+    ts = game.now()
+    await db.run("UPDATE heroes SET status='home', until=0 WHERE status='rest' AND until<=?", ts)
+    # bot jang o'rtasida o'chgan yoki ko'cha qo'ldan ketgan bo'lsa, personaj osilib qolmaydi
+    await send_home("status='attack' AND NOT EXISTS (SELECT 1 FROM attacks a WHERE a.id=heroes.attack_id AND (a.done=0 OR a.arrive_at>?))", ts - 300 - FIGHT_SEC)
+    await send_home("status='border' AND NOT EXISTS (SELECT 1 FROM invasion WHERE done=0)")
+    await send_home("status='guard' AND NOT EXISTS (SELECT 1 FROM territories t WHERE t.id=heroes.territory_id AND t.owner_id=heroes.user_id)")
+    for h in await db.all("SELECT * FROM heroes WHERE status='guard' AND told=0 AND fed_until<=?", ts + DAY * HERO_MIN_FOOD // 100):
+        if fit(h):
+            continue
+        await db.run("UPDATE heroes SET told=1 WHERE id=?", h["id"])
+        await game.notify(bot, h["user_id"], f"🍚 <b>{name(h)} och qoldi!</b>\n\nQorni {satiety(h)}%, kamida {HERO_MIN_FOOD}% kerak. U ko'chada turibdi, lekin to'ydirmaguningizcha jang qilmaydi.",
+                          kb([[("🍙 To'ydirish", f"hx:v:{h['id']}")]]))

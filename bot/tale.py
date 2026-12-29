@@ -80,8 +80,8 @@ class Tale:
         self.season, self.info = season, info
         self.deck, self.mem, self.wins, self.run, self.last = Deck(f"kitob:{season}"), defaultdict(list), Counter(), defaultdict(int), None
         self.titles, self.first_war, self.riku, self.boss = set(), True, 0, None
-        gone = {e["iid"] for e in events if e["kind"] == "undo"}
-        events = [e for e in events if not (e["kind"] in ("saga", "inv", "undo") and e.get("iid") in gone)]
+        self.undone = {e["iid"] for e in events if e["kind"] == "undo"}         # oqibati qaytarilgan bosqin ham bo'lib o'tgan: kitobda qoladi
+        events = [e for e in events if e["kind"] != "undo"]
         self.chapters = [c for c in (self.chapter(i, part) for i, part in enumerate(self.split(events), 1)) if c]
 
     # -------------------------------------------------------------- boblarga bo'lish
@@ -354,13 +354,16 @@ class Tale:
             if art == "brawl":
                 cell["boom"] = self.deck("boom", BOOMS)
             paras = [x for x in plain(e["text"]).split("\n") if x and not x.startswith("Shu paytgacha yo'qotilgan")]
-            self.add("story", rows=[(1, [cell])], prose=paras, head=plain(e["title"]), sub=f"Bosqin: {city} · {e['no']}-lavha", tone="#7a1420", drop=True)
+            self.add("story", rows=[(1, [cell])], prose=paras, head=plain(e["title"]), sub=f"Bosqin: {city} · {i + 1}-lavha", tone="#7a1420", drop=True)
         if res:
-            win, kw = res["win"], f"Tokio: {res['ours']} kishi. {city}: {res['foe']} kishi. Yo'qotish: bizdan {res['dead']}, ulardan {res['foe_dead']}."
+            win, kw = res["win"], " ".join(filter(None, [res["ours"] and f"Tokio: {res['ours']} kishi.", f"{city}: {res['foe']} kishi.", (lost := ", ".join(f"{who} {n}" for who, n in (("bizdan", res["dead"]), ("ulardan", res["foe_dead"])) if n is not None)) and f"Yo'qotish: {lost}."]))
             parts = [x for x in plain(res.get("end", "")).split("\n") if x] + [kw]
             if gangs:
-                parts.append("Chegarada eng ko'p kuch bilan turganlar: " + ", ".join(f"{short(g)} ({n} kishi)" for g, n in res["top"][:5]) + ".")
+                more = res.get("gangs", 0) - len(res["top"])
+                parts.append("Chegarada turgan to'dalar: " + ", ".join(short(g) for g, _ in res["top"]) + (f" va yana {more} ta to'da." if more > 0 else ".") if "gangs" in res else "Chegarada eng ko'p kuch bilan turganlar: " + ", ".join(f"{short(g)} ({n} kishi)" for g, n in res["top"][:5]) + ".")
             parts += [x for x in plain(res.get("epilog", "")).split("\n") if x]
+            if res["iid"] in self.undone:
+                parts.append("Keyin shahar yaralarini bitta-bitta yopdi. Ko'chalar egasiga, yigitlar uyiga qaytdi. Lekin bu kechani hech kim unutmadi, shuning uchun u daftarda qoladi.")
             a = {"art": "glory", "mood": "dawn", "a": look(gangs[0]) if gangs else look("Tokio")} if win else {"art": "ruin", "a": look(gangs[0]) if gangs else look("Tokio")}
             self.add("story", rows=[(1, [a | {"cap": "Tong otdi."}])], prose=parts, head="Tokio turib berdi" if win else "Chegara quladi", sub=f"{don}, {city}", tone=GOLD if win else "#7a1420", more={"art": "roof", "mood": "dawn", "a": a["a"]})
 

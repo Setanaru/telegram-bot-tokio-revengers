@@ -45,14 +45,32 @@ async def fight(t, teams, def_p, npc, size, leaders, w, dead, power, st, bare_fa
 # ------------------------------------------------------------------ eski voqealar
 async def startup():
     """Birinchi marta ishga tushganda shu mavsumning oldingi voqealari bazadagi yozuvlardan tiklanadi."""
-    if await db.get_setting("book_init"):
-        return
-    await db.set_setting("book_init", 1)
-    if not await db.val("SELECT 1 FROM book LIMIT 1"):
-        try:
-            await backfill()
-        except Exception:
-            log.exception("eski voqealar kitobga ko'chmadi")
+    if not await db.get_setting("book_init"):
+        await db.set_setting("book_init", 1)
+        if not await db.val("SELECT 1 FROM book LIMIT 1"):
+            try:
+                await backfill()
+            except Exception:
+                log.exception("eski voqealar kitobga ko'chmadi")
+    try:
+        await invasions()
+    except Exception:
+        log.exception("bosqinlar kitobga ko'chmadi")
+
+
+async def invasions():
+    """Shu mavsumda bo'lib o'tgan, lekin kitobga tushmagan (yoki yarim yozilgan) bosqinlarni to'ldiradi: har ishga tushganda tekshiriladi."""
+    from . import saga
+    n = await game.season_no()
+    since = 0 if n == 1 else int(await db.get_setting("season_start", 0) or 0)
+    rows = [(r["kind"], json.loads(r["data"])) for r in await db.all("SELECT kind, data FROM book WHERE season=? AND kind IN ('saga','inv','undo')", n)]
+    ready, gone = ({e["iid"] for k, e in rows if k == kind} for kind in ("inv", "undo"))
+    for inv in await db.all("SELECT * FROM invasion WHERE done=1 AND result IN ('win','lose','undone') AND arrive_at>=? ORDER BY id", since):
+        if inv["id"] not in ready:
+            for at, kind, data in await saga.retell(inv, {e["no"] for k, e in rows if k == "saga" and e["iid"] == inv["id"]}):
+                await add(kind, at, **data)
+        if inv["result"] == "undone" and inv["id"] not in gone:
+            await add("undo", iid=inv["id"])
 
 
 async def backfill():

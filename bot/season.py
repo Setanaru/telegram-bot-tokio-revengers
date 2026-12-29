@@ -138,6 +138,8 @@ async def new_season(bot) -> int:
         for table in ("members", "attacks", "police", "missions", "invasion", "inv_undo", "market", "sales", "counters", "spies", "invites", "raids", "kisaki_deals", "kisaki_jobs"):
             await db.run(f"DELETE FROM {table}")
         await db.set_setting("kisaki", "")
+        await db.set_setting("saga", "")            # bosqin raqamlari boshidan boshlanadi: eski hikoya yangisiga aralashmasin
+        await db.set_setting("saga_out", "")
         await bank.wipe()
         from . import heroes
         await heroes.wipe()

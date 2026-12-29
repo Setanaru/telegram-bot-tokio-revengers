@@ -401,7 +401,7 @@ def flashes(n, d) -> list:
     out, k = [], (n - ASIDE.start) * 2
     for i, (g, size) in enumerate(d["aside"]):
         other = d["aside"][i - 1][0]
-        ok = [x for x in pool if "{g2}" not in x or other != g]
+        ok = [x for x in pool if ("{g2}" not in x or other != g) and (size != "0" or "{k}" not in x)]
         out.append(ok[(k + i) % len(ok)].format(g=g, k=size, g2=other))
     return out
 
@@ -410,14 +410,14 @@ def epilog(inv, win, dead, who, face="") -> str:
     """Jangdan keyingi tong: natija ma'lum bo'lgach chiqadigan oxirgi sahna."""
     from .invasion import opts_of
     k = "none" if not who.get("ours") else "lose" if not win else face if face in ("beat", "hold") else "win"
-    text = turn_of(inv["id"], EPILOG[k], 3).format(**{"chief": "", "solo": "", "gangs": "", "ours": ""} | who | roles(opts_of(inv)["heroes"]) | {"pair": pair(), "city": esc(inv["city"]), "don": f"<b>{esc(inv['don'])}</b>", "dead": num(dead)})
+    text = turn_of(inv["id"], EPILOG[k], 3).format(**{"chief": "", "solo": "", "gangs": "", "ours": ""} | who | roles(opts_of(inv)["heroes"]) | {"pair": pair(), "city": esc(inv["city"]), "don": f"<b>{esc(inv['don'])}</b>", "dead": dead if isinstance(dead, str) else num(dead)})
     return f"📖 <b>Epilog. Tong</b>\n\n{tidy(text)}"
 
 
 async def facts(inv, view, s, n) -> dict:
     """Matnlarga qo'yiladigan haqiqiy nomlar va raqamlar. view — clash.border() holati, s — hikoya holati: birinchi hujumga chiqqanlar oxirigacha o'zgarmaydi."""
     from .invasion import opts_of, units_of, zan_level
-    gangs, units, lead, hq = {u: esc(g) for u, (g, _) in view["gangs"].items()}, units_of(inv), await heroes.at_border(), await game.get_hq()
+    gangs, units, lead, hq = {u: esc(g) for u, (g, _) in view["gangs"].items()}, units_of(inv), view["leads"] if "leads" in view else await heroes.at_border(), None if "leads" in view else await game.get_hq()
     order = sorted(gangs, key=lambda u: u not in lead)          # personajli to'dalar oldinga, ular ichida kuchlisi birinchi
     if gangs and (not s.get("duo") or n < 3):
         s["duo"], s["late"] = order[:2], s.get("late", n)
@@ -429,7 +429,7 @@ async def facts(inv, view, s, n) -> dict:
     full = lambda u: f"<b>{gangs[u]}</b>dan {one(u)}" if u in lead else one(u)
     others = [one(u) for u in order if u in lead and u not in duo]
     boss = await game.get_player(hq["owner_id"]) if hq and hq["owner_id"] in gangs else None
-    return {"squad": " va ".join(f"<b>{gangs[u]}</b>" for u in turn[:2]), "solo": f"<b>{gangs[turn[0]]}</b>" if turn else "", "aside": [(gangs[u], num(view["gangs"][u][1])) for u in turn[2:] or turn[:1]], "man": esc(inv["city"].lower()) + "lik",
+    return {"squad": " va ".join(f"<b>{gangs[u]}</b>" for u in turn[:2]), "solo": f"<b>{gangs[turn[0]]}</b>" if turn else "", "aside": [(gangs[u], num(view["gangs"][u][1] or 0)) for u in turn[2:] or turn[:1]], "man": esc(inv["city"].lower()) + "lik",
             "don": f"<b>{esc(inv['don'])}</b>", "city": esc(inv["city"]), "foe": num(view["sizes"][0]), "ours": num(view["sizes"][1]) if view["sizes"][1] else "", "gangs": len(gangs),
             "g1": next(iter(gangs.values()), ""), "chief": f"Tokio Doni <b>{esc(boss['name'])}</b>" if boss else f"<b>{next(iter(gangs.values()), '')}</b> sardori",
             "duo": " va ".join(map(full, duo)), "h1": one(duo[0]) if duo else "", "h2": one(duo[1]) if len(duo) > 1 else "yonidagi do'sti", "late": s.get("late", 0),
@@ -448,21 +448,22 @@ def turn_of(i, texts, mix=0):
 
 
 def ending(inv, win, fought, fell=(), face="", dead=0, d=None) -> str:
-    """Yakuniy sahna. fell — haqiqatan yiqilgan dushman personajlari, face — juftlik holati, dead — talofatimiz, d — hikoyadagi nomlar."""
+    """Yakuniy sahna. fell — haqiqatan yiqilgan dushman personajlari (None — noma'lum), face — juftlik holati, dead — talofatimiz, d — hikoyadagi nomlar."""
     from .invasion import opts_of, zan_level
     o, boss = opts_of(inv), INV_TRIO[0]
     k, keys = "none" if not fought else "win" if win else "lose", [x for x in o["heroes"] if x != boss]
     nm = lambda x: f"<b>{heroes.name({'key': x})}</b>"
-    who, up = [nm(x) for x in keys if x in fell], [nm(x) for x in keys if x not in fell]
+    known = fell or ()
+    who, up = [nm(x) for x in keys if x in known], [nm(x) for x in keys if x not in known]
     both = lambda x: " va ".join(filter(None, (", ".join(x[:-1]), x[-1])))
-    fate = " ".join(([both(who) + " yerda qimirlamay yotibdi."] if who else []) + ([both(up) + (" esa" if who else "") + (" zo'rg'a oyoqda turibdi." if win else " hamon oyoqda.")] if up else []))
+    fate = "" if fell is None else " ".join(([both(who) + " yerda qimirlamay yotibdi."] if who else []) + ([both(up) + (" esa" if who else "") + (" zo'rg'a oyoqda turibdi." if win else " hamon oyoqda.")] if up else []))
     d = {"chief": "Tokio sardorlari", "h1": "Tokio yigitlari"} | (d or {}) | roles(o["heroes"]) | {
         "don": f"<b>{esc(inv['don'])}</b>", "city": esc(inv["city"]), "man": esc(inv["city"].lower()) + "lik", "fate": fate, "pair": pair(), "n": num(min(dead, zan_level(o["zl"]) + 5))}
     text = turn_of(inv["id"], END[k])
     if boss in o["heroes"]:
         text += "\n\n" + turn_of(inv["id"], BYE[face if fought and face in ("hold", "beat") else k], 7)
     elif fought and (chief_ := next((x for x in o["heroes"] if x in INV_LEADS), "")):
-        text += "\n\n" + turn_of(inv["id"], CREW_BYE["lose" if not win else "fell" if chief_ in fell else "up"], 7)
+        text += "\n\n" + turn_of(inv["id"], CREW_BYE["lose" if not win else "fell" if chief_ in known else "up"], 7)
     if k == "lose":
         text += "\n\nMotorlar gumburlab, {don} qo'shini ko'prikdan shaharga oqib o'tdi."
     return "📖 " + tidy(text.format(**d)).replace(" \n", "\n").strip()
@@ -498,3 +499,63 @@ async def tick(bot, inv):
     await msg.group_post(bot, post, channel=False, quiet=n not in LOUD)
     if n == CALL:
         await msg.broadcast(bot, post, kb([[("🛡 Chegaraga odam yuborish", "inv")]]))
+
+
+# ------------------------------------------------------------------ kitobga yozilmay qolgan bosqin
+
+async def retell(inv, have=()) -> list:
+    """Kitobga tushmagan (kitobdan oldingi) bosqinni bazada qolgan izlardan qayta yozadi: [(vaqti, turi, ma'lumoti)]. have — kitobda bor boblar.
+    Kim qatnashgani, natija va qurbonlar yozuvlardan olinadi, bilib bo'lmaydigan sonlar aytilmaydi."""
+    from .invasion import foe_units, men, opts_of, zan_level
+    at, s = inv["arrive_at"], await load(inv["id"])
+    if s["n"] and not s["log"]:
+        s = {"id": inv["id"], "n": 0, "log": []}
+    raw = await db.val("SELECT data FROM inv_undo WHERE inv_id=?", inv["id"])
+    rec = json.loads(raw) if raw else None
+    later = await db.val("SELECT MIN(arrive_at) FROM invasion WHERE id>? AND done=1 AND result!='off'", inv["id"]) or game.now() + 7200
+    flow = await db.all("SELECT user_id, SUM(yout) y, SUM(xp) x FROM flow WHERE src='inv' AND hour>=? AND (hour=? OR hour<?) GROUP BY user_id ORDER BY x DESC, user_id",
+                        at // 3600, at // 3600, later // 3600)
+    fallen = [m[0] for m in rec["dead"]] if rec and rec["src"] == "live" else []
+    ids = list(dict.fromkeys([u for u in s.get("duo") or []] + sorted(set(fallen), key=lambda u: -fallen.count(u)) + [r["user_id"] for r in flow if r["x"] > 0]))
+    names = {p["user_id"]: p["gang"] for p in await db.all("SELECT user_id, gang FROM players")}
+    ids, who = [u for u in ids if u in names], s.get("who") or {}
+    many = "yuzlab" if len(fallen) >= 100 else "o'nlab"         # aniq soni saqlanmagan bo'lsa
+    s["duo"] = [u for u in s.get("duo") or [] if u in names]
+    if not ids and not (s["n"] == len(TIMES) and not who) and not flow:
+        return []               # bu bosqindan hech qanday iz qolmagan
+    win = inv["result"] == "win" or inv["result"] == "undone" and bool(ids) and not any(r["y"] > 0 for r in flow)
+    place = {t: i + 1 for i, (t, _) in enumerate(OPEN + SEALED)} | {t: FOG + i + 1 for i, (t, _) in enumerate(PAIR)}        # eski hikoyada boblar kamroq edi: o'rni sarlavhasidan topiladi
+    log_ = {place.get(title, n): (title, text) for n, title, text in s["log"]}
+    face = ""
+    if {t for t, _ in log_.values()} & ({t for t, _ in PAIR} - {t for t, _ in SEALED}):
+        own = [h for h in await db.all("SELECT * FROM heroes") if h["user_id"] in ids]
+        low = [max((heroes.level(h) for h in own if h["key"] == k), default=0) for k in ZAN_RIVALS]
+        face = "beat" if win and min(low) > zan_level(opts_of(inv)["zl"]) else "hold"
+    bare = lambda x: re.sub(r"<[^>]+>|[^\w\s'-]", "", x).strip()
+    key = next((k for k in heroes.HEROES if s["duo"] and bare(who.get("h1", "")) == bare(heroes.name({"key": k}))), None)
+    foe, sent = len(men(foe_units(inv, face))), int(re.sub(r"\D", "", str(who.get("ours", ""))) or 0)
+    view = {"gangs": {u: (names[u], 0) for u in ids}, "sizes": [foe, sent or len(ids)], "pw": [foe, sent] if sent else [1, 1], "face": face, "leads": {ids[0]: {"key": key}} if key and ids else {}}
+    flat, out = {"trace": [[1, 1], [1, 1]], "skills": []}, []
+    s.setdefault("late", 0)
+    for n in range(len(TIMES)):
+        if n + 1 in have:
+            continue
+        if n + 1 in log_:
+            title, text = log_[n + 1]
+        elif n == SHUT + 1 and ids:             # qaysi skillar yongani saqlanmagan
+            continue
+        else:
+            d = await facts(inv, view, s, n) | ({} if sent or not ids else {"ours": many}) | {"seed": inv["id"], "hire": "", "left": game.mmss(max(0, INV_OPEN_SEC - TIMES[n]))} | {k: v for k, v in who.items() if v}
+            keys = opts_of(inv)["heroes"]
+            if keys:
+                d["hire"] = random.Random(inv["id"]).choice(CREW if d["crew"] else HIRE).format(trio=", ".join(f"<b>{heroes.name({'key': k})}</b>" for k in keys), **{k: d[k] for k in ("don", "city", "man", "lead", "wall", "back", "zl")})
+            title, text = tell(n, d, random.Random(inv["id"] * 100 + n), flat if n >= SHUT else None)
+        out.append((at + TIMES[n], "saga", {"iid": inv["id"], "no": n + 1, "title": title, "text": text, "city": inv["city"], "don": inv["don"]}))
+    if ids:
+        who = {"chief": f"<b>{esc(names[ids[0]])}</b> sardori", "h1": f"<b>{esc(names[ids[0]])}</b> yigitlari", "solo": f"<b>{esc(names[ids[-1]])}</b>", "gangs": len(ids), "ours": many} | {k: v for k, v in who.items() if v}
+    who = who if ids else {}
+    dead = len(fallen) or None
+    after = epilog(inv, win, dead or many, who, face).replace(many + " ta", many).split("\n", 1)[-1]
+    out.append((at + max(INV_FIGHT_SEC, TIMES[-1] + 1), "inv", {"iid": inv["id"], "city": inv["city"], "don": inv["don"], "win": win, "ours": sent, "foe": foe, "dead": dead, "foe_dead": None,
+                "top": [[names[u], None] for u in ids[:5]], "gangs": len(ids), "end": ending(inv, win, bool(ids), None, face, dead or foe, who), "epilog": after}))
+    return out

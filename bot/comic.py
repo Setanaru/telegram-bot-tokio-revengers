@@ -806,6 +806,9 @@ class Book:
         need = self.prose_h(parts, size) + (4 if parts else 0)
         least = 165 * len(s["rows"]) - (25 if len(s["rows"]) > 1 else 0)
         rest = []
+        if len(s["rows"]) == 1 and need > low - y - least and self.prose_h(parts, 11.2) + 4 <= low - y - 125:         # ozgina sig'mayapti: bir satr uchun yangi bet ochilmaydi
+            size, least = 11.2, 125
+            need = self.prose_h(parts, size) + 4
         while need > low - y - least and len(parts) > 1:
             rest.insert(0, parts.pop())
             need = self.prose_h(parts, size) + 4

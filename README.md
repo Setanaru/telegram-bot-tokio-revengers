@@ -223,7 +223,7 @@ Bosh sahifada holat, urush tugmasi va 6 ta bo'lim bor: ⚔️ Voqealar, 👥 O'y
 - **📊 Statistika** — bugun kechaga nisbatan, xulosa va 5 sahifa: umumiy, o'yinchilar, o'yin, o'yin puli, savdo (`bot/handlers/stats.py`).
 - **💾 Baza** — nusxasi faqat admin shaxsiy chatiga keladi; server ham har kuni `tokyo.db.backup` ni yangilaydi.
 - **📜 Tarix** — qaysi admin nima qilgani. **🔧 Texnik** — botni vaqtincha yopish.
-- **📡 Kuzatuv → 📖 Kitob** — shu paytgacha yozilgan komiks-kitobni butunlay yoki bitta bobini PDF qilib yuklash. Mavsum tugaganda kitob guruh, kanal va hamma o'yinchiga o'zi yuboriladi (keyin shu yerdan qayta yuborsa ham bo'ladi). Bekor qilingan bosqin kitobga kirmaydi, niqobli to'da soxta nomi bilan yoziladi.
+- **📡 Kuzatuv → 📖 Kitob** — shu paytgacha yozilgan komiks-kitobni butunlay yoki bitta bobini PDF qilib yuklash. Mavsum tugaganda kitob guruh, kanal va hamma o'yinchiga o'zi yuboriladi (keyin shu yerdan qayta yuborsa ham bo'ladi). Bo'lib o'tgan hamma bosqin kitobga kiradi (oqibati qaytarilgani ham), kitobdan oldingilari bazadagi izlardan tiklanadi. Niqobli to'da soxta nomi bilan yoziladi.
 - **♻️ Mavsum** — muddat belgilash (kun sonini yozing) yoki hozir yakunlash: natijalar tarixga yoziladi va hammani noldan boshlatadi (`MAVSUM` deb tasdiqlanadi, oldin nusxa yuboriladi). Ism, VIP va to'lovlar saqlanadi.
 
 🔴 **Jonli jang**: jang davomida qatnashchilarga ikki tomon kuchi chiziqda ko'rinib turadi, yakunida jang qanday kechgani chiqadi. Himoyachilar soni hujumchiga ko'rsatilmaydi. Bosqinda ham ishlaydi: dushman yetib kelgach chegarada 3 daqiqa jang bo'ladi, chegaraga odam yuborganlar va guruh uni jonli kuzatadi, shu paytda ham yordam yuborsa bo'ladi. «Mayda xabarlar»ni o'chirgan o'yinchiga bormaydi. Admin panelda o'chirib-yoqiladi.

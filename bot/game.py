@@ -807,10 +807,10 @@ def force(p, counts) -> float:
 
 def arm(a) -> None:
     """Hujumchilar safi hamma bufflari bilan: a["m"] odamlar, a["p"] sardor, a["h"] personajlar -> a["u"]."""
-    from . import heroes
+    from . import heroes, twist
     riders = sorted([m for m in a["m"] if m["type"] != "mopedchi"], key=lambda m: -UNITS[m["type"]]["atk"])
     bikes = ["kuchli"] * a["b_kuchli"] + ["kocha"] * a["b_kocha"] + ["eski"] * a["b_eski"]
-    bonus = {m["id"]: BIKES[b]["bonus"] for m, b in zip(riders, bikes)}
+    bonus = {} if twist.on("rain") else {m["id"]: BIKES[b]["bonus"] for m, b in zip(riders, bikes)}         # jala: mototsikl zarbaga qo'shmaydi
     a["u"] = [make_unit(m, bonus.get(m["id"], 1.0), a["p"]) for m in a["m"]]
     for h in a["h"]:
         heroes.join(h, a["u"])
@@ -924,7 +924,8 @@ async def launch_attack(p, tid, counts, hero=0, force=False):
     reason = await attack_block(p, t, owner)
     if reason:
         return False, reason, None
-    if not force and await attacks_out(uid) >= ATTACKS_MAX:
+    from . import twist
+    if not force and await attacks_out(uid) >= twist.attacks_max():
         return False, ATTACKS_FULL, None
     from . import kisaki
     if not t["special"] and await slots_used(uid) >= MAX_TERRITORIES and not await kisaki.ordered(uid, tid):

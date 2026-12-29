@@ -30,6 +30,8 @@ async def view() -> tuple:
     for i, name in enumerate(warplan.DAYS):
         w = plan["w"].get(str(i))
         lines.append(f"{'⚔️' if w else '▫️'} {name}: " + (f"<b>{span(*w)}</b>" if w else "urush yo'q"))
+    if a := plan.get("alt"):
+        lines.append(f"\n🔁 <b>Kunora: {span(a[1], a[2])}</b>\nKeyingilari: " + ", ".join(f"{local(x):%d.%m}" for x in warplan.alt_on(plan)))
     once = sorted(x for x in plan["once"] if x[0] > game.now())
     if once:
         lines += ["\n📌 <b>Bir martalik</b>"] + [f"• {local(s):%d.%m}, {warplan.DAYS[local(s).weekday()].lower()}: <b>{span(local(s).hour * 60 + local(s).minute, d)}</b>" for s, d in once]
@@ -37,7 +39,7 @@ async def view() -> tuple:
     lines.append("\nVaqti kelganda urush o'zi ochiladi, tugaganda o'zi yopiladi. Kunni tanlang:")
     rows = grid([(("✅ " if str(i) in plan["w"] else "") + n, f"adm_sched:d:{i}") for i, n in enumerate(warplan.DAYS)])
     rows += grid([(f"❌ {local(s):%d.%m %H:%M}", f"adm_sched:x:{s}") for s, _ in once])
-    return "\n".join(lines), rows + [[("📌 Bir martalik", "adm_sched:o")] + ([("🗑 Tozalash", "adm_sched:clr")] if plan["w"] or once else []), [("🛠 Admin panel", "adm")]]
+    return "\n".join(lines), rows + [[("🔁 Kunora: o'chirish" if a else "🔁 Kunora 20:00–22:00", "adm_sched:alt")], [("📌 Bir martalik", "adm_sched:o")] + ([("🗑 Tozalash", "adm_sched:clr")] if plan["w"] or once or a else []), [("🛠 Admin panel", "adm")]]
 
 
 async def editor(kind, key, m, d) -> tuple:
@@ -115,12 +117,18 @@ async def cb_plan(cb: CallbackQuery, state: FSMContext):
     elif act == "x" and p and p[0].isdigit() and [x for x in plan["once"] if x[0] == int(p[0])]:
         plan["once"] = [x for x in plan["once"] if x[0] != int(p[0])]
         note = "🚫 Bir martalik urush olib tashlandi."
+    elif act == "alt" and plan.get("alt"):
+        plan["alt"], note = None, "🚫 Kunora jadval o'chirildi."
+    elif act == "alt":
+        first = local() + timedelta(days=0 if local().hour < 20 else 1)
+        plan |= {"w": {}, "alt": [f"{first:%Y-%m-%d}", 20 * 60, 120]}
+        note = f"✅ Urush kunora 20:00 – 22:00, birinchisi {first:%d.%m}. Haftalik kunlar olib tashlandi."
     elif act == "clr":
-        await show(cb, "🗑 <b>Jadval tozalansinmi?</b>\n\nHamma kunlik va bir martalik urushlar o'chadi. Hozir ketayotgan urush to'xtamaydi.",
+        await show(cb, "🗑 <b>Jadval tozalansinmi?</b>\n\nHamma kunlik, kunora va bir martalik urushlar o'chadi. Hozir ketayotgan urush to'xtamaydi.",
                    [[("✅ Ha, tozalansin", "adm_sched:wipe"), ("❌ Yo'q", "adm_sched")]])
         return
     elif act == "wipe":
-        plan, note = {"w": {}, "once": []}, "🗑 Jadval tozalandi."
+        plan, note = {"w": {}, "once": [], "alt": None}, "🗑 Jadval tozalandi."
     if note:
         await warplan.save(plan)
         await log(cb.from_user.id, "Urush jadvali: " + note.split(" ", 1)[1])

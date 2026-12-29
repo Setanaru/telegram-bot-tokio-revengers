@@ -128,6 +128,14 @@ class GateMiddleware(BaseMiddleware):
                 finally:
                     premium.ASKED.reset(token)
             return
+        if isinstance(event, CallbackQuery) and event.message and event.message.chat.type != "private" and (event.data or "").startswith("nv:"):
+            # guruhdagi tanlov: guruhga ro'yxat yoki obuna so'rovi chiqmasin
+            player = await game.get_player(user.id)
+            if not player or player["banned"]:
+                await alert(event, "⛔ Siz bloklangansiz." if player else f"Avval botda to'da tuzing: @{(await data['bot'].me()).username}")
+                return
+            data["player"] = player
+            return await handler(event, data)
 
         # Bitta o'yinchining bosishlari navbat bilan bajariladi: tez-tez bosib pulni ikki marta sarflab bo'lmaydi
         uid = user.id

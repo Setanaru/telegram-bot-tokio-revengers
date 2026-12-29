@@ -19,6 +19,8 @@ TITLES = {
     "kis": ["Ko'zoynakli odam", "Shaxmat taxtasi", "Ip tortgan qo'l"], "inv": ["Bosqin: {city}", "{city}dan kelgan qo'shin", "Chegara va {city}"],
 }
 
+OPEN_NIGHT = ["Bu kecha hech kim urishmadi. Shuning uchun uni yozish qiyinroq: baqiriq yo'q, faqat tanlovlar bor.", "Urushsiz kechalar ham bo'ladi. Ba'zan ular urushdan ko'proq esda qoladi.",
+              "Bugun derazamdan ko'cha emas, odamlar ko'rindi.", "Daftarimning eng g'alati sahifasi shu bo'lsa kerak.", "Motorlar jim edi. Shaharning o'zi gapirdi."]
 OPEN = {   # bob muqovasidagi qisqa so'z
     "war": ["Kechqurun oshxonam bo'm-bo'sh edi. Bu yomon belgi: och odam ham urush kuni ovqat yemaydi.", "Do'kondorlar temir pardalarini soat oltida tushirdi. Ular mendan ham yaxshi eshitadi.",
             "Bugun derazamni ikki marta artdim. Hammasini aniq ko'rmoqchi edim.", "Radio yomg'ir bo'ladi dedi. Radio motorlar haqida hech narsa demadi.", "Uchta mijoz choyini ichmay chiqib ketdi. Ko'chada kimdir signal chaldi.",
@@ -27,6 +29,7 @@ OPEN = {   # bob muqovasidagi qisqa so'z
             "Kechki ovqatga uchta to'daning odami birga keldi. Hech kim bir-biriga tuz uzatmadi.", "Pochtachi bugun ertaroq o'tdi. «Kechqurun yurmayman», dedi.", "Ko'chada bolalar yo'q edi. Koptok esa yolg'iz dumalab yotardi.",
             "Bir sardor oshxonamda uch marta soatiga qaradi. To'rtinchisida o'rnidan turdi.", "Qo'shnim derazasiga faner qoqdi. Men qoqmadim: hikoyani fanerdan ko'rib bo'lmaydi.", "O'sha kuni choyni ikki barobar ko'p damladim. Tongda kerak bo'lishini bilardim.",
             "Oy to'lgan edi. Bunday kechada soyalar odamlardan oldin yuradi.", "Yo'lakda gugurt qutisi yotardi, ichida bitta gugurt va bitta manzil.", "Ertalab hammasi joyida edi. Shunisi shubhali edi.", "Bugun daftarni kechqurun emas, tushdayoq ochdim. Ko'nglim sezgandi."],
+    "night": OPEN_NIGHT,
     "calm": ["Tinch kunlarni yozish qiyin: hech kim baqirmaydi, lekin hamma tayyorlanadi.", "Qozon qaynab turibdi, ko'cha jim. Bunday kunlarda reja tuziladi.", "Bugun hech kim yiqilmadi. Buni ham yozib qo'yish kerak.",
              "Oshxonaga yangi yuzlar kirdi. Hammasi bitta savol berdi: bu yerda kim boshliq?", "Motorlar yuvildi, yaralar bog'landi, qarzlar sanaldi.", "Tinchlik ham urushning bir qismi. Faqat ovozi pastroq."],
     "inv": ["Shu paytgacha biz bir-birimiz bilan urishardik. O'sha kuni esa shahar tashqarisidan kelishdi."], "kis": ["Bu bobdagi odam oshxonamga ikki marta kelgan. Har safar bitta choy oldi va hamma stolni eshitib o'tirdi."],

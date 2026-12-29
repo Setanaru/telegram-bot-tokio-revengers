@@ -5,7 +5,7 @@ from aiogram import F, Router
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 
-from .. import db, game, heroes, progress
+from .. import db, game, heroes, progress, twist
 from ..data import *  # noqa: F401,F403
 from ..ui import BACK, Player, alert, cut, grid, kb, show
 
@@ -151,6 +151,9 @@ async def cb_go(cb: CallbackQuery, player):
     _, tid, kind = cb.data.split(":")
     t, owner = await target(cb, player, int(tid))
     if not t:
+        return
+    if twist.on("fog"):
+        await alert(cb, f"🌫 Tuman: josus hech narsa ko'rmaydi. Yana {game.left(twist.NOW['until'] - game.now())} kuting.")
         return
     uid, spy = player["user_id"], SPIES[kind]
     man = None

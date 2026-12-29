@@ -225,6 +225,13 @@ CREATE TABLE IF NOT EXISTS counters(
     n INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY(user_id, period, event)
 ) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS night_votes(
+    night INTEGER NOT NULL,
+    act INTEGER NOT NULL,
+    user_id INTEGER NOT NULL,
+    opt INTEGER NOT NULL,
+    PRIMARY KEY(night, act, user_id)
+);
 CREATE TABLE IF NOT EXISTS claims(
     user_id INTEGER NOT NULL,
     key TEXT NOT NULL,

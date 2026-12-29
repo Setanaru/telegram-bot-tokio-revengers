@@ -1,9 +1,9 @@
 """🗓 Urush jadvali: haftaning har kuniga alohida vaqt va davomiylik, bir martalik urushlar. Vaqtlar Toshkent bo'yicha.
 
 settings.war_plan = {"w": {"2": [1200, 120]}, "once": [[ts, 120]]}: w — hafta kuni (0 — dushanba): [kun boshidan daqiqa, davomiyligi daqiqada];
-once — boshlanish vaqti va davomiyligi. settings.war_fired — boshlab bo'lingan vaqtlar: admin to'xtatgan urush qayta ochilmaydi."""
+alt — kunora: ["2026-12-30" (birinchi kun), daqiqa, davomiyligi]; once — boshlanish vaqti va davomiyligi. settings.war_fired — boshlab bo'lingan vaqtlar: admin to'xtatgan urush qayta ochilmaydi."""
 import json
-from datetime import timedelta
+from datetime import date, timedelta
 
 from . import db, game
 from .progress import local
@@ -42,6 +42,8 @@ def times(plan, ts=None) -> list:
         d = day + timedelta(days=i)
         if w := plan["w"].get(str(d.weekday())):
             out.append((int(d.timestamp()) + w[0] * 60, w[1]))
+        if (a := plan.get("alt")) and (n := (d.date() - date.fromisoformat(a[0])).days) >= 0 and n % 2 == 0:
+            out.append((int(d.timestamp()) + a[1] * 60, a[2]))
     return sorted(set(out) | {(s, d) for s, d in plan["once"]})
 
 
@@ -76,6 +78,12 @@ async def coming():
     """Keyingi urush (boshlanishi, daqiqasi) yoki None."""
     ts = game.now()
     return next(((s, d) for s, d in times(await load()) if s > ts), None)
+
+
+def alt_on(plan) -> list:
+    """Kunora jadvaldagi keyingi uchta urush vaqti."""
+    a = plan.get("alt")
+    return [s for s, d in times({"w": {}, "once": [], "alt": a}) if s > game.now()][:3] if a else []
 
 
 def dur(m) -> str:

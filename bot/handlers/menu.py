@@ -10,7 +10,7 @@ from aiogram.filters import Command, CommandStart
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 
-from .. import bank, book, db, discount, festival, game, invasion, kisaki, news, premium, progress, staff
+from .. import bank, book, db, discount, festival, game, invasion, kisaki, news, nights, premium, progress, staff
 from .. import don as don_
 from ..config import ADMIN_IDS
 from ..data import *  # noqa: F401,F403
@@ -70,6 +70,9 @@ async def menu_view(p):
     if fest and not await festival.joined(uid, fest):
         text += f"\n🏮 {FESTIVALS[fest][0]} ketyapti!"
         rows.insert(0, [(f"{FESTIVALS[fest][0]} — qatnashish", "fest")])
+    if night := await nights.now_on():
+        text += f"\n🎬 {nights.title(night['key'])} ketyapti!"
+        rows.insert(0, [(f"{nights.title(night['key'])} — kirish", "nt")])
     if inv:
         text += f"\n\n🚨 <b>BOSQIN!</b> {esc(inv['don'])} ({esc(inv['city'])})\n{invasion.clock(inv)}!"
         rows.insert(0, [("🚨 BOSQIN! Chegaraga odam yuborish", "inv")])

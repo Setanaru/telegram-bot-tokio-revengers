@@ -6,7 +6,7 @@ from aiogram import F, Router
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 
-from .. import db, game, heroes, warplan
+from .. import db, game, heroes, twist, warplan
 from ..data import *  # noqa: F401,F403
 from ..ui import BACK, WarSearch, alert, cut, grid, kb, show
 from . import hero
@@ -27,8 +27,10 @@ async def cb_war(cb: CallbackQuery, player):
              f"Holat: {'🔥 <b>OCHIQ</b>' if on else '🕊 yopiq — boshlanganda e`lon qilinadi'}",
              f"🏠 Hujumga tayyor (uyda): {game.count_str(home)}",
              f"🏍 Bo'sh mototsikllar: {sum(fb.values())} ta (🛵 mopedchilarga kerak emas)",
-             f"⚔️ Yuborilgan hujumlar: {await game.attacks_out(p['user_id'])}/{ATTACKS_MAX}",
+             f"⚔️ Yuborilgan hujumlar: {await game.attacks_out(p['user_id'])}/{twist.attacks_max()}",
              f"🗺 Hududlar + yo'ldagi hujumlar: {await game.slots_used(p['user_id'])}/{MAX_TERRITORIES}"]
+    if on and twist.line():
+        lines.insert(2, f"⚡️ <b>{twist.line()}</b>")
     mine = await db.all("SELECT * FROM attacks WHERE attacker_id=? AND done=0", p["user_id"])
     if mine:
         lines.append("\n🏍 <b>Yo'ldagi hujumlaringiz:</b>")
@@ -209,7 +211,7 @@ async def cb_compose(cb: CallbackQuery, player):
              f"⏱ Yo'lda: {WAR_TRAVEL_MIN} daqiqa, jang: {FIGHT_SEC // 60} daqiqa"
              + (" — raqib bu vaqtda yordam chaqira oladi!" if owner else "")]
     why, end = await game.attack_block(p, t, owner), await game.fight_end(tid)
-    if not why and await game.attacks_out(p["user_id"]) >= ATTACKS_MAX:
+    if not why and await game.attacks_out(p["user_id"]) >= twist.attacks_max():
         why = game.ATTACKS_FULL
     if why:
         lines.append(f"\n⛔ {why}")
@@ -245,7 +247,7 @@ async def cb_go(cb: CallbackQuery, player):
     tid = int(parts[1])
     c = parse_counts(parts[2:6])
     p = await game.get_player(player["user_id"])
-    if await game.war_enabled() and await game.attacks_out(p["user_id"]) >= ATTACKS_MAX:
+    if await game.war_enabled() and await game.attacks_out(p["user_id"]) >= twist.attacks_max():
         await alert(cb, "❌ " + game.ATTACKS_FULL)
         return
     if len(parts) < 8:          # kim yetaklashi hali tanlanmagan

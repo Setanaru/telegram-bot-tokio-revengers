@@ -7,7 +7,7 @@ import json
 import math
 import random
 
-from . import db, game, heroes, msg
+from . import book, db, game, heroes, msg
 from .data import *  # noqa: F401,F403
 
 esc = game.esc
@@ -138,9 +138,34 @@ async def clash(bot, s) -> None:
                                         + f".\n📉 {STROLL_WEAK_DAYS} kun ko'rsatkichlari −{round(STROLL_WEAK * 100)}%, keyin o'zi tiklanadi.", kb([[("🦸 Personajim", f"hx:v:{h['id']}")]]))
 
 
+async def write(s, at=None) -> None:
+    """Sayr mavsum komiksiga bitta bob bo'lib yoziladi."""
+    top = sorted(s["log"], key=lambda x: -x[2])
+    if not top:
+        return
+    from .nights import bare as plain
+    parts = ["O'sha oqshom ko'prik yonida uchta bayk to'xtadi. Qo'shin yo'q edi, bayroq ham. Faqat uch kishi. Biri cho'ntagidan ro'yxat oldi: unda bosqin kechasi ko'ziga tushganlarning ismi bor edi."]
+    for i, (g, n, t) in enumerate(s["log"][:3]):
+        parts += plain(SCENES[s["order"][i % len(SCENES)]][1].format(h=n, g=g, Z=Z, D=D, K=K)).split("\n")
+        parts.append(f"{plain(n)} ({g}) {t} soniya turib berdi.")
+    if len(top) > 3:
+        parts.append("O'sha kecha yana ular bilan uchrashganlar: " + ", ".join(f"{g} — {t} soniya" for g, n, t in s["log"][3:]) + ".")
+    parts.append(f"Eng uzoq turgan — {plain(top[0][1])}, {top[0][0]}: {top[0][2]} soniya. Bu ko'pmi? Oshxonamga kirgan hamma shuni so'radi. Men esa bitta narsani bilaman: ular buni ham ro'yxatga yozib ketishdi.")
+    await book.add("night", at, head="Ro'yxatdagi ismlar", sub="Uchlik shaharda", art="alley", big=1, gang=top[0][0], foe="Zankuro", parts=[p for p in parts if p])
+
+
+async def startup(bot) -> None:
+    """Komiks bobi qo'shilishidan oldin tugagan sayr ham kitobga tushadi."""
+    s = json.loads(await db.get_setting("stroll") or "null")
+    if s and not s["on"] and s["log"] and not s.get("book"):
+        await save(s | {"book": 1})
+        await write(s, s["end"])
+
+
 async def finish(bot, s) -> None:
-    s["on"] = 0
+    s |= {"on": 0, "book": 1}
     await save(s)
+    await write(s)
     top = sorted(s["log"], key=lambda x: -x[2])
     lines = "\n".join(f"{i}. {esc(g)} — {n}: {t} soniya" for i, (g, n, t) in enumerate(top, 1))
     await msg.group_post(bot, "🚶 <b>Uchlik shahardan ketdi</b>\n\n" + random.choice(OUTRO).format(Z=Z, D=D, K=K)

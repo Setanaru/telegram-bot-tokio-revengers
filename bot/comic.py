@@ -803,18 +803,20 @@ class Book:
         y, low = M, H - 22
         if s.get("head"):
             y = self.title_bar(y, s["head"], s.get("sub"), s.get("tone", RED))
-        need = self.prose_h(parts, size) + (4 if parts else 0)
+        # katta bosh harf birinchi uch satrni toraytiradi: matn bir satrga uzayishi mumkin
+        tall = lambda z: self.prose_h(parts, z) + 4 + (z * 1.36 if s.get("drop") and len(parts[0]) > 120 else 0)
+        need = tall(size) if parts else 0
         least = 165 * len(s["rows"]) - (25 if len(s["rows"]) > 1 else 0)
         rest = []
-        if len(s["rows"]) == 1 and need > low - y - least and self.prose_h(parts, 11.2) + 4 <= low - y - 125:         # ozgina sig'mayapti: bir satr uchun yangi bet ochilmaydi
+        if parts and len(s["rows"]) == 1 and need > low - y - least and tall(11.2) <= low - y - 125:         # ozgina sig'mayapti: bir satr uchun yangi bet ochilmaydi
             size, least = 11.2, 125
-            need = self.prose_h(parts, size) + 4
+            need = tall(size)
         while need > low - y - least and len(parts) > 1:
             rest.insert(0, parts.pop())
-            need = self.prose_h(parts, size) + 4
+            need = tall(size)
         if need > low - y - least and parts:
             size = 11.2
-            need = self.prose_h(parts, size) + 4
+            need = tall(size)
         strips(p, y, low - y - need - (6 if parts else 0), s["rows"], r)
         if parts:
             self.prose(low - need + 2, parts, size, drop=s.get("drop", False))

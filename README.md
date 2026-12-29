@@ -62,6 +62,8 @@ Zipda `.env` va `tokyo.db` yo'q, shuning uchun ustidan ochsangiz ham sozlama va 
 | `bot/world.py` | Ishlar, arena, urush jadvali, haftalik mukofot |
 | `bot/season.py` | 🎩 Don taxti, mavsum ochkolari, chempionlar tarixi, yangi mavsum |
 | `bot/saga.py` | 📖 Bosqin hikoyasi: 20 daqiqalik jang (18 bob va epilog, hammasi guruh va jonli xabarda, kanalga chiqmaydi), chegara yopilishi, yashirin natija (`INV_FIGHT_SEC`, `INV_OPEN_SEC`) |
+| `bot/nights.py`, `bot/nights_text.py` | 🎬 Mavsum ssenariysi: urushsiz kechalarda voqea (`SEASON_NIGHTS`): 5 sahnali tanlovli hikoyalar, personajlar turniri, Uchlik, bosqin. Admin panel → Voqealar → Mavsum taqvimi |
+| `bot/twist.py` | ⚡️ Urush ichidagi burilishlar: tuman, jala, qo'shimcha hujum, nishon ko'cha (`TWIST_*`) |
 | `bot/stroll.py` | 🚶 Uchlik shaharda: bir soat davomida har 5 daqiqada bitta to'daning personaji bilan mushtlashadi, avval oxirgi bosqinda ko'ziga tushganlarni topadi, u 24 soat dam oladi va 3 kun kuchsizlanadi (`STROLL_*`). Admin panel → Voqealar → Uchlik |
 | `bot/plots.py`, `bot/plots_*.txt` | 🎬 106 ta bosqin ssenariysi: har bosqinda ikkitasi tushadi, hammasi chiqib bo'lmaguncha takrorlanmaydi. Yangisini shu fayllarga qo'shsa bo'ladi (`@ Nomi`, keyin beshta `# Bob sarlavhasi` va matni) |
 | `bot/invasion.py`, `bot/handlers/invade.py` | 🚨 Bosqin: boshqa shahar Doni, chegara, uylarga hujum, bekor qilish; admin nazorati |

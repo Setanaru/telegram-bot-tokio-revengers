@@ -655,6 +655,20 @@ HERO_COST, HERO_COST_PRO, HERO_COST_RARE = 200, 1000, 2000      # bepul, premium
 HERO_FOOD = 500                          # 0% dan 100% gacha to'ydirish; 100% dan 0% gacha 24 soatda tushadi
 HERO_MIN_FOOD = 35                       # qorni shu foizdan kam bo'lsa, hujum va himoyaga yaramaydi
 HERO_REST_H = 4                          # yiqilgan personaj shuncha soat dam oladi
+# --- mavsum ssenariysi (nights.py): urush kunora, orasidagi kechalarda voqea. Vaqtlar Toshkent bo'yicha
+WAR_ALT = ("2026-12-30", 20 * 60, 120)        # birinchi urush kuni, kun boshidan daqiqa, davomiyligi; keyin har ikkinchi kun
+SEASON_NIGHTS = {"2026-12-31": ("yangiyil", "22:20"), "2027-01-02": ("poyezd", "20:00"), "2027-01-04": ("inv", "18:00"), "2027-01-06": ("xoin", "20:00"), "2027-01-08": ("cup", "20:00"),
+                 "2027-01-10": ("stroll", "20:00"), "2027-01-12": ("poyga", "20:00"), "2027-01-14": ("chiroq", "20:00"), "2027-01-16": ("cup", "20:00"), "2027-01-18": ("inv", "18:00"),
+                 "2027-01-20": ("oxirgi", "20:00"), "2027-01-22": ("final", "20:00")}
+NIGHT_STEP_MIN, NIGHT_LATE_MIN, NIGHT_TEASE_H = 20, 45, 12      # sahna davomiyligi; server o'chib tursa, shuncha kechikib ham boshlanadi; kunduzgi xabar soati
+NIGHT_YUAN, NIGHT_XP, NIGHT_END = 40, 5, (0, 100, 200)          # har ziyraklik ochkosiga yuan va obro'; shahar qanday tugatganiga qarab hammaga
+NIGHT_INV_H = 2                                                 # bosqin kechasi: e'londan chegaraga yetib kelguncha soat
+CUP_REG_MIN, CUP_STEP_MIN, CUP_MAX, CUP_EDGE = 20, 15, 16, 1.2  # turnir: yozilish, davralar orasi, eng ko'p ishtirokchi, kuch farqining ta'siri
+CUP_PRIZES, CUP_GUESS = (1500, 800, 400), 80
+# --- urush ichidagi burilishlar (twist.py): hammaga bir xil ta'sir qiladi
+TWIST_AT = ((0.28, 0.42), (0.62, 0.72))       # urush davomiyligining qaysi qismida chiqadi
+TWIST_MIN, TWIST_WAR_MIN = 20, 100            # burilish davomi (daqiqa); shundan qisqa urushda burilish bo'lmaydi
+TWIST_PRIZE, TWIST_XP = 1500, 50              # nishon ko'chani urush oxirida ushlab turgan to'daga
 # 🚶 Uchlik shaharda (stroll.py): bir soat davomida har necha daqiqada bitta to'da personaji bilan mushtlashadi
 STROLL_MIN, STROLL_EVERY = 60, 5
 STROLL_REST_H, STROLL_WEAK_DAYS, STROLL_WEAK = 24, 3, 0.10      # yaralangani shuncha soat dam oladi, shuncha kun ko'rsatkichlari shuncha pasayadi

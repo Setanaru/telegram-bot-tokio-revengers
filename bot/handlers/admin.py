@@ -69,7 +69,7 @@ async def section(k) -> tuple:
                  f"💥 x2 daromad: {game.left(x2) + ' qoldi' if x2 > 0 else 'o`chiq'}", f"🏮 Festivallar: {'yoniq' if await festival.enabled() else 'o`chiq'}",
                  f"🎩 Don: {esc(don['gang']) if don else esc(held['don']) + ' (bosib olgan)' if held else 'yo`q'}"]
         rows = [war_buttons(on)]
-        btn = ([] if on else [("🔥 Cheksiz", "adm_war:99")]) + [("🗓 Urush jadvali", "adm_sched"), ("💥 x2", "adm_x2"), ("🚨 Bosqin", "adm_inv"), ("🥷 Bezorilar", "adm_raid"), ("🐍 Kisaki", "adm_kis"), ("🚶 Uchlik", "adm_uch"),
+        btn = ([] if on else [("🔥 Cheksiz", "adm_war:99")]) + [("🎬 Mavsum taqvimi", "adm_ssn"), ("🗓 Urush jadvali", "adm_sched"), ("💥 x2", "adm_x2"), ("🚨 Bosqin", "adm_inv"), ("🥷 Bezorilar", "adm_raid"), ("🐍 Kisaki", "adm_kis"), ("🚶 Uchlik", "adm_uch"),
                                                                  ("🏮 Festival", "adm_fest"), ("🚫 Don olish", "adm_donx") if don else ("🎩 Yangi Don", "adm_don")]
     elif k == "pl":
         lines = [f"👥 Jami: {await db.val('SELECT COUNT(*) FROM players WHERE banned=0')} o'yinchi", f"🏙 Egasiz ochiq ko'chalar: {await game.open_count()}",

@@ -93,7 +93,7 @@ class Tale:
             days[(e["lt"].timestamp() - DAY_FROM * 3600 + e["lt"].utcoffset().total_seconds()) // 86400].append(e)
         for _, part in sorted(days.items()):
             hold += part
-            loud = any(e["kind"] in ("inv", "saga", "kis") or e["kind"] == "fight" and e.get("def") != "empty" for e in part)
+            loud = any(e["kind"] in ("inv", "saga", "kis") or e.get("big") or e["kind"] == "fight" and e.get("def") != "empty" for e in part)
             if loud or len(hold) > 60 and any(e["kind"] == "fight" for e in hold):
                 out.append(hold)
                 hold = []
@@ -108,15 +108,15 @@ class Tale:
         real = [f for f in fights if f.real()]
         self.r = random.Random(f"{self.season}:{no}")
         throne = [f for f in real if f.special and f.win_att] or by["don"]
-        kind = "inv" if by["saga"] or by["inv"] else "kis" if by["kis"] else "don" if throne else "first" if real and self.first_war else "war" if real else "calm"
+        kind = "inv" if by["saga"] or by["inv"] else "kis" if by["kis"] else "don" if throne else "first" if real and self.first_war else "war" if real else "night" if any(e.get("big") for e in by["night"]) else "calm"
         city = plain((by["inv"] or by["saga"] or [{}])[-1].get("city", ""))
-        title = self.deck("t:" + kind, T.TITLES[kind], city=city)
+        title = next(e["head"] for e in by["night"] if e.get("big")) if kind == "night" else self.deck("t:" + kind, T.TITLES[kind], city=city)
         if title in self.titles:            # to'plam tugadi: takrorlamaslik uchun umumiy nomlardan olinadi
             title = next((x for x in (self.deck("t:war", T.TITLES["war"]) for _ in T.TITLES["war"]) if x not in self.titles), title)
         self.titles.add(title)
         a, b = evs[0]["lt"], evs[-1]["lt"]
         when = date(a) if a.date() == b.date() or (b - a).days < 1 else f"{date(a)} — {date(b)}"
-        art = {"inv": "army", "kis": "shade", "don": self.r.choice(["throne", "throne", "ride", "face_off"]), "calm": "roof"}.get(kind) or self.r.choice(["ride", "face_off", "alley", "ride"])
+        art = {"inv": "army", "kis": "shade", "night": "roof", "don": self.r.choice(["throne", "throne", "ride", "face_off"]), "calm": "roof"}.get(kind) or self.r.choice(["ride", "face_off", "alley", "ride"])
         star = Counter(f.win["raw"] for f in real).most_common(1)
         head = max(throne, key=lambda x: x.t) if throne and isinstance(throne[0], Fight) else None
         lead = head.win["raw"] if head else by["don"][-1]["gang"] if by["don"] else star[0][0] if star else evs[-1].get("gang", "?")
@@ -150,6 +150,8 @@ class Tale:
                 self.invasion([x for x in by["saga"] if x["iid"] == e["iid"]], next((x for x in by["inv"] if x["iid"] == e["iid"]), None))
             elif k == "kis":
                 self.kisaki(e)
+            elif k == "night":
+                self.night(e)
         if real or by["saga"] or by["inv"]:
             self.digest(fights, [f for f in real if id(f.e) not in told], by)
         self.close(c, real, by)
@@ -380,6 +382,17 @@ class Tale:
             parts = [f"{g} chorrahaga kirganda, Kisakining yonida bittayam sherigi qolmagan edi.", "«Men hammasini hisoblagandim, — dedi u ko'zoynagini yerdan olib. — Faqat bitta narsani hisoblamabman: siz bir-biringizni kechirishingizni».", "U tor ko'chaga burildi va yo'qoldi. Politsiya u yerdan faqat singan ko'zoynak topdi."]
             say, head = "Bitta narsani hisoblamabman...", "Kisaki quladi"
         self.add("story", rows=[(1, [{"art": "shade", "a": KISAKI, "say": [(0, say, False)]}])], prose=parts, head=head, sub=date(e["lt"]), tone=INK_BLUE)
+
+    def night(self, e):
+        """Urushsiz kecha yoki urush ichidagi burilish (nights.py, twist.py, stroll.py)."""
+        if not e.get("big"):
+            if tuple(e["parts"]) in self.titles:            # shu lavha oldingi urushda aytilgan
+                return
+            self.titles.add(tuple(e["parts"]))
+        a, b = look(e.get("gang") or self.boss or "Tokio"), look(e.get("foe") or "kecha:" + e["head"])
+        cell = {"art": e["art"], "mood": self.small(), "a": a, "b": b, "k": 4, "n": (5, 5)}
+        more = {"more": {"art": "roof", "mood": "dawn", "a": a}} if e.get("big") else {}
+        self.add("story", rows=[(1, [cell])], prose=[x for p in e["parts"] for x in plain(p).split("\n") if x], head=plain(e["head"]), sub=f"{plain(e['sub'])}, {date(e['lt'])}", tone=INK_BLUE, drop=True, **more)
 
     def close(self, c, real, by):
         """Bob oxiri: urush hisobi, kecha qahramoni va Riku lavhasi."""

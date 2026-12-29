@@ -798,6 +798,7 @@ async def lenders() -> set:
     return {r["user_id"] for r in await db.all("SELECT user_id FROM kisaki_deals WHERE state='in'")} if s and s["stage"] != "throne" else set()
 
 
+@db.tagged("admin")
 async def give_missed(bot):
     """Bir martalik: 2026-12-29 dagi bosqin bekor qilinganda vaqtincha berilgan odamlarning halok bo'lgani qaytmay qolgan edi."""
     if await db.get_setting("lent_back"):

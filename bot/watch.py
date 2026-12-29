@@ -234,6 +234,14 @@ async def give_back(sid):
     return s
 
 
+async def refund_false(bot):
+    """2026-12-29: bekor qilingan bosqindan qaytgan odamlar «tekin odam» deb noto'g'ri belgilangan edi. Olingan pul qaytadi, signal yopiladi."""
+    for s in await db.all("SELECT * FROM signals WHERE kind='goods' AND src='?' AND at BETWEEN 1798549200 AND 1798675200 AND (done=0 OR took_yuan>0)"):
+        await give_back(s["id"])
+        if s["took_yuan"]:
+            await msg.notify(bot, s["user_id"], f"✅ Admin tekshirdi: hammasi joyida. Adashib olingan {money(s['took_yuan'])} qaytarildi. Uzr!")
+
+
 # ------------------------------------------------------------------ har harakatni tekshirish
 def _excess(src, dy, df, n):
     """Shu mukofotning o'yin qoidasidan ortiq qismi: (sabab, yuan, oziq) yoki None."""

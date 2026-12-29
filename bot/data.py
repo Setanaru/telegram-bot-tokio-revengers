@@ -610,7 +610,7 @@ ZAN_RIVALS = ("mikey", "draken")         # faqat shu ikkisi birga, ikkalasining 
 HERO_BUFF = {"student": ((2, 6), (2, 6)), "free": ((2, 6), (1, 3)), "hit": ((5, 15), (3, 8)), "wall": ((3, 8), (5, 15)), "rare": ((10, 20), (10, 20))}
 HERO_LEAD_SHARE = 0.60                   # buff o'sishining shuncha qismi yetakchilikdan, qolgani tumordan
 HERO_RARE_PCT = 2                        # har bir rare personajning tushish ehtimoli, %
-# Har personajning o'z ko'rsatkichlari (1-darajada). Bir toifadagilarning umumiy kuchi teng (bepul, premium ≈ 5 ta bepul, rare: har biri uchlik sardorining salkam yarmi, ikkovi birga unga deyarli teng; bosqinchilarniki alohida), xarakteri har xil (Zankuro bundan mustasno: hammasi hammanikidan baland): biri tez, biri chidamli, biri aqlli
+# Har personajning o'z ko'rsatkichlari (1-darajada). Bir toifadagilarning umumiy kuchi teng (bepul, premium ≈ 5 ta bepul, rare boshida premiumdan sal kuchli, asosiy kuchi HERO_PEAK bilan oxirgi darajalarda ochiladi; bosqinchilarniki alohida), xarakteri har xil (Zankuro bundan mustasno: hammasi hammanikidan baland): biri tez, biri chidamli, biri aqlli
 HERO_SELF = {
     "takuya": {"atk": 81, "hp": 960, "def": 55, "agi": 22, "iq": 105},
     "makoto": {"atk": 94, "hp": 900, "def": 45, "agi": 18, "iq": 75},
@@ -624,8 +624,8 @@ HERO_SELF = {
     "chifuyu": {"atk": 293, "hp": 5040, "def": 85, "agi": 30, "iq": 110},
     "kazutora": {"atk": 520, "hp": 3220, "def": 65, "agi": 28, "iq": 85},
     "kakucho": {"atk": 342, "hp": 4600, "def": 90, "agi": 14, "iq": 105},
-    "mikey": {"atk": 2040, "hp": 9590, "def": 85, "agi": 45, "iq": 115},
-    "draken": {"atk": 1900, "hp": 11090, "def": 105, "agi": 15, "iq": 120},
+    "mikey": {"atk": 480, "hp": 4060, "def": 85, "agi": 45, "iq": 115},
+    "draken": {"atk": 437, "hp": 4800, "def": 105, "agi": 15, "iq": 120},
     "zankuro": {"atk": 3500, "hp": 13000, "def": 130, "agi": 80, "iq": 160},
     "tatsuomi": {"atk": 182, "hp": 1730, "def": 60, "agi": 25, "iq": 125},
     "ganzo": {"atk": 119, "hp": 1830, "def": 85, "agi": 5, "iq": 85},
@@ -644,6 +644,7 @@ HERO_SELF = {
 HERO_STATS = {"atk": "⚔️ Zarba", "def": "🛡 Himoya", "hp": "❤️ Chidamlilik", "agi": "💨 Tezlik", "iq": "🧠 IQ", "lead": "📣 Yetakchilik"}
 HERO_STAT_MAX = 10
 HERO_STEP, HERO_DEF_STEP = 0.08, 6       # har darajada: zarba va chidamlilik +8%, himoya +6
+HERO_PEAK = {"mikey": 2, "draken": 2}      # o'sgan sari ochiladigan qo'shimcha kuch: eng yuqori darajada zarbasi va joni yana (1 + shu) barobar
 HERO_AGI_STEP, HERO_IQ_STEP = 3, 3       # har darajada: tezlik va IQ +3. Tezlik — zarbadan qochish: ko'rsatkichning yarmi foizda
 # 🧠 IQ: kuchi kam tomonning personaji yutish yo'lini topishi mumkin. Ehtimoli = (o'z IQ si − raqibniki) × HERO_IQ_CHANCE %, ko'pi bilan HERO_IQ_MAX %
 HERO_IQ_PLAIN = 80                       # personajsiz safning IQ si

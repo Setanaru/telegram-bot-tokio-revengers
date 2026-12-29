@@ -77,7 +77,8 @@ def fit(h) -> bool:
 def stats(h) -> dict:
     """Personajning jangdagi o'z ko'rsatkichlari."""
     b = HERO_SELF[h["key"]]
-    s = {"atk": b["atk"] * (1 + HERO_STEP * h["atk"] + art(h, "weapon")), "hp": b["hp"] * (1 + HERO_STEP * h["hp"] + art(h, "armor")),
+    peak = 1 + HERO_PEAK.get(h["key"], 0) * ((level(h) - 1) / (HERO_STAT_MAX * len(HERO_STATS))) ** 3      # asosiy kuchi oxirgi darajalarda ochiladi
+    s = {"atk": b["atk"] * (1 + HERO_STEP * h["atk"] + art(h, "weapon")) * peak, "hp": b["hp"] * (1 + HERO_STEP * h["hp"] + art(h, "armor")) * peak,
          "def": b["def"] + HERO_DEF_STEP * h["def"], "agi": b["agi"] + HERO_AGI_STEP * h["agi"], "iq": b["iq"] + HERO_IQ_STEP * h["iq"]}
     # odamlar kuchi bilan bir xil formulada (game.unit_power)
     s["pw"] = game.strength(s["atk"], s["hp"], s["def"], s["agi"])

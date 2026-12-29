@@ -12,7 +12,7 @@ from aiogram.types import CallbackQuery, Message
 from .. import db, game, watch
 from ..config import ADMIN_IDS
 from ..progress import level_of, local
-from ..ui import alert, cut, grid, kb, show
+from ..ui import alert, cut, grid, homeward, kb, show
 
 router = Router()
 router.message.filter(F.from_user.id.in_(ADMIN_IDS), F.chat.type == "private")
@@ -81,7 +81,7 @@ async def live_text(running=True) -> str:
 def live_rows(sig, running=True):
     return [[(f"🚨 Signal {sig}", "rt:a:0"), ("📈 O'sish", "rt:g:24"), ("💹 Iqtisod", "rt:e")],
             [("🔒 Bo'limlar", "rt:l"), ("🩺 Tekshirish", "rt:chk"), ("⚙️ Sozlama", "rt:s")],
-            [("🔄 Yangilash" if running else "▶️ Jonli davom ettirish", "rt"), ("🛠 Admin panel", "adm")]]
+            [("🔄 Yangilash" if running else "▶️ Davom etish", "rt"), ("🛠 Admin panel", "adm")]]
 
 
 async def live_page(running=True):
@@ -95,7 +95,7 @@ async def keep_live(bot, chat_id, message_id, uid):
             await asyncio.sleep(REFRESH_SEC)
             text, rows = await live_page(i < REFRESH_N)
             try:
-                await bot.edit_message_text(text, chat_id=chat_id, message_id=message_id, reply_markup=kb(rows))
+                await bot.edit_message_text(text, chat_id=chat_id, message_id=message_id, reply_markup=kb(homeward("rt", rows, uid)))
             except TelegramRetryAfter as e:
                 await asyncio.sleep(e.retry_after)
             except Exception as e:

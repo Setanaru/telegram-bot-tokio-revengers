@@ -6,14 +6,21 @@ from aiogram.exceptions import TelegramBadRequest, TelegramNetworkError, Telegra
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup
 
+from .config import ADMIN_IDS
 from .msg import parts, size
 
 log = logging.getLogger(__name__)
-BACK = ("⬅️ Bosh menyu", "menu")
+BACK, ADM = ("⬅️ Bosh menyu", "menu"), ("🛠 Admin panel", "adm")
 WAR, EARN, TRADE, TOP = ("⬅️ Urush", "war"), ("⬅️ Pul topish", "earn"), ("⬅️ Savdo", "trade"), ("⬅️ Reyting", "top")
 # bosh menyudagi bo'lim ichida turgan sahifalar: «orqaga» o'sha bo'limga qaytaradi (kalit — tugma ma'lumotining boshi)
 PARENT = {"terr": WAR, "sp": WAR, "train": WAR, "hx": WAR, "don": WAR, "quests": EARN, "gift": EARN, "miss": EARN, "income": EARN, "street": EARN, "arena": EARN,
           "shop": TRADE, "bank": TRADE, "mk": TRADE, "season": TOP}
+# admin paneldagi bo'limlar (handlers/admin.py SECTIONS): ulardagi sahifalarda «Admin panel» tugmasi bo'limning o'ziga qaytaradi
+for _up, _pages in ((("⬅️ Voqealar", "adm_g:ev"), "adm_sched adm_x2 adm_inv adm_ic adm_iu adm_raid adm_kis adm_fest adm_donx"),
+                    (("⬅️ O'yinchi", "adm_g:pl"), "adm_find adm_list adm_give adm_gift adm_pool ap"), (("⬅️ To'lovlar", "adm_g:pay"), "adm_orders adm_vip adm_ds"),
+                    (("⬅️ E'lonlar", "adm_g:ad"), "adm_bc adm_news adm_quiz adm_promo"), (("⬅️ Kuzatuv", "adm_g:mon"), "rt adm_stats adm_log adm_backup"),
+                    (("⬅️ Sozlama", "adm_g:set"), "adm_subs adm_hp adm_prem adm_badge adm_st adm_season")):
+    PARENT |= dict.fromkeys(_pages.split(), _up)
 SHORT = {"⬅️ Bosh menyu": "⬅️ Menyu", "🛠 Admin panel": "🛠 Admin", "📡 Jonli kuzatuv": "📡 Kuzatuv", "🦸 Personajlar": "🦸 Personaj"}      # uchta yonma-yon tursa
 WAIT_MAX = 5        # Telegram shuncha soniyagacha kuttirsa, sahifa o'zi kutib chiqadi
 
@@ -163,17 +170,23 @@ async def patient(call):
     return await call()
 
 
-def homeward(data, rows):
-    """Bo'lim ichidagi sahifada «Bosh menyu» o'rniga bo'limning o'ziga qaytish tugmasi turadi."""
+def homeward(data, rows, uid=0):
+    """Bo'lim ichidagi sahifada «Bosh menyu» (adminda «Admin panel») o'rniga bo'limning o'ziga qaytish tugmasi turadi."""
     up = PARENT.get(data) or PARENT.get((data or "").split(":")[0])
     if not up or any(b[1] == up[1] for r in rows for b in r):
         return rows
-    return [[up if b == BACK else b for b in r] for r in rows]
+    root = BACK
+    if up[1].startswith("adm_g"):
+        if uid not in ADMIN_IDS:        # yordamchi adminda bo'limlar yo'q: o'z paneliga qaytadi
+            return rows
+        root = ADM
+        rows = [[(b[0], up[1]) if b[1] == "adm" and b[0].startswith("❌") else b for b in r] for r in rows]       # bekor qilinsa ham shu bo'lim
+    return [[up if b == root else b for b in r] for r in rows]
 
 
 async def show(cb: CallbackQuery, text: str, rows):
     """Xabarni joyida yangilaydi (inline menyu)."""
-    rows = homeward(cb.data, rows)
+    rows = homeward(cb.data, rows, cb.from_user.id)
     (text, *rest), markup, m = parts(text), kb(rows), cb.message
     if rest:            # juda uzun sahifaning sig'gani ko'rinadi
         text += "\n…"

@@ -27,42 +27,82 @@ async def log(admin_id, text):
     await db.run("INSERT INTO admin_log(admin_id, text, created) VALUES(?,?,?)", admin_id, text, game.now())
 
 
-async def panel():
-    on = await game.war_enabled()
+# bo'lim -> (tugma, qisqa tavsif). Ichidagi sahifalar qaysi bo'limga qaytishi: ui.PARENT
+SECTIONS = {"ev": ("⚔️ Urush va voqealar", "urush, bosqin, Kisaki, festival, x2, Don"), "pl": ("👥 O'yinchilar", "qidirish, pul va sovg'a berish, ko'chalar"),
+            "pay": ("💎 To'lovlar", "to'lovlar, VIP pack, chegirma"), "ad": ("📢 E'lonlar", "xabar, yangiliklar, quiz, promokod"),
+            "mon": ("📡 Kuzatuv", "real-time, statistika, tarix, baza"), "set": ("⚙️ Sozlamalar", "obuna, bezak, yordamchilar, texnik ish, mavsum")}
+
+
+def war_buttons(on) -> list:
+    return [("🕊 Urushni to'xtatish", "adm_war:0")] if on else [("🔥 1 soat", "adm_war:1"), ("🔥 2 soat", "adm_war:2"), ("🔥 3 soat", "adm_war:3")]
+
+
+async def war_line(on) -> str:
     until = int(await db.get_setting("war_until", 0) or 0)
+    return f"⚔️ Urush: {'🔥 OCHIQ' if on else '🕊 yopiq'}" + (f" — {game.left(until - game.now())} qoldi" if on and until else "")
+
+
+async def panel():
+    """Bosh sahifa: eng muhim holat, urush tugmasi va bo'limlar."""
+    on, sale = await game.war_enabled(), await discount.active()
     pend = await db.val("SELECT COUNT(*) FROM orders WHERE status='pending'")
     online = await db.val("SELECT COUNT(*) FROM players WHERE last_seen>?", game.now() - 900)
-    sched = await db.get_setting("war_sched")
-    x2 = int(await db.get_setting("x2_until", 0) or 0) - game.now()
-    maint = await db.get_setting("maintenance") == "1"
-    sale, don = await discount.active(), (await game.get_hq())["owner_id"]
-    text = ("🛠 <b>Admin panel</b>\n\n"
-            f"⚔️ Urush: {'🔥 OCHIQ' if on else '🕊 yopiq'}" + (f" — {game.left(until - game.now())} qoldi" if on and until else "")
-            + f"\n🗓 Avto-urush: {'har kuni ' + sched.replace('-', ':00 da, ') + ' soat' if sched else 'o`chiq'}\n"
-            f"💥 x2 daromad: {game.left(x2) + ' qoldi' if x2 > 0 else 'o`chiq'}\n"
-            f"🏙 Egasiz ochiq ko'chalar: {await game.open_count()}\n"
-            f"🏮 Festivallar: {'yoniq' if await festival.enabled() else 'o`chiq'}\n"
-            + (f"🏷 Chegirma: −{sale['pct']}%\n" if sale else "") +
-            f"🟢 Oxirgi 15 daqiqada: {online} o'yinchi\n🧾 Tasdiq kutayotgan to'lovlar: {pend}"
-            + ("\n🔧 <b>TEXNIK ISHLAR REJIMI YONIQ</b> — o'yinchilar kira olmaydi" if maint else ""))
-    rows = [[("🕊 Urushni to'xtatish", "adm_war:0")]] if on else \
-        [[("🔥 1 soat", "adm_war:1"), ("🔥 2 soat", "adm_war:2"), ("🔥 3 soat", "adm_war:3")]]
     sig = await db.val("SELECT COUNT(*) FROM signals WHERE done=0")
+    text = (f"🛠 <b>Admin panel</b>\n\n{await war_line(on)}\n🟢 Oxirgi 15 daqiqada: {online} o'yinchi\n🧾 Tasdiq kutayotgan to'lovlar: {pend}\n"
+            f"🚨 Ochiq signallar: {sig or 'yo`q ✅'}\n" + (f"🏷 Chegirma: −{sale['pct']}%\n" if sale else "")
+            + ("🔧 <b>TEXNIK ISHLAR REJIMI YONIQ</b> — o'yinchilar kira olmaydi\n" if await db.get_setting("maintenance") == "1" else "")
+            + "\n" + "\n".join(f"<b>{t}</b> — {about}" for t, about in SECTIONS.values()))
+    mark = {"pay": f" ({pend})" if pend else "", "mon": f" 🚨{sig}" if sig else ""}
+    btn = [("⚔️ Voqealar" if k == "ev" else t + mark.get(k, ""), f"adm_g:{k}") for k, (t, _) in SECTIONS.items()]
+    return text, [war_buttons(on)] + ([[(f"🧾 To'lovni tasdiqlash ({pend})", "adm_orders")]] if pend else []) + [btn[i:i + 2] for i in range(0, len(btn), 2)] + [[BACK]]
+
+
+async def section(k) -> tuple:
+    """Admin panelning bitta bo'limi."""
+    lines, rows, last = [], [], ("⬅️ Admin panel", "adm")
     onoff = lambda x: "✅" if x else "⏸"
-    rows += grid(([] if on else [("🔥 Cheksiz", "adm_war:99")]) + [("🗓 Avto-urush", "adm_sched"), ("💥 x2", "adm_x2"), ("🚨 Bosqin", "adm_inv"),
-                                                                    ("🥷 Bezorilar", "adm_raid"), ("🐍 Kisaki", "adm_kis"), ("🏮 Festival", "adm_fest")])
-    rows += [[("📡 Real-time view game" + (f" — 🚨 {sig}" if sig else ""), "rt")],
-             [("🔎 O'yinchi", "adm_find"), ("👥 O'yinchilar", "adm_list:0"), ("💴 Pul berish", "adm_give")],
-             [("🎁 Sovg'a", "adm_gift"), ("🎟 Promokod", "adm_promo"), ("📢 Xabar", "adm_bc")],
-             [(f"🧾 To'lov ({pend})", "adm_orders"), ("💎 VIP pack", "adm_vip"), ("🏷 Chegirma", "adm_ds")],
-             [("🏙 Egasizlar", "adm_pool"), ("🏠 Hududsizga ko'cha", "adm_home")],
-             [("📊 Statistika", "adm_stats"), ("📜 Tarix", "adm_log"), ("💾 Baza", "adm_backup")],
-             [("📰 Yangiliklar", "adm_news"), ("🧠 Quiz", "adm_quiz"), ("🖼 Rasmlar", "adm_hp")],
-             [("📢 Obuna", "adm_subs"), ("✨ Emoji", "adm_prem"), ("🎭 Belgilar", "adm_badge")],
-             [("👮 Yordamchi adminlar" + (f" ({len(staff.STAFF)})" if staff.STAFF else ""), "adm_st")],
-             [(f"🔵 Effekt {onoff(flash.enabled)}", "adm_flash"), (f"🔴 Jonli {onoff(clash.enabled)}", "adm_clash"), ("🔧 Texnik ❗" if maint else "🔧 Texnik ish", "adm_maint")],
-             [("🚫 Don olish", "adm_donx") if don else ("🎩 Yangi Don", "adm_don"), ("♻️ Mavsum", "adm_season"), BACK]]
-    return text, rows
+    if k == "ev":
+        on, sched, hq = await game.war_enabled(), await db.get_setting("war_sched"), await game.get_hq()
+        x2 = int(await db.get_setting("x2_until", 0) or 0) - game.now()
+        don, held = await game.get_player(hq["owner_id"]) if hq["owner_id"] else None, game.garrison(hq)
+        lines = [await war_line(on), f"🗓 Avto-urush: {'har kuni ' + sched.replace('-', ':00 da, ') + ' soat' if sched else 'o`chiq'}",
+                 f"💥 x2 daromad: {game.left(x2) + ' qoldi' if x2 > 0 else 'o`chiq'}", f"🏮 Festivallar: {'yoniq' if await festival.enabled() else 'o`chiq'}",
+                 f"🎩 Don: {esc(don['gang']) if don else esc(held['don']) + ' (bosib olgan)' if held else 'yo`q'}"]
+        rows = [war_buttons(on)]
+        btn = ([] if on else [("🔥 Cheksiz", "adm_war:99")]) + [("🗓 Avto-urush", "adm_sched"), ("💥 x2", "adm_x2"), ("🚨 Bosqin", "adm_inv"), ("🥷 Bezorilar", "adm_raid"), ("🐍 Kisaki", "adm_kis"),
+                                                                 ("🏮 Festival", "adm_fest"), ("🚫 Don olish", "adm_donx") if don else ("🎩 Yangi Don", "adm_don")]
+    elif k == "pl":
+        lines = [f"👥 Jami: {await db.val('SELECT COUNT(*) FROM players WHERE banned=0')} o'yinchi", f"🏙 Egasiz ochiq ko'chalar: {await game.open_count()}",
+                 "\n🔎 O'yinchini topsangiz, kartasidan pul, odam, VIP berish, pasaytirish va bloklash mumkin."]
+        btn = [("🔎 O'yinchi", "adm_find"), ("👥 Ro'yxat", "adm_list:0"), ("💴 Pul berish", "adm_give"), ("🎁 Hammaga sovg'a", "adm_gift"),
+               ("🏠 Hududsizga ko'cha", "adm_home"), ("🏙 Egasizlar", "adm_pool")]
+    elif k == "pay":
+        pend, sale = await db.val("SELECT COUNT(*) FROM orders WHERE status='pending'"), await discount.active()
+        lines = [f"🧾 Tasdiq kutayotgan to'lovlar: {pend}", f"🏷 Chegirma: {'−' + str(sale['pct']) + '%' if sale else 'yo`q'}"]
+        btn = [(f"🧾 To'lov ({pend})", "adm_orders"), ("💎 VIP pack", "adm_vip"), ("🏷 Chegirma", "adm_ds")]
+    elif k == "ad":
+        lines = ["📢 <b>Xabar</b> — hamma o'yinchiga shaxsiy", "📰 <b>Yangiliklar</b> — kanal va guruh postlari", "🧠 <b>Quiz</b> — guruhda savol-javob", "🎟 <b>Promokod</b> — bonusli kod"]
+        btn = [("📢 Xabar", "adm_bc"), ("📰 Yangiliklar", "adm_news"), ("🧠 Quiz", "adm_quiz"), ("🎟 Promokod", "adm_promo")]
+    elif k == "mon":
+        sig = await db.val("SELECT COUNT(*) FROM signals WHERE done=0")
+        lines = [f"🚨 Ochiq signallar: {sig or 'yo`q ✅'}", "\n📡 Real-time — o'yinda hozir nima bo'layotgani\n📜 Tarix — qaysi admin nima qilgani\n💾 Baza — nusxasi shu chatga keladi"]
+        rows = [[("📡 Real-time view game" + (f" — 🚨 {sig}" if sig else ""), "rt")]]
+        btn = [("📊 Statistika", "adm_stats"), ("📜 Tarix", "adm_log"), ("💾 Baza", "adm_backup")]
+    else:
+        maint = await db.get_setting("maintenance") == "1"
+        lines = [f"🔵 Tugma effekti: {'yoniq' if flash.enabled else 'o`chiq'}", f"🔴 Jonli jang: {'yoniq' if clash.enabled else 'o`chiq'}",
+                 "🔧 Texnik ishlar: " + ("<b>YONIQ</b> — o'yinchilar kira olmaydi" if maint else "o'chiq")]
+        btn = [("📢 Obuna", "adm_subs"), ("🖼 Rasmlar", "adm_hp"), ("✨ Emoji", "adm_prem"), ("🎭 Belgilar", "adm_badge"), (f"🔵 Effekt {onoff(flash.enabled)}", "adm_flash"),
+               (f"🔴 Jonli {onoff(clash.enabled)}", "adm_clash"), ("👮 Yordamchilar" + (f" ({len(staff.STAFF)})" if staff.STAFF else ""), "adm_st"),
+               ("🔧 Texnik ❗" if maint else "🔧 Texnik ish", "adm_maint"), ("♻️ Mavsum", "adm_season")]
+    return f"<b>{SECTIONS[k][0]}</b>\n\n" + "\n".join(lines), rows + grid(btn) + [[last]]
+
+
+@router.callback_query(F.data.startswith("adm_g:"))
+async def cb_section(cb: CallbackQuery, state: FSMContext):
+    await state.clear()
+    k = cb.data[6:]
+    await show(cb, *(await section(k) if k in SECTIONS else await panel()))
 
 
 @router.message(Command("admin"))
@@ -117,7 +157,7 @@ async def cb_x2_set(cb: CallbackQuery):
     elif running:
         await db.set_setting("x2_until", ts)
     await log(cb.from_user.id, f"x2 daromad: {h} soat" if h else "x2 daromad to'xtatildi")
-    await show(cb, *await panel())
+    await show(cb, *await section("ev"))
 
 
 @router.callback_query(F.data == "adm_don")
@@ -135,7 +175,7 @@ async def cb_don_now(cb: CallbackQuery):
         await alert(cb, "🎩 Don aniqlandi!")
     else:
         await alert(cb, f"Kamida {DON_MIN_PLAYERS} ta faol to'da kerak.")
-    await show(cb, *await panel())
+    await show(cb, *await section("ev"))
 
 
 @router.callback_query(F.data == "adm_donx")
@@ -162,7 +202,7 @@ async def cb_don_revoke(cb: CallbackQuery):
     if old:
         await game.notify(cb.bot, old["user_id"], "🎩 Admin sizdan Donlikni olib tashladi.")
     await alert(cb, "✅ Don olib tashlandi.")
-    await show(cb, *await panel())
+    await show(cb, *await section("ev"))
 
 
 POOL_STEPS = (1, 5, 10, 50)
@@ -272,7 +312,7 @@ async def cb_raid_off(cb: CallbackQuery):
     if n:
         await log(cb.from_user.id, f"Mayda bezorilar qaytarildi: {n} guruh")
     await alert(cb, f"↩️ {n} ta guruh qaytarildi." if n else "Ko'chada bezorilar yo'q.")
-    await show(cb, *await panel())
+    await show(cb, *await section("ev"))
 
 
 @router.callback_query(F.data == "adm_home")
@@ -280,7 +320,7 @@ async def cb_home(cb: CallbackQuery):
     n = await game.grant_all_homeless(cb.bot, "🏠 Admin sizga ko'cha berdi!")
     await log(cb.from_user.id, f"Hududsizlarga ko'cha: {n} ta")
     await alert(cb, f"✅ {n} ta hududsiz to'daga bittadan ko'cha berildi." if n else "Hududsiz o'yinchi yo'q.")
-    await show(cb, *await panel())
+    await show(cb, *await section("pl"))
 
 
 @router.callback_query(F.data == "adm_maint")
@@ -288,21 +328,21 @@ async def cb_maint(cb: CallbackQuery):
     on = await db.get_setting("maintenance") == "1"
     await db.set_setting("maintenance", "0" if on else "1")
     await log(cb.from_user.id, f"Texnik ishlar rejimi: {'o`chirildi' if on else 'yoqildi'}")
-    await show(cb, *await panel())
+    await show(cb, *await section("set"))
 
 
 @router.callback_query(F.data == "adm_flash")
 async def cb_flash(cb: CallbackQuery):
     on = await flash.toggle()
     await log(cb.from_user.id, f"Tugma effekti {'yoqildi' if on else 'o`chirildi'}")
-    await show(cb, *await panel())
+    await show(cb, *await section("set"))
 
 
 @router.callback_query(F.data == "adm_clash")
 async def cb_clash(cb: CallbackQuery):
     on = await clash.toggle()
     await log(cb.from_user.id, f"Jonli jang xabari {'yoqildi' if on else 'o`chirildi'}")
-    await show(cb, *await panel())
+    await show(cb, *await section("set"))
 
 
 @router.callback_query(F.data == "adm_log")

@@ -215,6 +215,7 @@ Bosh sahifada holat, urush tugmasi va 6 ta bo'lim bor: ⚔️ Voqealar, 👥 O'y
 - **🐍 Kisaki** — maxfiy hikoyani boshlash: sheriklar soni, har biriga odam va pul; bosqichlar o'zi davom etadi, xohlasangiz tezlatasiz yoki to'xtatasiz.
 - **🏠 Hududsizga ko'cha** — hududi yo'q hammaga bittadan.
 - **📢 Obuna** — majburiy obuna: kanal va guruhni `.env` siz ulash: botni admin qilib qo'shing yoki `@nomi` ni yozing (yopiq guruhda `/ulash`).
+- **📊 Statistika** — bugun kechaga nisbatan, xulosa va 5 sahifa: umumiy, o'yinchilar, o'yin, o'yin puli, savdo (`bot/handlers/stats.py`).
 - **💾 Baza** — nusxasi faqat admin shaxsiy chatiga keladi; server ham har kuni `tokyo.db.backup` ni yangilaydi.
 - **📜 Tarix** — qaysi admin nima qilgani. **🔧 Texnik** — botni vaqtincha yopish.
 - **♻️ Mavsum** — muddat belgilash (kun sonini yozing) yoki hozir yakunlash: natijalar tarixga yoziladi va hammani noldan boshlatadi (`MAVSUM` deb tasdiqlanadi, oldin nusxa yuboriladi). Ism, VIP va to'lovlar saqlanadi.

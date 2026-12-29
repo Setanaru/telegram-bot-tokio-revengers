@@ -370,45 +370,6 @@ async def cb_backup(cb: CallbackQuery):
     await log(cb.from_user.id, "Baza nusxasi olindi")
 
 
-@router.callback_query(F.data == "adm_stats")
-async def cb_stats(cb: CallbackQuery):
-    players = await db.val("SELECT COUNT(*) FROM players")
-    banned = await db.val("SELECT COUNT(*) FROM players WHERE banned=1")
-    owned = await db.val("SELECT COUNT(*) FROM territories WHERE owner_id IS NOT NULL")
-    total_t = await db.val("SELECT COUNT(*) FROM territories")
-    members = await db.val("SELECT COUNT(*) FROM members")
-    yuan = await db.val("SELECT COALESCE(SUM(yuan),0) FROM players")
-    alliances = await db.val("SELECT COUNT(*) FROM players WHERE role='qomondon'")
-    active = await db.val("SELECT COUNT(*) FROM attacks WHERE done=0")
-    battles = await db.val("SELECT COUNT(*) FROM attacks WHERE done=1")
-    vips = await db.val("SELECT COUNT(*) FROM players WHERE vip_until>?", game.now())
-    sold = await db.val("SELECT COUNT(*) FROM orders WHERE status='approved' AND price>0")
-    income = await db.val("SELECT COALESCE(SUM(price),0) FROM orders WHERE status='approved'")
-    pend = await db.val("SELECT COUNT(*) FROM orders WHERE status='pending'")
-    ts = game.now()
-    day1 = await db.val("SELECT COUNT(*) FROM players WHERE last_seen>?", ts - 86400)
-    day7 = await db.val("SELECT COUNT(*) FROM players WHERE last_seen>?", ts - 7 * 86400)
-    new1 = await db.val("SELECT COUNT(*) FROM players WHERE created>?", ts - 86400)
-    new7 = await db.val("SELECT COUNT(*) FROM players WHERE created>?", ts - 7 * 86400)
-    inc30 = await db.val("SELECT COALESCE(SUM(price),0) FROM orders WHERE status='approved' AND created>?", ts - 30 * 86400)
-    inc30_s = f"{inc30:,}".replace(",", " ") + " so'm"
-    homeless = await db.val("SELECT COUNT(*) FROM players p WHERE banned=0 AND NOT EXISTS "
-                            "(SELECT 1 FROM territories t WHERE t.owner_id=p.user_id)")
-    done_q = await db.val("SELECT COALESCE(SUM(n),0) FROM counters WHERE period=? AND event='quest'", f"d:{progress.day_key()}")
-    income_s = f"{income:,}".replace(",", " ") + " so'm"
-    debt = await db.one("SELECT COUNT(*) c, COALESCE(SUM(due),0) s, COALESCE(SUM(late>0),0) l FROM bank WHERE kind='loan'")
-    await show(cb, f"📊 <b>Statistika</b>\n\n👤 O'yinchilar: {players} (bloklangan: {banned})\n"
-                   f"🟢 Faol: 24 soatda {day1}, 7 kunda {day7}\n🆕 Yangi: 24 soatda {new1}, 7 kunda {new7}\n"
-                   f"🏚 Hududsiz: {homeless}   📋 Bugun bajarilgan vazifalar: {done_q}\n"
-                   f"🗺 Egallangan hududlar: {owned}/{total_t}\n👥 Jami a'zolar: {members}\n"
-                   f"💴 Muomaladagi pul: {game.money(yuan)} (safelarda {game.money(await db.val('SELECT COALESCE(SUM(safe),0) FROM players'))})\n" + (f"🤝 Ittifoqlar: {alliances}\n" if ALLIANCE_ON else "") +
-                   f"💳 Bankdan qarzdorlar: {debt['c']} ta — {game.money(debt['s'])} (muddati o'tgani: {debt['l']} ta)\n"
-                   f"🏍 Yo'ldagi hujumlar: {active}\n⚔️ O'tgan janglar: {battles}\n"
-                   f"👑 Faol VIP: {vips}\n💎 Sotilgan packlar: {sold} ta — {income_s} (30 kunda {inc30_s})\n"
-                   f"🧾 Tasdiq kutayotgan: {pend}",
-               [[("🛠 Admin panel", "adm")]])
-
-
 PROMPTS = {
     "adm_give": (Admin.give, "💴 Format: <code>ID summa</code> yoki <code>To'da_nomi summa</code>\nMasalan: <code>123456789 5000</code>"),
     "adm_find": (Admin.find, "🔎 O'yinchi ID raqami, @username, ismi yoki to'da nomini (bir qismini) yozing:"),

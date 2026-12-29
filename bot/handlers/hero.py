@@ -201,7 +201,7 @@ async def cb_hero(cb: CallbackQuery, player):
         err = await heroes.feed(uid, h)
     elif act == "h" and h["status"] == "guard":
         if await game.fight_end(h["territory_id"]):
-            err = "U hozir jang qilyapti. Jang tugashini kuting."
+            err = "U hozir jang qilyapti. Jang tugashini kuting." if await game.fight_end(h["territory_id"], seen=True) else game.BUSY
         else:
             await heroes.send_home("id=?", h["id"])
     elif act == "b" and arg in ARTIFACTS:

@@ -65,6 +65,7 @@ TERRITORY_BASE_VALUE = 1000       # ko'chaning taxminiy qiymati (bozorda narx ta
 MARKET_MIN = 100                  # bozordagi eng past narx
 MARKET_MAX_RATIO = 5              # eng baland narx = qiymat × 5
 MARKET_PER_DAY = 1                # bir sardor kuniga nechta ko'cha sota oladi va nechta sotib ola oladi
+MARKET_SHIELD_H = 24              # sotib olingan ko'chaning o'ziga (xaridorning boshqa ko'chalariga emas) himoya, soat
 # shubhali savdo belgilari (admin signali)
 SALE_HIGH, SALE_LOW = 2, 0.15     # bitta savdoda: qiymatidan shuncha barobar qimmat / shu ulushidan arzon
 SALE_DAYS = 7                     # takror savdolar shuncha kun ichida qaraladi
@@ -379,6 +380,7 @@ KIS_SLOW_H, KIS_SLOW_MAX_H = 60, 120    # haftalik hikoyada sherik to'lmasa ham 
 KIS_BYE_SEC = 60                  # javobdan keyin taklif xabari shuncha soniyada o'chadi
 KIS_KEEP_MIN = 30                 # boshqa maxfiy xabarlar shuncha daqiqa turadi
 KIS_PAY_MIN = 11                  # avval rad etganlarga zarba, shuncha daqiqadan keyin Donga (yo'l 5 + jang 3 daqiqa, 2 daqiqa javob)
+KIS_BLUFF = 2                     # aldoq hujumda egasiga odam soni shuncha barobar qilib aytiladi (bitta ko'cha), qolgan hujumlar sukutda
 KIS_PAY_PART = 1 / 3              # rad etganga sherikning uydagi odamlaridan shuncha qismi boradi
 KIS_FORCE_MIN, KIS_RETRY_MIN = 2, 10    # signaldan keyin shuncha kutib, sherik o'rniga Kisaki o'zi hujum boshlaydi; odam bo'shamasa, shuncha urinib ko'radi
 KIS_LAST_MIN = 25                 # oxirgi signaldan keyin shuncha kutiladi
@@ -658,11 +660,11 @@ HERO_REST_H = 4                          # yiqilgan personaj shuncha soat dam ol
 # --- mavsum ssenariysi (nights.py): urush kunora, orasidagi kechalarda voqea. Vaqtlar Toshkent bo'yicha
 WAR_ALT = ("2026-12-30", 20 * 60, 120)        # birinchi urush kuni, kun boshidan daqiqa, davomiyligi; keyin har ikkinchi kun
 SEASON_NIGHTS = {"2026-12-31": ("yangiyil", "22:20"), "2027-01-02": ("poyezd", "20:00"), "2027-01-04": ("inv", "08:00"), "2027-01-06": ("xoin", "20:00"), "2027-01-08": ("cup", "20:00"),
-                 "2027-01-10": ("stroll", "20:00"), "2027-01-12": ("poyga", "20:00"), "2027-01-14": ("chiroq", "20:00"), "2027-01-16": ("cup", "20:00"), "2027-01-18": ("inv", "18:00"),
+                 "2027-01-10": ("stroll", "20:00"), "2027-01-12": ("poyga", "20:00"), "2027-01-14": ("chiroq", "20:00"), "2027-01-16": ("cup", "20:00"), "2027-01-18": ("inv", "08:00"),
                  "2027-01-20": ("oxirgi", "20:00"), "2027-01-22": ("final", "20:00")}
 NIGHT_STEP_MIN, NIGHT_LATE_MIN, NIGHT_TEASE_H = 20, 45, 12      # sahna davomiyligi; server o'chib tursa, shuncha kechikib ham boshlanadi; kunduzgi xabar soati
 NIGHT_YUAN, NIGHT_XP, NIGHT_END = 40, 5, (0, 100, 200)          # har ziyraklik ochkosiga yuan va obro'; shahar qanday tugatganiga qarab hammaga
-NIGHT_INV_H, NIGHT_INV_LONG = 2, {"2027-01-04": 12}           # bosqin: e'londan chegaraga yetib kelguncha soat; ayrim kunlarda uzoqroq
+NIGHT_INV_H, NIGHT_INV_LONG = 2, {"2027-01-04": 12, "2027-01-18": 12}           # bosqin: e'londan chegaraga yetib kelguncha soat; ayrim kunlarda uzoqroq
 CUP_REG_MIN, CUP_STEP_MIN, CUP_MAX, CUP_EDGE = 20, 15, 16, 1.2  # turnir: yozilish, davralar orasi, eng ko'p ishtirokchi, kuch farqining ta'siri
 CUP_PRIZES, CUP_GUESS = (1500, 800, 400), 80
 # --- kulfatlar (trouble.py): bosqin va oxirgi kundan boshqa urushsiz kunlarda

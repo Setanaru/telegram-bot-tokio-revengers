@@ -333,7 +333,7 @@ async def plan(don, way="birdan") -> list:
     crew = [d for d in await partners() if d["user_id"] != don]
     guards = {t["id"]: len(await game.guards_at(t["id"])) for t in await game.territories_of(don)}
     shield = (await game.get_player(don))["shield_until"] > now() + KIS_PREP_MIN * 60       # himoya faqat chorrahaga tegishli emas
-    streets = [] if shield else sorted((t for t in await game.territories_of(don) if not t["special"]), key=lambda t: -guards[t["id"]])
+    streets = [] if shield else sorted((t for t in await game.territories_of(don) if not t["special"] and t["shield_until"] <= now() + KIS_PREP_MIN * 60), key=lambda t: -guards[t["id"]])
     hands = crew[1:] or crew            # eng kuchlisi Shibuya uchun saqlanadi
     streets = streets[:len(hands) * (ATTACKS_MAX - 1)]
     late = len(streets) // 2 if way == "aldov" else 0           # aldov: ko'chalarning yarmi ikkinchi to'lqinda
@@ -381,12 +381,12 @@ async def strike(bot, s) -> str:
     await new_masks()
     await db.run("DELETE FROM kisaki_jobs")
     await db.many("INSERT INTO kisaki_jobs(user_id, territory_id, at, foe) VALUES(?,?,?,?)", [(u, t, at, foe) for u, t, foe in pay] + [(u, t, at + shift + sec, 0) for u, t, sec in jobs])
-    await save(s | {"stage": "strike", "h": at, "don": don, "tries": s["tries"] + 1, "war": int(await db.get_setting("war_start", 0) or 0)})
+    await save(s | {"stage": "strike", "h": at, "don": don, "tries": s["tries"] + 1, "loud": 0, "war": int(await db.get_setting("war_start", 0) or 0)})
     crew = list(dict.fromkeys(u for u, _, _ in jobs))
     for uid in crew:
         await whisper(bot, uid, f"{label(s)}\n\n{face(s)['prep']}")
     await tell_admins(bot, f"Zarba rejasi tayyor: {len(crew)} ta sherik, Donning {len({t for _, t, _ in jobs})} ta hududi" + (f", rad etganlarning {len(pay)} ta ko'chasi" if pay else "")
-                      + f". Usul: {WAYS[face(s)['way']]}. {KIS_PREP_MIN} daqiqadan keyin boshlanadi.\n\nSheriklar nishonni bilmaydi, ularga bahona bilan tugma boradi.")
+                      + f". Usul: {WAYS[face(s)['way']]}. {KIS_PREP_MIN} daqiqadan keyin boshlanadi.\n\nSheriklar nishonni jang tugaguncha bilmaydi, ularga bahona bilan tugma boradi.\n🤫 Donga faqat bitta hujum haqida xabar boradi, odam soni {KIS_BLUFF} barobar oshirib aytiladi. Qolganlari sukutda.")
     return ""
 
 
@@ -408,7 +408,7 @@ async def signals(bot, s):
 @db.tagged("kisaki")
 @db.whole
 async def obey(bot, uid, jid) -> tuple:
-    """Sherik bahona ortidagi tugmani o'zi bosdi: odamlari hujumga ketadi, nishon shunda ochiladi. (matn, tugma qolsinmi)."""
+    """Sherik bahona ortidagi tugmani o'zi bosdi: odamlari hujumga ketadi, nishon esa jangdan keyin ochiladi (reveal). (matn, tugma qolsinmi)."""
     s, j = await state(), await db.one("SELECT * FROM kisaki_jobs WHERE id=? AND user_id=?", jid, uid)
     gone = "📵 <i>Kech qoldingiz, bu xabar endi ishlamaydi.</i>"
     if not s or s["stage"] != "strike" or not j or j["sent"] != 1:
@@ -429,15 +429,34 @@ async def obey(bot, uid, jid) -> tuple:
     ok, why, aid = await game.launch_attack(p, t["id"], units, force=True)
     if not ok:
         await db.run("UPDATE kisaki_jobs SET sent=1 WHERE id=?", jid)
-        return f"{label(s)}\n\n{why}", True
+        return f"{label(s)}\n\n{game.BUSY}", True          # asl sababi nishonni oshkor qiladi
     squad = [] if j["foe"] else sorted(await heroes.ready(uid), key=lambda h: -heroes.stats(h)["pw"])[:1]
     for h in squad:
         await db.run("UPDATE heroes SET status='attack', attack_id=? WHERE id=? AND status='home'", aid, h["id"])
-    await game.alarm(bot, p, t, aid)
-    foe, fake = await game.get_player(t["owner_id"]), await db.val("SELECT alias FROM attacks WHERE id=?", aid)
-    whose = f"<b>{esc(foe['gang'])}</b>" + ("" if j["foe"] else ", Tokio Doni")
-    return (f"{label(s)}\n\n{f['done']}\n\n🎯 <b>{esc(game.tfull(t))}</b>\n👤 Egasi: {whose}\n\n⚔️ Odamlaringiz <b>hujumga ketdi</b>, buni siz boshladingiz. Ortga yo'l yo'q.\n👥 {game.count_str(units)}"
-            + (f"\n🦸 {heroes.name(squad[0])}" if squad else "") + f"\n⏱ {WAR_TRAVEL_MIN} daqiqada yetib boradi" + (f"\n🎭 Jangda sizni «{esc(fake)}» deb ko'rishadi" if fake else "")), False
+    await veil(bot, p, t, aid, j["foe"])
+    return f"{label(s)}\n\n{f['go']}\n\n👥 {game.count_str(units)}" + (f"\n🦸 {heroes.name(squad[0])}" if squad else ""), False
+
+
+async def veil(bot, p, t, aid, foe) -> None:
+    """Hujum yo'lga chiqdi: kimga nima aytiladi. Don faqat bitta ko'chasi haqida biladi (odam soni oshirilgan), qolganlariga sukutda boriladi.
+    Ko'chaga hujum umuman bo'lmasa, aldoq — taxtga birinchi hujum. Rad etganlarga odatdagi xabar boradi."""
+    kis = 1
+    if not foe:
+        s = await state()
+        wait = t["special"] and await db.val("SELECT 1 FROM kisaki_jobs j JOIN territories t ON t.id=j.territory_id WHERE j.foe=0 AND j.sent IN (0,1) AND t.special=0 AND t.owner_id=? LIMIT 1", s["don"])
+        kis = 2 if s.get("loud") or wait else 3
+        if kis == 3:
+            await save(s | {"loud": 1})
+    await db.run("UPDATE attacks SET kis=? WHERE id=?", kis, aid)
+    if kis != 2:
+        await game.alarm(bot, p, t, aid)
+
+
+async def reveal(bot, uid, t, foe) -> None:
+    """Jang tugadi: sherik kimga hujum qilganini endi biladi."""
+    s = await state()
+    if s and s["stage"] in ("strike", "ready"):
+        await whisper(bot, uid, f"{label(s)}\n\n{face(s)['done']}\n\n🎯 <b>{esc(game.tfull(t))}</b>" + (f"\n👤 Egasi: <b>{esc(foe['gang'])}</b>" + (", Tokio Doni" if foe["user_id"] == s["don"] else "") if foe else ""))
 
 
 @db.tagged("kisaki")
@@ -480,10 +499,10 @@ async def march(bot, s, uid, jobs):
                 mine = squad[i::len(jobs)]
                 for h in mine:
                     await db.run("UPDATE heroes SET status='attack', attack_id=? WHERE id=? AND status='home'", aid, h["id"])
-                await game.alarm(bot, p, t, aid)
+                await veil(bot, p, t, aid, 0)
                 who = f"👥 {game.count_str(units)}" + (f"\n🦸 {', '.join(heroes.name(h) for h in mine)}" if mine else "")
-                await whisper(bot, uid, f"{label(s)}\n\n{NOT_DONE[face(s)['siz']]}\n\n🎯 {esc(game.tfull(t))} (Tokio Doni)\n{who}\n"
-                                        f"⏱ {WAR_TRAVEL_MIN} daqiqada yetib boradi. Omon qolganlar jangdan keyin uyga qaytadi.")
+                await whisper(bot, uid, f"{label(s)}\n\n{NOT_DONE[face(s)['siz']]}\n\n{who}\n\n"
+                                        f"🤫 Qayerga? Buni ish tugagach bilasiz. Omon qolganlar uyga qaytadi.")
                 await tell_admins(bot, f"<b>{esc(p['gang'])}</b> buyruqni bajarmadi, Kisaki uning o'rniga hujum boshladi.\n🎯 {esc(game.tfull(t))}\n{who}")
             if not gone:
                 raise Stay

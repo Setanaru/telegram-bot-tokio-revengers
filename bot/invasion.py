@@ -552,7 +552,7 @@ async def sack(inv, foes, border, helped, rec) -> tuple:
         await db.many("UPDATE players SET yuan=MAX(0, yuan+?) WHERE user_id=?", [(y, u) for u, y in rec["yuan"].items()])
         text.append(f"💸 Hammadan {int(INV_LOOT * 100)}% naqd pul talandi")
     foes = random.sample(foes, len(foes))
-    n = await db.val("SELECT COUNT(*) FROM territories t JOIN players p ON p.user_id=t.owner_id WHERE t.special=0 AND p.shield_until<?", ts) if o["streets"] else 0
+    n = await db.val("SELECT COUNT(*) FROM territories t JOIN players p ON p.user_id=t.owner_id WHERE t.special=0 AND p.shield_until<? AND t.shield_until<?", ts, ts) if o["streets"] else 0
     n = street_quota(o["streets"], n) if n else 0
     to_hq = 0
     if o["hq"] and foes:        # chorrahaga boradiganlar ko'chalar ulushini kamaytirib qo'ymasin
@@ -638,7 +638,7 @@ def street_quota(pick, n) -> int:
 async def sack_streets(limit, foes, helped, rec, tell) -> str:
     ts = now()
     single = {r["owner_id"] for r in await db.all("SELECT owner_id FROM territories WHERE owner_id IS NOT NULL GROUP BY owner_id HAVING COUNT(*)<2")}
-    for t in await db.all("SELECT t.* FROM territories t JOIN players p ON p.user_id=t.owner_id WHERE p.shield_until<?", ts):
+    for t in await db.all("SELECT t.* FROM territories t JOIN players p ON p.user_id=t.owner_id WHERE p.shield_until<? AND t.shield_until<?", ts, ts):     # himoyadagi to'da va bozorda olingan ko'chaga tegilmaydi
         if t["owner_id"] in single:     # bitta ko'chasi borga umuman tegilmaydi
             continue
         await game.settle(t)        # zarar faqat bundan keyingi daromadni kamaytirsin
@@ -647,8 +647,8 @@ async def sack_streets(limit, foes, helped, rec, tell) -> str:
         await db.run("UPDATE territories SET damage=? WHERE id=?", dmg, t["id"])
     owned = await db.all("SELECT t.*, EXISTS(SELECT 1 FROM members m WHERE m.territory_id=t.id AND m.status='guard') g "
                          "FROM territories t JOIN players p ON p.user_id=t.owner_id "
-                         "WHERE t.special=0 AND p.shield_until<? AND NOT EXISTS (SELECT 1 FROM attacks a WHERE a.territory_id=t.id AND a.done=0) "
-                         "ORDER BY RANDOM()", ts)
+                         "WHERE t.special=0 AND p.shield_until<? AND t.shield_until<? AND NOT EXISTS (SELECT 1 FROM attacks a WHERE a.territory_id=t.id AND a.done=0) "
+                         "ORDER BY RANDOM()", ts, ts)
     owned.sort(key=lambda t: (t["owner_id"] in helped, t["g"]))     # avval yordam bermaganlarning qo'riqchisiz ko'chalari
     left_, picked = {}, []
     for t in owned:

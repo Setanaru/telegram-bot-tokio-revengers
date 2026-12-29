@@ -129,6 +129,7 @@ Q += [
 # ------------------------------------------------------------------ hudud, bozor, Don, mavsum, bank, packlar
 Q += [
     _n("bozorda ko'cha narxi qiymatining ko'pi bilan necha barobari bo'ladi?", MARKET_MAX_RATIO, 2, 3, 10, 20),
+    _n("bozordan sotib olingan ko'cha necha soat himoyada turadi?", MARKET_SHIELD_H, 2, 6, 12, 48),
     _n("bir sardor bozordan kuniga nechta ko'cha sotib ola oladi?", MARKET_PER_DAY, 2, 3, 5, 10),
     _n("ko'chasiz qolgan sardorga necha soatdan keyin yangi ko'cha beriladi?", COMEBACK_WAIT_H, 1, 6, 12, 48),
     _n("ko'chasiz sardor «Ishga borish»dan bir martada kamida necha ¥ oladi?", WORK_MIN, 5, 10, 25, 50),

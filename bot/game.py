@@ -553,7 +553,7 @@ async def buy_listing(bot, uid, tid, price):
     if await raiders.occupied(tid):
         return False, "Bu ko'chada bezorilar yuribdi — egasi ularni haydashini kuting."
     if await active_attack_on(tid):
-        return False, "Bu ko'chaga hujum kelyapti — jang tugashini kuting."
+        return False, "Bu ko'chaga hujum kelyapti — jang tugashini kuting." if await seen_attack_on(tid) else BUSY
     if await traded(uid, "buyer"):
         return False, f"Kuniga {MARKET_PER_DAY} ta ko'cha sotib olish mumkin. Bugungi limitingiz tugadi — 00:00 dan keyin oling."
     # limit o'rni pul yechilishidan oldin bitta so'rovda band qilinadi: ikki xaridor bir sotuvchidan bir vaqtda ololmaydi
@@ -572,8 +572,8 @@ async def buy_listing(bot, uid, tid, price):
     y, f = 0, 0
     if await db.change("DELETE FROM market WHERE territory_id=? AND seller=? AND price=?", tid, m["seller"], price):
         y, f = await grab_income(t)         # to'plangan daromad sotuvchiniki
-        if await db.change("UPDATE territories SET owner_id=?, pending=0, food_pending=0, last_tick=?, weak_until=0 WHERE id=? AND owner_id=?",
-                           uid, now(), tid, m["seller"]):
+        if await db.change("UPDATE territories SET owner_id=?, pending=0, food_pending=0, last_tick=?, weak_until=0, shield_until=? WHERE id=? AND owner_id=?",
+                           uid, now(), now() + MARKET_SHIELD_H * 3600, tid, m["seller"]):
             await release_guards(tid)
             await db.run("UPDATE players SET yuan=yuan+?, food=food+? WHERE user_id=?", price + y, f, m["seller"])
             db.note("sale", buyer=uid, seller=m["seller"], price=price, value=value, street=tname(t), tid=tid, sid=sid)
@@ -581,7 +581,7 @@ async def buy_listing(bot, uid, tid, price):
             await notify(bot, m["seller"], f"🤝 <b>{esc(tname(t))}</b> sotildi! Xaridor: <b>{esc(buyer['gang'])}</b>\n+{money(price)}"
                          + (f" va to'plangan {money(y)}" if y else ""))
             await group_post(bot, f"🤝 <b>{esc(buyer['gang'])}</b> {esc(tname(t))} ko'chasini {money(price)}ga sotib oldi!", minor=True, kind="market")
-            return True, f"🎉 {tname(t)} endi sizniki! Qo'riqchi qo'yishni unutmang."
+            return True, f"🎉 {tname(t)} endi sizniki!\n🕊 Bu ko'cha {MARKET_SHIELD_H} soat himoyada. Shu vaqtda qo'riqchi qo'yib oling."
         await db.run("UPDATE players SET yuan=yuan+?, food=food+? WHERE user_id=?", y, f, m["seller"])
     await db.run("DELETE FROM sales WHERE id=?", sid)
     await add_yuan(uid, price)
@@ -592,9 +592,22 @@ async def active_attack_on(tid):
     return await db.one("SELECT * FROM attacks WHERE territory_id=? AND done=0 ORDER BY arrive_at LIMIT 1", tid)
 
 
-async def fight_end(tid) -> int:
-    """Ko'chada ketayotgan jang qachon tugaydi (0 — jang yo'q)."""
-    return await db.val("SELECT COALESCE(MAX(fight),0) FROM attacks WHERE territory_id=? AND done=0", tid)
+async def fight_end(tid, seen=False) -> int:
+    """Ko'chada ketayotgan jang qachon tugaydi (0 — jang yo'q). seen — Kisakining sukutdagi hujumlari hisobga olinmaydi."""
+    return await db.val("SELECT COALESCE(MAX(fight),0) FROM attacks WHERE territory_id=? AND done=0" + (" AND kis!=2" if seen else ""), tid)
+
+
+BUSY = "⏳ Hozir bo'lmadi. Birozdan keyin yana urinib ko'ring."         # sukutdagi hujum sabab bo'lsa: egasi hujumni shundan bilib qolmasin
+
+
+async def seen_attack_on(tid):
+    """Egasi biladigan hujum bormi."""
+    return await db.val("SELECT 1 FROM attacks WHERE territory_id=? AND done=0 AND kis!=2 LIMIT 1", tid)
+
+
+def bluff(a, n) -> int:
+    """Egasiga aytiladigan hujumchilar soni: Kisakining aldoq hujumida oshirilgan."""
+    return n * KIS_BLUFF if a["kis"] == 3 else n
 
 
 def attack_state(a, t) -> str:
@@ -926,7 +939,7 @@ async def attack_block(p, t, owner):
     if owner["shield_until"] > ts and not t["special"]:
         return f"🛡 Bu to'da {left(owner['shield_until'] - ts)} himoyada." if pack_shield(owner) else f"🐣 Bu to'da yangi — {left(owner['shield_until'] - ts)} himoyada."
     if t["shield_until"] > ts:
-        return f"🕊 Bu ko'chada yaqinda jang bo'lgan — yana {left(t['shield_until'] - ts + 59)} tinchlik."
+        return f"🕊 Bu ko'chada tinchlik: yana {left(t['shield_until'] - ts + 59)} hujum qilib bo'lmaydi."
     return None
 
 
@@ -1002,11 +1015,11 @@ async def alarm(bot, p, t, aid):
     defender = await get_player(t["owner_id"]) if t["owner_id"] else None
     if not defender:
         return
-    a = await db.one("SELECT alias, (SELECT COUNT(*) FROM members m WHERE m.attack_id=attacks.id) c FROM attacks WHERE id=?", aid)
+    a = await db.one("SELECT alias, kis, (SELECT COUNT(*) FROM members m WHERE m.attack_id=attacks.id) c FROM attacks WHERE id=?", aid)
     await notify(bot, defender["user_id"],
                  f"🚨 <b>HUJUM!</b>\n\n<b>{esc(a['alias'] or p['gang'])}</b> to'dasi bikelarini minib "
                  f"<b>{esc(tname(t))}</b> hududingizga yo'lga chiqdi!\n"
-                 f"👥 Hujumchilar: {a['c']} kishi\n"
+                 f"👥 Hujumchilar: {bluff(a, a['c'])} kishi\n"
                  f"⏱ {WAR_TRAVEL_MIN} daqiqadan keyin yetib keladi, jang {FIGHT_SEC // 60} daqiqa davom etadi.\n"
                  f"🛡 Hozir hududda: {len(await guards_at(t['id']))} qo'riqchi", kb(defence_rows(defender, t["id"], aid)))
 
@@ -1190,7 +1203,7 @@ async def go_back(bot, a, t, why):
     await db.run("UPDATE attacks SET done=1, result='back' WHERE id=?", a["id"])
     await db.run("UPDATE members SET status='home', attack_id=NULL WHERE attack_id=? AND status='attack'", a["id"])
     await heroes.send_home("attack_id=? AND status='attack'", a["id"])
-    await notify(bot, a["attacker_id"], f"↩️ {esc(tfull(t))}: {why} To'dangiz uyga qaytdi.")
+    await notify(bot, a["attacker_id"], "↩️ Odamlaringiz jangsiz uyga qaytdi." if a["kis"] else f"↩️ {esc(tfull(t))}: {why} To'dangiz uyga qaytdi.")
 
 
 @db.whole
@@ -1214,30 +1227,33 @@ async def arrive(bot, a, ts):
         return
     if not end and owner and t["shield_until"] > ts:
         await db.run("UPDATE attacks SET arrive_at=? WHERE id=?", t["shield_until"], a["id"])
-        await notify(bot, me["user_id"], f"🕊 To'dangiz <b>{street}</b>ga yetib keldi, lekin u yerda hozirgina jang bo'lgan va himoya yonib turibdi.\n"
-                                         f"⏱ {mmss(t['shield_until'] - ts)} dan keyin <b>{esc(owner['gang'])}</b> bilan jang boshlanadi.")
+        if not a["kis"]:
+            await notify(bot, me["user_id"], f"🕊 To'dangiz <b>{street}</b>ga yetib keldi, lekin u yerda hozirgina jang bo'lgan va himoya yonib turibdi.\n"
+                                             f"⏱ {mmss(t['shield_until'] - ts)} dan keyin <b>{esc(owner['gang'])}</b> bilan jang boshlanadi.")
         return
     fresh, end = not end, end or a["arrive_at"] + FIGHT_SEC
     await db.run("UPDATE attacks SET fight=? WHERE id=?", end, a["id"])
     if end <= ts:       # bot o'chib turgan: natija shu zahoti chiqadi
         return
-    others = [await attacker(x) for x in await db.all("SELECT * FROM attacks WHERE territory_id=? AND done=0 AND fight>0 AND id!=?", tid, a["id"])]
+    others = [await attacker(x) | {"kis": x["kis"]} for x in await db.all("SELECT * FROM attacks WHERE territory_id=? AND done=0 AND fight>0 AND id!=?", tid, a["id"])]
     mates = [x for x in others if same_alliance(x, me)]
     foes = [esc(x["gang"]) for x in others if x not in mates] + ([esc(owner["gang"])] if owner else [esc(npc_name(t))] if npc_counts(t) else [])
     clock = f"⏱ Jang tugashiga: {mmss(end - ts)}"
     title = "Jang boshlandi!" if fresh else "Davom etayotgan jangga qo'shildingiz!"
-    await notify(bot, me["user_id"],
+    if not a["kis"]:            # Kisaki sherigi qayerda urishayotganini jang tugaguncha bilmaydi
+        await notify(bot, me["user_id"],
                  f"⚔️ <b>{title}</b>\n📍 {esc(tfull(t))}\n\n"
                  + (f"🔥 Raqib: <b>{', '.join(foes)}</b>\n" if foes else "🏙 Ko'cha bo'sh. Boshqa to'da yetib kelmasa, jangsiz sizniki bo'ladi.\n")
                  + (f"🤝 Siz bilan bir tomonda: <b>{', '.join(esc(x['gang']) for x in mates)}</b>\n" if mates else "")
                  + f"{clock}\nShu vaqt ichida yetib kelgan to'dalar ham jangga qo'shiladi.")
-    for x in others:
+    for x in [x for x in others if not x["kis"]]:
         await notify(bot, x["user_id"], f"🔥 {street}dagi jangga <b>{esc(me['gang'])}</b> ham qo'shildi: {crew} kishi!"
                                         + (" 🤝 U siz bilan bir tomonda." if x in mates else "") + f"\n{clock}")
-    if owner:
+    if owner and a["kis"] != 2:
+        fresh = fresh or not any(x["kis"] != 2 for x in others)          # sukutdagi jangni egasi bilmaydi
         await notify(bot, owner["user_id"],
                      (f"⚔️ <b>{street}da JANG BOSHLANDI!</b>\n\n" if fresh else f"🔥 <b>{street}dagi jangga yana bir to'da qo'shildi!</b>\n\n")
-                     + f"👥 <b>{esc(me['gang'])}</b>: {crew} kishi\n🛡 Hududda: {len(await guards_at(tid))} qo'riqchi\n{clock}\n\n"
+                     + f"👥 <b>{esc(me['gang'])}</b>: {bluff(a, crew)} kishi\n🛡 Hududda: {len(await guards_at(tid))} qo'riqchi\n{clock}\n\n"
                      "Jang tugaguncha yana odam yuborishingiz mumkin.", kb(defence_rows(owner, tid, a["id"])))
 
 
@@ -1259,10 +1275,12 @@ async def warn_next(bot, tid, was):
         if why:             # ko'chani ittifoqdoshi yoki himoyadagi yangi to'da oldi — behuda yurmaydi
             await go_back(bot, a, t, why)
             continue
-        first = first or a["id"]
+        seen = a["kis"] != 2
+        first = first or seen and a["id"]
         wait = mmss(max(a["arrive_at"], t["shield_until"]) - now())
-        lines.append(f"• <b>{esc(p['gang'])}</b>: {a['crew']} kishi, ⏱ {wait} dan keyin")
-        if owner["user_id"] != was:
+        if seen:
+            lines.append(f"• <b>{esc(p['gang'])}</b>: {bluff(a, a['crew'])} kishi, ⏱ {wait} dan keyin")
+        if owner["user_id"] != was and not a["kis"]:
             await notify(bot, p["user_id"], f"📣 Siz borayotgan <b>{esc(tname(t))}</b>ni <b>{esc(owner['gang'])}</b> egallab oldi.\n"
                                             f"⏱ {wait} dan keyin u bilan jang qilasiz.")
     if lines:
@@ -1549,6 +1567,10 @@ async def resolve_attack(bot, aid):
 
     # --- 5) Xabarlar: shaxsiy va guruhga
     story = "\n".join(lines)
+    for a in live:
+        if a["kis"]:
+            from . import kisaki
+            await kisaki.reveal(bot, a["attacker_id"], t, def_p)
     people = [a["attacker_id"] for a in live] + ([def_p["user_id"], *helpers] if def_p else [])
     for uid in dict.fromkeys(people):
         mine = []

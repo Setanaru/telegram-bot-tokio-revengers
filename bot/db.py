@@ -723,6 +723,7 @@ MIGRATIONS = [
     ("heroes", "weak_until", "INTEGER NOT NULL DEFAULT 0"),
     ("players", "nerf", "TEXT NOT NULL DEFAULT ''"), ("players", "nerf_until", "INTEGER NOT NULL DEFAULT 0"),
     ("attacks", "alias", "TEXT NOT NULL DEFAULT ''"),         # Kisaki sherigi: jangda ko'rinadigan soxta to'da nomi
+    ("attacks", "kis", "INTEGER NOT NULL DEFAULT 0"),            # Kisaki hujumi (sherik nishonni jangdan keyin biladi): 1 — egasiga odatdagi xabar, 2 — egasi bilmaydi, 3 — aldoq (odam soni oshirib aytiladi)
     ("kisaki_deals", "alias", "TEXT NOT NULL DEFAULT ''"),
     ("kisaki_jobs", "foe", "INTEGER NOT NULL DEFAULT 0"),      # 0 — nishon Don; aks holda rad etgan sardor raqami
     ("attacks", "fight", "INTEGER NOT NULL DEFAULT 0"),          # jang qachon tugaydi (0 — hali yo'lda yoki kutyapti)

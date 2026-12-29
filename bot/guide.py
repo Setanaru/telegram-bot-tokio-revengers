@@ -142,7 +142,7 @@ TOPICS = {
     "market": ("🏪 Hudud bozori",
         "Ko'chani boshqa sardorga sotish yoki undan sotib olish mumkin.\n\n<b>Sotish</b>\n1. 🗺 Hududlar → ko'chani tanlang → 🏷 Sotuvga qo'yish\n"
         f"2. Narxni o'zingiz qo'yasiz: {money(MARKET_MIN)} dan ko'cha qiymatining {MARKET_MAX_RATIO} barobarigacha\n3. Kimdir olguncha turadi, pul darrov hisobingizga tushadi\n\n"
-        f"<b>Sotib olish</b>\n• Kim birinchi bossa, o'shaniki. Hududingiz {MAX_TERRITORIES} tadan kam bo'lishi kerak.\n• Ko'cha darajasi va to'sig'i bilan o'tadi, sotuvchining qo'riqchilari ketadi. Darrov o'zingiznikini qo'ying!\n\n"
+        f"<b>Sotib olish</b>\n• Kim birinchi bossa, o'shaniki. Hududingiz {MAX_TERRITORIES} tadan kam bo'lishi kerak.\n• Ko'cha darajasi va to'sig'i bilan o'tadi, sotuvchining qo'riqchilari ketadi. Darrov o'zingiznikini qo'ying!\n• 🕊 Sotib olingan ko'chaning o'ziga {MARKET_SHIELD_H} soat hech kim hujum qila olmaydi. Boshqa ko'chalaringizga bu himoya o'tmaydi.\n\n"
         f"• Bir sardor kuniga {MARKET_PER_DAY} ta ko'cha sotadi va {MARKET_PER_DAY} ta sotib oladi, 00:00 da yangilanadi.\n"
         "• Bir odamning bir necha akkaunti orasidagi savdolarni bot adminga bildiradi.\n"
         "• Oxirgi ko'cha va Don hududi sotilmaydi.\n• Bankdan qarzi bor odam ko'chani qiymatidan qimmat ololmaydi va arzon sotolmaydi.",

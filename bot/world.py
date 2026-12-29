@@ -317,7 +317,8 @@ async def tidy(bot):
         await game.refill_pool()
     # tinchlik vaqti sozlamada qisqartirilgan bo'lsa, eski janglardan bazada qolgani ham qisqaradi
     longest = now() + max(CAPTURE_SHIELD_MIN, DEFENDED_SHIELD_MIN) * 60
-    await db.run("UPDATE territories SET shield_until=? WHERE shield_until>?", longest, longest)
+    await db.run("UPDATE territories SET shield_until=? WHERE shield_until>? AND id NOT IN (SELECT territory_id FROM sales WHERE at>?)",
+                 longest, longest, now() - MARKET_SHIELD_H * 3600)         # bozordan olingan ko'chaning himoyasi to'liq qoladi
     hq = await game.get_hq()
     if hq["owner_id"]:              # Don hududi endi 5 talik chegaraga kiradi — eski Donda 6 ta bo'lsa, bittasi bo'shaydi
         await game.make_room(bot, hq["owner_id"], hq["id"])

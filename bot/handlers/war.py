@@ -38,7 +38,7 @@ async def cb_war(cb: CallbackQuery, player):
         lines.append("\n🏍 <b>Yo'ldagi hujumlaringiz:</b>")
         for a in mine:
             t = await game.get_territory(a["territory_id"])
-            lines.append(f"• {esc(game.tname(t))} — {game.attack_state(a, t)}")
+            lines.append("• 🤫 Manzili noma'lum: odamlaringiz hali qaytmadi" if a["kis"] else f"• {esc(game.tname(t))} — {game.attack_state(a, t)}")
     if on:
         until = int(await db.get_setting("war_until", 0) or 0)
         if until:
@@ -212,7 +212,7 @@ async def cb_compose(cb: CallbackQuery, player):
              f"🚓 Politsiya kelish ehtimoli: kamida {int(game.police_chance(sum(c.values())) * 100)}%",
              f"⏱ Yo'lda: {WAR_TRAVEL_MIN} daqiqa, jang: {FIGHT_SEC // 60} daqiqa"
              + (" — raqib bu vaqtda yordam chaqira oladi!" if owner else "")]
-    why, end = await game.attack_block(p, t, owner), await game.fight_end(tid)
+    why, end = await game.attack_block(p, t, owner), await game.fight_end(tid, seen=True)
     if not why and await game.attacks_out(p["user_id"]) >= twist.attacks_max():
         why = game.ATTACKS_FULL
     if why:

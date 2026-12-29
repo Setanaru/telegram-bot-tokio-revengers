@@ -125,7 +125,7 @@ async def terr_view(cb, player, t):
         lines.append(f"🧨 Razvedka himoyangizni {t['weak_pct']}% zaiflashtirdi: {game.left(t['weak_until'] - game.now() + 59)} qoldi")
     if t["shield_until"] > game.now():
         lines.append(f"🕊 Tinchlik: yana {game.left(t['shield_until'] - game.now() + 59)} hujum qilib bo'lmaydi")
-    for a in await db.all("SELECT * FROM attacks WHERE territory_id=? AND done=0 ORDER BY arrive_at, id LIMIT 8", t["id"]):
+    for a in await db.all("SELECT * FROM attacks WHERE territory_id=? AND done=0 AND kis!=2 ORDER BY arrive_at, id LIMIT 8", t["id"]):
         att = await game.attacker(a)
         lines.append(f"\n🚨 <b>{esc(att['gang'])}</b>: {game.attack_state(a, t)}")
     r = await raiders.incoming(t["id"])
@@ -214,7 +214,7 @@ async def cb_barricade(cb: CallbackQuery, player):
     if not nxt:
         await alert(cb, "To'siq allaqachon eng kuchli darajada.")
         return
-    if await game.active_attack_on(t["id"]):
+    if await game.seen_attack_on(t["id"]):
         await alert(cb, "Dushman yo'lda — hozir qurilish qilib bo'lmaydi!")
         return
     p = await game.get_player(player["user_id"])
@@ -232,7 +232,7 @@ async def cb_barricade_repair(cb: CallbackQuery, player):
     t = await own_territory(cb, player, int(cb.data[5:]))
     if not t or not t["barricade_level"]:
         return
-    if await game.active_attack_on(t["id"]):
+    if await game.seen_attack_on(t["id"]):
         await alert(cb, "Dushman yo'lda — hozir ta'mirlab bo'lmaydi!")
         return
     cost = barricade_repair_cost(t)
@@ -254,7 +254,7 @@ async def can_drop(cb, t):
         await alert(cb, "Ko'chada bezorilar bor — avval ularni haydang!")
         return False
     if await game.active_attack_on(t["id"]):
-        await alert(cb, "Hududga hujum ketmoqda — hozir buni qilib bo'lmaydi!")
+        await alert(cb, "Hududga hujum ketmoqda — hozir buni qilib bo'lmaydi!" if await game.seen_attack_on(t["id"]) else game.BUSY)
         return False
     return True
 
@@ -425,6 +425,9 @@ async def cb_guard_send_all(cb: CallbackQuery, player):
 async def stuck(cb, player, tid, utype=None) -> bool:
     """Qo'riqchini qaytarib bo'lmaydigan payt: ko'chada jang ketyapti yoki tinch paytda hammasining majburiy muddati tugamagan."""
     end = await game.fight_end(tid)
+    if end and not await game.fight_end(tid, seen=True):
+        await alert(cb, game.BUSY)
+        return True
     if end:
         await alert(cb, f"⚔️ Bu ko'chada jang ketyapti! Tugashiga {game.mmss(end - game.now())}. Hozir odam chaqirib bo'lmaydi, faqat yordam yuborish mumkin.")
         return True

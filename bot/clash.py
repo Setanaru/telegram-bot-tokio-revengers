@@ -13,7 +13,7 @@ from aiogram.exceptions import TelegramBadRequest, TelegramNetworkError, Telegra
 from . import db, game, heroes, invasion, msg, saga
 from .chats import CHATS
 from .battle import matchup, side_power
-from .data import BARRICADE
+from .data import BARRICADE, KIS_BLUFF
 from .msg import parts
 
 log = logging.getLogger(__name__)
@@ -144,7 +144,7 @@ async def state(tid, end):
     t = await game.get_territory(tid)
     owner = await game.get_player(t["owner_id"]) if t["owner_id"] else None
     teams = {}
-    for a in await db.all("SELECT * FROM attacks WHERE territory_id=? AND done=0 AND fight>0 ORDER BY arrive_at, id", tid):
+    for a in await db.all("SELECT * FROM attacks WHERE territory_id=? AND done=0 AND fight>0 AND kis!=2 ORDER BY arrive_at, id", tid):       # Kisakining sukutdagi hujumi ko'rinmaydi
         a["p"], a["h"] = await game.attacker(a), await heroes.crew_of(a["id"])
         a["m"] = await db.all("SELECT * FROM members WHERE attack_id=? AND status='attack'", a["id"])
         game.arm(a)
@@ -153,11 +153,11 @@ async def state(tid, end):
         return None
     teams = list(teams.values())
     def_u, guards, owners, _ = await game.defenders(t)
-    sides = [[u for a in team for u in a["u"]] for team in teams] + [def_u]
+    sides = [[u for a in team for u in a["u"]] * (KIS_BLUFF if team[0]["kis"] == 3 else 1) for team in teams] + [def_u]        # aldoq hujum egasiga aytilganidek katta ko'rinadi
     return {"t": t, "end": end, "names": [" + ".join(game.esc(a["p"]["gang"]) for a in team) for team in teams]
             + [game.esc(owner["gang"] if owner else game.npc_name(t))],
             "pw": [side_power(s) * e for s, e in zip(sides, matchup(sides))], "sizes": [len([u for u in s if not u.get("hero")]) for s in sides],
-            "gangs": {a["attacker_id"]: (a["p"]["gang"], len(a["m"])) for team in teams for a in team}, "guards": len(guards), "owner": owner,
+            "blind": {a["attacker_id"] for team in teams for a in team if a["kis"]}, "gangs": {a["attacker_id"]: (a["p"]["gang"], game.bluff(a, len(a["m"]))) for team in teams for a in team}, "guards": len(guards), "owner": owner,
             "def": ({owner["user_id"], *owners} if owner else set())}
 
 
@@ -300,7 +300,7 @@ async def follow(bot, tid, end, gap):
     muted = {r["user_id"] for r in await db.all("SELECT user_id FROM players WHERE mute=1 OR banned=1")}
     crowd = [r["user_id"] for r in await db.all("SELECT user_id FROM players WHERE last_seen>? ORDER BY last_seen DESC", game.now() - 7 * 86400)] if tid < 0 else []       # bosqinni hamma tomosha qiladi
     for uid in dict.fromkeys(group + [*s["gangs"], *(s.get("def", set()) - set(s["gangs"])), *crowd]):
-        if uid in muted or f["v"].get(uid) == 0:
+        if uid in muted or uid in s.get("blind", ()) or f["v"].get(uid) == 0:
             continue
         if not await put(bot, f, uid, texts[uid in s["def"]] if tid > 0 else render_border(s, f, uid)):
             break

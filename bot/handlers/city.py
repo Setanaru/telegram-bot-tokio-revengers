@@ -57,7 +57,7 @@ async def cb_market_view(cb: CallbackQuery, player):
         return
     text = (f"🏷 <b>{esc(game.tname(m))}</b> sotiladi\n\n🏴 Sotuvchi: {esc(m['gang'])}\n{TIERS[m['tier']]['emoji']} {TIERS[m['tier']]['name']}\n⭐ Daraja: {m['level']} — soatiga "
             f"{int(game.rate(m))} ¥\n🚧 To'siq: {m['barricade_level']}-daraja\n🔧 Zarar: {m['damage']}%\n\n💰 Narxi: <b>{money(m['price'])}</b>\n\n"
-            "Ko'cha darajasi va to'sig'i bilan o'tadi. Sotuvchining qo'riqchilari ketadi — o'zingiznikini qo'yishni unutmang!")
+            f"Ko'cha darajasi va to'sig'i bilan o'tadi. Sotuvchining qo'riqchilari ketadi — o'zingiznikini qo'yishni unutmang!\n🕊 Sotib olinsa, faqat shu ko'cha {MARKET_SHIELD_H} soat himoyada bo'ladi.")
     mine = m["seller"] == player["user_id"]
     if await game.traded(m["seller"], "seller"):
         text += f"\n\n⏳ Sotuvchi bugungi limitini ishlatgan (kuniga {MARKET_PER_DAY} ta). E'lon 00:00 dan keyin ochiladi."
@@ -92,7 +92,7 @@ async def can_list(uid, tid):
         return None, "Don hududi sotilmaydi — u faqat jangda olinadi!"
     if await game.territory_count(uid) < 2:
         return None, "Oxirgi ko'changizni sotib bo'lmaydi — to'da ko'chasiz qoladi."
-    if await game.active_attack_on(tid):
+    if await game.seen_attack_on(tid):
         return None, "Hududga hujum kelyapti — hozir sotib bo'lmaydi."
     if await raiders.occupied(tid):
         return None, "Ko'chada bezorilar bor — avval ularni haydang!"

@@ -2,7 +2,7 @@
 
 mul — odam va pul nechaga ko'paytiriladi; way — zarba usuli: birdan (hamma ko'cha bir vaqtda, keyin taxt), aldov (ko'chalar ikki to'lqinda, keyin taxt),
 taxt (birinchi zarba to'g'ri taxtga). Har birida rozilikdan oldin (why) va keyin (yes) bitimdan qaytib bo'lmasligi aytiladi. {gang} — to'da nomi.
-prep — zarbadan oldin; ask — (bahona, tugma): qayerga hujum ketayotgani aytilmaydi; done — bosgach, haqiqiy nishon ochiladi. siz — hurmat bilan gapiradi."""
+prep — zarbadan oldin; ask — (bahona, tugma): qayerga hujum ketayotgani aytilmaydi; go — bosgach (nishon aytilmaydi); done — jang tugagach, haqiqiy nishon ochiladi. siz — hurmat bilan gapiradi."""
 
 FACES = {
     "kisaki": {
@@ -18,6 +18,7 @@ FACES = {
         "ask": (("— Kel, bir <b>o'yin</b> o'ynaymiz. Qoidasi oddiy: tugmani bosasan, yigitlaring yuguradi. Qayerga borishini oxirida ko'rasan.\n\nYutqazgan choy qo'yadi.", "🎲 O'ynaymiz"),
                 ("— Menga kimdir bitta narsani tashlab ketgan. O'zim borsam, tanib qolishadi. Yigitlaring <b>olib kelib bersin</b>. Manzil ularga aytilgan.", "📦 Olib kelishsin"),
                 ("— Shaxmat o'ynaymiz. Donalar — <b>yigitlaring</b>, yurish sendan. Bosaver, <b>keyin tushuntiraman</b>.", "♟ Yuraman")),
+        "go": "— Yaxshi yurish. Yigitlaring yo'lda. <b>Qolganini keyin aytaman</b>, hozircha savol berma.",
         "done": "— Yaxshi yurish. Endi qayerga yurganingni ham ko'r:"},
     "homiy": {
         "icon": "💼", "name": "Homiy Ogata", "mul": (0.6, 2), "way": "taxt", "btn": ("🖋 Imzolayman", "📄 Shartlarni o'qish", "🗑 Kerak emas"),
@@ -32,6 +33,7 @@ FACES = {
         "ask": (("Kompaniyaning yuki yo'lda qolib ketdi. Yigitlaringiz uni <b>kuzatib borsa</b>, ish bitadi. Marshrut haydovchida.\n\nQabul qilish uchun imzo kerak.", "🚚 Yukni kuzatamiz"),
                 ("Omborda <b>inventarizatsiya</b> bor, qo'l yetishmayapti. Yigitlaringizni yuborsangiz, manzilni joyida ko'rsatishadi.", "📑 Yuboraman"),
                 ("Investorlar jamoangizni <b>ish ustida</b> ko'rmoqchi. Yigitlaringiz boradigan joy tayyor, faqat tasdiqlash qoldi.", "📈 Tasdiqlayman")),
+        "go": "Tasdiqlandi, rahmat. Yigitlaringiz yo'lga chiqdi, <b>hisobot ish tugagach</b> yuboriladi.\n\nHurmat bilan, Ogata.",
         "done": "Tasdiqlandi, rahmat. Ish manzili shartnomaning mayda harflarida yozilgan edi:"},
     "oshpaz": {
         "icon": "🍜", "name": "Usta Genji", "mul": (1.2, 0.6), "way": "aldov", "btn": ("🍲 Yordam beraman", "🥢 Mendan nima kerak?", "🚪 Vaqtim yo'q"),
@@ -46,7 +48,8 @@ FACES = {
         "ask": (("— Buyurtma tushdi, yigirma kosa ramen! <b>Tayyorlashib yubor</b>, yigitlaring yetkazib bersin. Manzil idishning tagida yozilgan.", "🍱 Yetkazamiz"),
                 ("— Mening ko'chamda <b>mayda bezorilar</b> paydo bo'lib qoldi, mijozlarni qo'rqitishyapti. Yigitlaring haydab bersin, xo'pmi?", "🧹 Haydab beramiz"),
                 ("— Qarzdorlarim bor, idishimni qaytarishmayapti. Yigitlaring borib, <b>qozonimni olib kelsin</b>.", "🍳 Olib kelamiz")),
-        "done": "— Voy, o'g'lim... Manzilni ko'zoynaksiz yozgan ekanman. Shu yerga ketishibdi:"},
+        "go": "— Rahmat, o'g'lim. Yigitlaring chiqib ketdi. <b>Qaytishgach</b>, hammasini aytib beraman.",
+        "done": "— Voy, o'g'lim... Manzilni ko'zoynaksiz yozgan ekanman. Shu yerga borishibdi:"},
     "radio": {
         "icon": "📻", "name": "99.9 to'lqini", "mul": (1, 1), "way": "aldov", "btn": ("🎙 Eshityapman", "📡 Sen kimsan?", "🔇 O'chirish"),
         "offer": "<i>Tungi radio birdan musiqani to'xtatdi.</i>\n\n— Bu qo'shiq faqat bitta tinglovchi uchun. <b>{gang}</b>, ovozni pasaytir.\n\nMen shahardagi hamma gapni eshitaman. Don kimning ko'chasini qachon olmoqchiligini ham. Senga odam va pul yuboraman, sen esa <b>efirdan keyin jim bo'lasan</b>. Kelishdikmi?",
@@ -60,6 +63,7 @@ FACES = {
         "ask": (("— Efirda o'yin! Birinchi bo'lib tugmani bosgan tinglovchining <b>yigitlari sayohatga</b> chiqadi. Qayerga? Bu sirli sovg'a.", "📞 Qo'ng'iroq qilaman"),
                 ("— Antennam atrofida kimdir <b>shovqin qilyapti</b>, to'lqin buzilyapti. Yigitlaring borib, tinchlantirib qo'ysin.", "📶 Tinchlantiramiz"),
                 ("— Topishmoq: hamma ko'radi, hech kim kirmaydi. Javobini yigitlaring <b>o'z ko'zi bilan ko'rsin</b>.", "❓ Borib ko'rishsin")),
+        "go": "— Qabul qilindi, yigitlaring yo'lda. <b>Javobi qo'shiq tugagach</b> aytiladi. Tinglab tur...",
         "done": "— To'g'ri javob! Mana sirli manzil:"},
     "garaj": {
         "icon": "🔧", "name": "Tobe garaji", "mul": (1.3, 0.5), "way": "taxt", "btn": ("🛠 Kelishdik", "🔩 Gap nimada?", "👋 Qiziqmayman"),
@@ -74,7 +78,8 @@ FACES = {
         "ask": (("— Kelishgan poygamiz! Kim birinchi yetib borsa, o'shaniki. Trassani <b>yo'lda bilib olishadi</b>.", "🏁 Start!"),
                 ("— Yangi motorni <b>sinab ko'rish</b> kerak. Yigitlaring bir aylanib kelsin, yo'lini belgilab qo'yganman.", "🛞 Sinab ko'ramiz"),
                 ("— Ehtiyot qismlarim bir hovlida qolib ketdi, <b>mayda bezorilar</b> bermayapti. Borib, olib kelishsin.", "🧰 Olib kelishadi")),
-        "done": "— E, zo'r uchishyapti! Marra qayerda deysanmi? Mana:"},
+        "go": "— Ketishdi! Motor ovozini eshityapsanmi? <b>Marra qayerdaligini</b> qaytishgach aytaman.",
+        "done": "— Zo'r uchishdi! Marra qayerda edi deysanmi? Mana:"},
     "yumi": {
         "icon": "🌸", "name": "Yumi", "mul": (1.1, 0.8), "way": "aldov", "btn": ("🫱 Yordam beraman", "💬 Nima bo'ldi?", "🙏 Kechir, yo'q"),
         "offer": "— Kechirasiz, bu <b>{gang}</b> sardorimi? Ismim Yumi. Raqamingizni bitta tanishdan oldim.\n\nAkamning to'dasini Donning odamlari tarqatib yubordi. Akam kasalxonada, yigitlari esa sardorsiz qoldi. <b>Ularni siz olsangiz-chi?</b> Ozroq pul ham yig'ib qo'yganmiz.\n\nIltimos, hech kimga aytmang. Menga boshqa ishonadigan odam qolmadi.",
@@ -88,7 +93,8 @@ FACES = {
         "ask": (("— Ko'chamizda <b>yomon bolalar</b> turibdi, uydan chiqishga qo'rqyapman. Yigitlaringiz haydab bera oladimi?", "🧹 Haydab beramiz"),
                 ("— Akamga <b>gul va kiyim</b> yetkazish kerak. Yolg'iz borolmayman. Yigitlaringiz kuzatib borsin, iltimos.", "💐 Kuzatib boramiz"),
                 ("— Akamning kurtkasi bir joyda qolib ketgan, berishmayapti. Yigitlaringiz <b>olib kelib bersa</b>, u juda xursand bo'lardi.", "🎽 Olib kelamiz")),
-        "done": "— Rahmat... Kechirasiz, hammasini aytmagan edim. Ular mana shu yerga ketishdi:"},
+        "go": "— Rahmat! Yigitlaringiz yo'lga chiqdi. <b>Hammasi tugagach</b> yozaman, xavotir olmang.",
+        "done": "— Rahmat... Kechirasiz, hammasini aytmagan edim. Ular mana shu yerga borishdi:"},
     "liga": {
         "icon": "🎫", "name": "Yashirin liga", "mul": (0.8, 1.5), "way": "birdan", "btn": ("🥊 Qatnashaman", "📋 Qoidalar", "🎟 Chiptani qaytarish"),
         "offer": "🎟 <b>CHIPTA №{no}</b>\nEgasi: <b>{gang}</b>\n\nSiz <b>Yashirin liga</b>ga taklif qilindingiz. Unga har safar bir necha sardor tanlanadi. Qatnashchi jangchilar va pul oladi, keyin bitta jangda o'zini ko'rsatadi.\n\n<i>Liganing birinchi qoidasi: liga haqida gapirilmaydi.</i>",
@@ -102,7 +108,8 @@ FACES = {
         "ask": (("🥁 <b>Raund: «Bayroqni ol»</b>\n\nYigitlaringiz belgilangan joyga borib, bayroqni olib keladi. Joyi startdan keyin ochiladi.", "🚩 Startga chiqish"),
                 ("🥁 <b>Raund: «Yashirin manzil»</b>\n\nQuti ichida manzil bor. Qutini ochsangiz, jamoangiz o'sha yerga yo'l oladi.", "🎁 Qutini ochish"),
                 ("🥁 <b>Raund: «Qal'a»</b>\n\nJamoangiz bitta qal'aga kiradi. Qaysi biriga tushishini qur'a hal qiladi.", "🎰 Qur'a tashlash")),
-        "done": "Raund boshlandi! Sizga tushgan maydon:"},
+        "go": "🏁 Jamoangiz startdan chiqdi! <b>Natija raund tugagach</b> e'lon qilinadi.",
+        "done": "Raund tugadi! Sizga tushgan maydon shu edi:"},
     "xat": {
         "icon": "✉️", "name": "Imzosiz xat", "mul": (1, 1), "way": "taxt", "btn": ("🕯 Xatni saqlayman", "🔍 Orqasini o'qish", "🔥 Yoqib tashlayman"),
         "offer": "<i>Eshik tagidan konvert kirdi. Ichida qisqa xat:</i>\n\n«<b>{gang}</b>. Taxtdagi odam sening o'rningda o'tiribdi. Buni ikkimiz bilamiz.\n\nErtalab eshigingni och: ostonada pul va odamlar bo'ladi. Kimdanligini so'rama. <b>Xatni birovga ko'rsatma.</b>»",
@@ -116,6 +123,7 @@ FACES = {
         "ask": (("<i>Konvert ichida kalit va qog'oz:</i>\n\n«Bu kalit bitta eshikni ochadi. Yigitlaring <b>uni topsin</b>. Eshik ortidagisi seniki.»", "🗝 Eshikni topamiz"),
                 ("<i>Konvertda yirtilgan xarita bor. Yarmi yo'q:</i>\n\n«Qolgan yarmini yigitlaring <b>o'sha yerdan topadi</b>. Xaritani och.»", "🧭 Xaritani ochish"),
                 ("<i>Konvertda bitta gugurt:</i>\n\n«Yoqsang, yigitlaring <b>olovni ko'rib boradi</b>. Yoqmasang, baribir borishadi.»", "🎇 Yoqaman")),
+        "go": "<i>Qog'oz bo'm-bo'sh. Faqat pastida bitta qator:</i>\n\n«Siyoh <b>ish tugagach</b> ko'rinadi».",
         "done": "<i>Qog'ozning siyohi sekin ko'rindi:</i>\n\n«Manzil shu edi»."},
 }
 

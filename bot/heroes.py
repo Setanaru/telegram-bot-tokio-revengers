@@ -332,7 +332,7 @@ async def set_guard(uid, h, tid) -> str:
     if not fit(h):
         return f"Qorni och ({satiety(h)}%). Himoyaga chiqishi uchun kamida {HERO_MIN_FOOD}% kerak — avval to'ydiring."
     if h["status"] == "guard" and await game.fight_end(h["territory_id"]):
-        return "U hozir jang qilyapti. Jang tugashini kuting."
+        return "U hozir jang qilyapti. Jang tugashini kuting." if await game.fight_end(h["territory_id"], seen=True) else game.BUSY
     old = await guard_of(t, hungry=True)
     if old and old["id"] != h["id"]:
         return f"Bu ko'chada {name(old)} turibdi. Avval uni chaqirib oling."

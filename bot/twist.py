@@ -63,7 +63,8 @@ async def fire(bot, s, kind) -> None:
     t = None
     if kind == "mark":
         t = await db.one("SELECT * FROM territories WHERE special=0 AND owner_id IS NULL AND open=1 ORDER BY RANDOM() LIMIT 1") \
-            or await db.one("SELECT t.* FROM territories t JOIN players p ON p.user_id=t.owner_id WHERE t.special=0 AND p.banned=0 ORDER BY RANDOM() LIMIT 1")
+            or await db.one("SELECT t.* FROM territories t JOIN players p ON p.user_id=t.owner_id WHERE t.special=0 AND p.banned=0 AND t.shield_until<=? "
+                            "ORDER BY RANDOM() LIMIT 1", game.now())
         if not t:
             kind, (head, scenes, rule) = "plus", TEXT["plus"]
     own = await game.get_player(t["owner_id"]) if t and t["owner_id"] else None

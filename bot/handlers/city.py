@@ -364,18 +364,17 @@ async def cb_invasion(cb: CallbackQuery, player, step=None):
     step = step or (int(cb.data[4:]) if ":" in cb.data else 1)
     step = step if step in STEPS else 1
     home, mine = await game.home_counts(uid), await invasion.defenders(inv["id"], uid)
-    (foe, _, _), our = await invasion.foe_now(inv), await invasion.our_power(inv)
     hs, lead = await heroes.mine(uid), (await heroes.at_border()).get(uid)
     tr = await db.one("SELECT tr_atk, tr_def FROM players WHERE user_id=?", uid)
     lines = [f"🚨 <b>{esc(inv['don'])} ({esc(inv['city'])}) {'KELYAPTI!' if inv['arrive_at'] > game.now() else 'CHEGARADA!'}</b>\n{invasion.clock(inv)}\n",
-             await invasion.summary(inv), bar(min(our, foe), foe, 12),
+             await invasion.summary(inv),
              f"Dushman tarkibi: {game.count_str(invasion.units_of(inv))}" + (f" · {BIKES[bike]['name']} bilan" if (bike := invasion.opts_of(inv)["bike"]) else "")
-             + "".join(f"\n{heroes.name({'key': k})}: {'hammani' if INV_HEROES[k]['rare'] else UNITS[INV_HEROES[k]['unit']]['emoji'] + ' turini'} kuchaytiradi, 🔥 «{HERO_SKILLS[k][0]}»: {heroes.skill_text(k)}" for k in invasion.opts_of(inv)["heroes"]) + "\n",
+             + "".join(f"\n{heroes.name({'key': k})}: 🔥 «{HERO_SKILLS[k][0]}»" for k in invasion.opts_of(inv)["heroes"]) + "\n",
              f"🛡 Chegaradagi odamlaringiz: {game.count_str(mine)}" + (f" va {heroes.name(lead)}" if lead else ""), f"🏠 Uyda: {game.count_str(home)}",
              f"🏋️ Mashg'ulot: {tr['tr_atk']}/{tr['tr_def']}\n",
              await invasion.top_senders(inv, uid) + "\n",
              "🚶 Mototsikl shart emas: uydagi va ko'chalarni qo'riqlayotgan hamma odamni yuborsa bo'ladi.\n🔒 Yuborilgan odamni qaytarib bo'lmaydi: jang tugaguncha chegarada turadi.\n",
-             f"G'alabada o'lja ~{money(foe * INV_POOL_PER_POWER)}: 80% yuborgan kuchga qarab, 20% teng bo'linadi. "
+             f"G'alabada o'lja bo'linadi: 80% yuborgan kuchga qarab, 20% teng. "
              "☠️ Chegarada kasalxona yo'q: yiqilgan odam halok bo'ladi va qaytmaydi! "
              f"Yutsak ham chegaradagilarning kamida {round(INV_DEATH_MIN * 100)}% i halok bo'ladi, ko'p kuch yuborgan to'da ko'proq foizini yo'qotadi.", invasion.threat(invasion.opts_of(inv))]
     if invasion.shut_at(inv) <= game.now():

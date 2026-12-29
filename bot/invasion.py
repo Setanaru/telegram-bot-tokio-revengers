@@ -10,6 +10,7 @@ from .progress import reward, track
 
 log = logging.getLogger(__name__)
 OPTS = {"bike": "", "home": 1, "streets": -1, "loot": 1, "hq": 1, "heroes": (), "zl": INV_HERO_STAT}      # streets: -1 — odatdagidek, 0 — tegilmaydi, N — ko'pi bilan N ta ko'chaga hujum
+UNSURE = "🌫 Kim yutishini hech kim bilmaydi: buni faqat jang ko'rsatadi. Har bir odam hal qilishi mumkin!"
 esc, money, now, num = game.esc, game.money, game.now, game.num
 
 
@@ -76,26 +77,15 @@ def foe_units(inv, face="") -> list:
     return foe_side(units_of(inv), o["bike"], free_keys(inv, face), o["zl"])
 
 
-async def foe_now(inv) -> tuple:
-    """(dushman kuchi, erkin personajlari, juftlik holati) — hozirgi holat bo'yicha."""
-    face, o = await rivals(inv), opts_of(inv)
-    keys = free_keys(inv, face)
-    return foe_power(units_of(inv), o["bike"], keys, o["zl"]) if face in ("beat", "hold") else inv["power"], keys, face
-
-
-def zan_info(inv, face="") -> str:
-    """O'yinchiga: uchlik sardori kim va uni nima to'xtatadi."""
+def zan_info(inv) -> str:
+    """O'yinchiga: dushman personajlarining sardori kim. Darajasi, kuchi va uni nima to'xtatishi aytilmaydi: buni jang ko'rsatadi."""
     o = opts_of(inv)
     lead = next((k for k in o["heroes"] if k in INV_LEADS), "")
     if lead and lead != INV_TRIO[0]:
-        return f"{heroes.name({'key': lead})} <b>{zan_level(o['zl'])}-daraja</b>, jamoasi bilan {esc(inv['city'])} sharafi uchun urishadi. Yollanma emas: oxirigacha ketmaydi, lekin uni yiqitsa bo'ladi."
+        return f"<b>{heroes.name({'key': lead})}</b> jamoasi bilan {esc(inv['city'])} sharafi uchun urishadi. Yollanma emas: oxirigacha ketmaydi."
     if not lead:
         return ""
-    pair = " va ".join(heroes.name({"key": k}) for k in ZAN_RIVALS)
-    return f"{heroes.name({'key': INV_TRIO[0]})} <b>{zan_level(o['zl'])}-daraja</b>, yengilmas. " + {
-        "beat": f"{pair} birga uni yengishga tayyor!", "hold": f"{pair} uni band qilib turadi: safiga yordam bera olmaydi.",
-        "weak": f"{pair} chegarada, lekin ikkalasining ham darajasi kamida {zan_level(o['zl'])} bo'lishi kerak.",
-        "": f"Uni faqat {pair} birga to'xtata oladi (ikkalasi ham kamida {zan_level(o['zl'])}-daraja). Qolganlarga yo'l bitta: ko'pchilik bo'lish."}[face]
+    return f"Uchlik sardori <b>{heroes.name({'key': INV_TRIO[0]})}</b> haqida hech kim aniq gapirmaydi. Uni ko'rganlar esa jim yuradi."
 
 
 def foe_power(c, bike="", keys=(), zl=INV_HERO_STAT) -> int:
@@ -106,15 +96,6 @@ def foe_power(c, bike="", keys=(), zl=INV_HERO_STAT) -> int:
 async def next_zl() -> int:
     """Admin keyingi bosqinlar uchun tanlagan sardor kuchi."""
     return json.loads(await db.get_setting("inv_draft") or "{}").get("zl", INV_HERO_STAT)
-
-
-def need_pct(keys) -> int:
-    """Dushman skillari sabab yutish uchun uning kuchidan necha foiz kerak (100 — skill yo'q)."""
-    hot, cool = 1.0, 1.0
-    for k in keys:
-        _, a, d, _ = HERO_SKILLS[k]
-        hot, cool = hot + a / 100, cool * (1 - d / 100)
-    return round(100 * (hot / cool) ** .5)
 
 
 def hero_names(keys) -> str:
@@ -183,18 +164,13 @@ async def defenders(iid, uid=None) -> dict:
 
 
 async def summary(inv) -> str:
+    """Chegaradagi holat. Kuchlar va kim ustunligi ataylab yozilmaydi: natija jangda ma'lum bo'ladi."""
     foe, our = units_of(inv), await defenders(inv["id"])
-    (fp, free, face), op = await foe_now(inv), await our_power(inv)
     gangs = await db.val("SELECT COUNT(DISTINCT owner_id) FROM members WHERE status='border' AND invasion_id=?", inv["id"])
-    pct = int(100 * op / fp) if fp else 100
     keys, lead = opts_of(inv)["heroes"], (await heroes.at_border()).values()
-    need = need_pct(free)
-    mood = "🔴 Juda kam! Shahar xavf ostida" if pct < need * .6 else "🟡 Yana odam kerak" if pct < need else "🟢 Kuchimiz yetarli, lekin ortiqcha bo'lmaydi"
-    if need > 100:
-        mood += f"\n🔥 Dushman personajlarining skillari jangda yonadi: yutish uchun kamida {need}% kuch kerak"
-    return (f"👥 Dushman: <b>{num(sum(foe.values()))} kishi</b> (kuchi {num(fp)})\n"
-            + (f"Dushman personajlari: <b>{hero_names(keys)}</b>\n" if keys else "") + (f"{z}\n" if (z := zan_info(inv, face)) else "")
-            + f"🛡 Bizda: <b>{num(sum(our.values()))} kishi</b>" + (f" va {len(lead)} ta personaj ({heroes.flock(lead)})" if lead else "") + f" (kuchi {num(op)}), {gangs} ta to'da — {pct}%\n{mood}")
+    return (f"👥 Dushman: <b>{num(sum(foe.values()))} kishi</b>\n"
+            + (f"Dushman personajlari: <b>{hero_names(keys)}</b>\n" if keys else "") + (f"{z}\n" if (z := zan_info(inv)) else "")
+            + f"🛡 Bizda: <b>{num(sum(our.values()))} kishi</b>" + (f" va {len(lead)} ta personaj ({heroes.flock(lead)})" if lead else "") + f", {gangs} ta to'da\n{UNSURE}")
 
 
 def threat(o) -> str:
@@ -446,7 +422,8 @@ async def battle(bot, inv, rec):
     dead = sum(d + l for d, _, l in losses.values())
     head = (f"🏆 <b>TOKIO HIMOYA QILINDI!</b>\n\n{esc(inv['don'])} ({esc(inv['city'])}) yengildi, qo'shini qochib ketdi!" if win else
             f"💀 <b>TOKIO MAG'LUB BO'LDI!</b>\n\n{esc(inv['don'])} ({esc(inv['city'])}) chegarani yorib o'tdi!")
-    end = saga.ending(inv, win, bool(our_u), fell, face, sum(d + l for d, _, l in losses.values()), (await saga.load(inv["id"])).get("who"))
+    end = saga.ending(inv, win, bool(our_u), fell, face, sum(d + l for d, _, l in losses.values()), (await saga.load(inv["id"])).get("who"),
+                      felled=(ready or {}).get("boss") or saga.boss_kills(foe_u))
     epilog = saga.epilog(inv, win, dead, (await saga.load(inv["id"])).get("who") or {}, face)
     head += "\n\n" + end
     await book.add("inv", iid=inv["id"], city=inv["city"], don=inv["don"], win=bool(win), ours=len(ours), foe=len(men(foe_u)), dead=dead, foe_dead=foe_down,
@@ -725,7 +702,7 @@ async def add_foe_heroes(bot, inv):
     raw.update(heroes=list(INV_TRIO), zl=await next_zl())
     inv["opts"], inv["power"] = json.dumps(raw), foe_power(c, raw.get("bike", ""), raw["heroes"], raw["zl"])
     await db.run("UPDATE invasion SET opts=?, power=? WHERE id=?", inv["opts"], inv["power"], inv["id"])
-    await announce(bot, f"💼 <b>DON UCHLIKNI YOLLADI!</b>\n\n{esc(inv['don'])} ({esc(inv['city'])}) katta pul to'lab, yengilmas {hero_names(INV_TRIO)} uchligini yoniga oldi.\n\n"
+    await announce(bot, f"💼 <b>DON UCHLIKNI YOLLADI!</b>\n\n{esc(inv['don'])} ({esc(inv['city'])}) katta pul to'lab, {hero_names(INV_TRIO)} uchligini yoniga oldi.\n\n"
                         + clock(inv) + "\n\n" + await summary(inv))
 
 

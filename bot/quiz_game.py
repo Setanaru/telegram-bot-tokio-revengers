@@ -89,7 +89,7 @@ Q += [
     _n("quizda bitta savolga necha soniya beriladi?", QUIZ_SEC, 5, 10, 30, 60),
     _n("yangi mavsumda birinchi Don necha soatdan keyin aniqlanadi?", DON_START_DELAY_H, 1, 12, 24, 72),
     _n("arenada yutqazgan sardor necha ¥ oladi?", ARENA_LOSE[0], 0, 5, 25, 38),
-    ("Botimizda Zankuroni kimlar birga to'xtata oladi?", "Mikey va Draken", "Baji va Chifuyu", "Hanma va Kazutora", "Taiju va Mitsuya"),
+    ("Botimizda yollanma uchlik bosqinga kimning puliga keladi?", "Bosqinchi Donning", "Tokio Donining", "Kisakining", "Politsiyaning"),
     ("Botimizda bosqinchilar chegarani yorib o'tsa, Shibuya chorrahasida kim bilan urishadi?", "Uning qo'riqchilari bilan", "Politsiya bilan", "Hech kim bilan", "Mayda bezorilar bilan"),
     ("Botimizda bosqin hikoyasining boblari qayerda chiqadi?", "Guruhda", "Kanalda", "Bankda", "Do'konda"),
     ("Botimizda mavsum chempioni qanday aniqlanadi?", "Mavsum ochkosi bo'yicha", "Qur'a tashlab", "Ovoz berish bilan", "Eng ko'p quiz yutgani"),

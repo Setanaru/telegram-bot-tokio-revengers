@@ -18,7 +18,6 @@ CALL, SHUT = 8, 9                   # «oxirgi chaqiriq» va «chegara yopildi»
 FOG = 15                            # shu bobdan boshlab tarozi yashirinadi: kim yutayotgani ko'rinmaydi
 LOUD = (0, SHUT, len(TIMES) - 1)    # hamma bob guruhga chiqadi (kanalga emas), lekin ovoz bilan faqat shular
 ASIDE = range(FALL, FOG)            # bu boblarda ⚡️ lavhalar bor: haqiqiy to'dalar jangning boshqa joylarida
-SHOWN = 0.65                        # oxirgi bobgacha jangning shuncha qismi ko'rsatiladi, qolgani sir
 
 # Dushman personajlarining o'ziga xos harakatlari: gate — to'siqni buzadi, block — safdoshiga berilgan zarbani to'sadi, hit — orqadan uradi, eye — nigohi.
 # Bosqinda nechta personaj bo'lsa ham rollar bo'linadi: sardor (lead), qalqon (wall), soya (back). {f} — personaj nomi
@@ -55,7 +54,7 @@ ACTS = {
 WALLS = ("dogen", "ganzo", "kurogane", "rindo", "benkei")
 
 # Bobdagi nomlar: {chief} — safni boshqarayotgan odam, {duo} — birinchi hujumga chiqqan ikki to'da, {h1}/{h2} — ularning personaji (bo'lmasa yigitlari),
-# {rest} — qolganlar, {lead}/{wall}/{back} — dushmanning sardori, qalqoni va soyasi. Uch xil holatli boblar: bad — biz kuchsizmiz, even — teng, good — ustunmiz
+# {rest} — qolganlar, {lead}/{wall}/{back} — dushmanning sardori, qalqoni va soyasi.
 OPEN = [
     ("Chegarada saf", [
         "Tokiodagi barcha ko'ngilli to'da a'zolari va {chief} o'z odamlari bilan shaharni himoya qilish uchun chegara ko'prigida saf tortishdi. <b>{gangs} ta to'da, {ours} kishi.</b> Hech kim gapirmayapti.\n\n"
@@ -85,13 +84,11 @@ OPEN = [
         "Shu zahoti ularning ortida soya ko'rindi.\n\n— Orqangda! — baqirdi {chief}. Kech bo'lgan edi.\n\n{hit}\n\n{duo} yerga yiqilishdi. Ko'prik ustida bir lahza jimlik tushdi.\n\n{eye}\n\n— Tokioning eng zo'rlari shularmidi? — so'radi {don} orqadan.",
         "Hamma oldinga qarab turgandi. Hech kim orqaga qaramadi. Xato ham shunda edi.\n\n{hit}\n\nAvval {h1}, keyin {h2} asfaltga quladi. Dushman safidan qiyqiriq ko'tarildi.\n\n{eye}\n\n{chief} mushtini siqdi. Tirnog'i kaftiga botib ketganini o'zi ham sezmadi.",
         "— Juda sekin, — degan ovoz eshitildi. Oldindan emas. <b>Orqadan.</b>\n\n{hit}\n\n{h1} uchib borib, yotgan baykka urildi. {h2} uni ushlab qolmoqchi edi, o'zi ham yiqildi.\n\n{eye}\n\nYosh yigitlardan biri orqaga qadam tashladi. {chief} uning yelkasidan ushladi:\n\n— Qo'rqish mumkin. Qochish mumkin emas."]),
-    ("Hamma oldinga!", {
-        "bad": ["— Hech kim yolg'iz urishmaydi! Hammamiz! — {chief} buyruq berdi va hamma oldinga otildi. {rest} dushman safiga urildi.\n\nLekin dushman ko'p. Bittasini yiqitsang, o'rniga ikkitasi keladi. Tokio yigitlarining tovoni ko'prik chetiga tegdi.\n\n⚠️ Chegara <b>juda zaif</b>. Yordam kelmasa, bu saf uzoq turmaydi!",
-                "{chief} hammani oldinga boshladi. {rest} jon-jahdi bilan urishyapti!\n\n{lead} safga kirib keldi va yo'lida turgan har bir odam havoga uchdi: bittasi chapga, ikkitasi o'ngga. U yugurmadi ham.\n\n⚠️ Chegara <b>juda zaif</b>. Bu odamni faqat ko'pchilik bo'lib ushlab tursa bo'ladi. <b>Odam kerak!</b>"],
-        "even": ["{chief} buyruq berdi va hamma oldinga otildi! {rest} dushman bilan jangni shiddat bilan olib boryapti. Zanjir, kaltak, musht — hammasi aralashib ketdi.\n\nBir qadam bizniki, bir qadam ularniki. {don}ning yuzidan tabassum yo'qoldi.\n\nKuchlar <b>deyarli teng</b>. Tarozini bitta to'da ham og'dirib yuborishi mumkin.",
-                 "{chief} buyruq berdi va hamma oldinga otildi! {rest} dushman safiga yorib kirdi.\n\nQayerda {lead} paydo bo'lsa, o'sha yerda saf ochilib qoladi. U ketishi bilan Tokio yigitlari yana yopib oladi. Uni yenga olishmayapti, lekin <b>ko'pchilik bo'lib ushlab turishibdi</b>.\n\nKuchlar <b>deyarli teng</b>."],
-        "good": ["— Tokio, olg'a!!! — {chief} buyruq berdi va hamma oldinga otildi. {rest} dushmanning oldingi safini supurib ketdi!\n\n{city}liklar bir-biriga urilib, orqaga ketyapti. Lekin {don} hamon xotirjam. U {lead}ga qaradi va sekin bosh irg'adi:\n\n— Endi jiddiy bo'laqol.",
-                 "{chief} buyruq berdi va hamma oldinga otildi. {rest} to'lqindek bosib ketdi! {lead} o'ntasini yiqitdi, lekin o'n birinchisi ham, yigirmanchisi ham kelaverdi.\n\n— Bular tugamaydimi? — so'radi {back}.\n— Tugaydi, — dedi {lead}. — Hammasi tugaydi.\n\nTokio ustun kelyapti. Lekin {lead} hali terlagani ham yo'q."]}),
+    ("Hamma oldinga!", [
+        "— Hech kim yolg'iz urishmaydi! Hammamiz! — {chief} buyruq berdi va hamma oldinga otildi. {rest} dushman safiga urildi.\n\nBittasini yiqitsang, o'rniga ikkitasi keladi. Dushman ham xuddi shuni aytyapti.\n\n— Bularning oxiri bormi? — dedi ikki tomondan bir vaqtda ikki kishi.",
+        "{chief} buyruq berdi va hamma oldinga otildi! {rest} dushman bilan jangni shiddat bilan olib boryapti. Zanjir, kaltak, musht — hammasi aralashib ketdi.\n\nBir qadam bizniki, bir qadam ularniki. {don}ning yuzidan tabassum yo'qoldi.\n\n<b>Tarozi qaysi tomonga og'ishini hech kim bilmaydi.</b>",
+        "{chief} buyruq berdi va hamma oldinga otildi! {rest} dushman safiga yorib kirdi.\n\nQayerda {lead} paydo bo'lsa, o'sha yerda saf ochilib qoladi. U ketishi bilan Tokio yigitlari yana yopib oladi.\n\nKo'prik tebranyapti. Kim uni birinchi bo'lib tashlab ketadi?",
+        "— Tokio, olg'a!!! — {chief} buyruq berdi va hamma oldinga otildi. {rest} dushman safiga urildi va ikki saf bitta bo'lib ketdi.\n\n{don} esa hamon xotirjam. U {lead}ga qaradi va sekin bosh irg'adi:\n\n— Endi jiddiy bo'laqol."]),
     ("Ko'prik ostidagi yo'l", [
         "Hamma tepaga qarab turgan payt pastda, suv bo'yida bitta chiroq lipilladi.\n\nTokioliklar bilmagan narsa: {don} odamlarining bir qismini yarim soat oldin <b>eski kanalizatsiya yo'liga</b> tushirgan edi. Ular ko'prik ostidan o'tib, Tokio safining orqasidan chiqishi kerak.\n\n"
         "Yo'lakning oxirida eshik ochildi. Va u yerda... odam bor edi.\n\n— Biz ham shu yerdan maktabdan qochardik, — dedi {squad} yigitlaridan biri va kaltagini yelkasiga qo'ydi. — Tor joy. Bittadan kelasizlarmi yoki navbat olasizlarmi?\n\n"
@@ -115,10 +112,10 @@ LATE = [        # chegara bo'sh edi, yordam endi yetib keldi
 PAUSE = [
     "Bir lahza jimlik tushdi. Ikki tomon ham nafas rostlayapti. Kimdir labidagi qonni artdi, kimdir do'stini suyab turg'izdi.\n\n{h1} va {lead} bir-biriga tikilib turibdi. Oralarida atigi besh qadam.\n\n— Shuncha yo'ldan bekorga kelibsan, — dedi {h1}.\n\nKulgi butun Tokio safiga yoyildi."]
 SEALED = [
-    ("Chegara yopildi", {
-        "bad": ["Oxirgi mashina yo'lni to'sdi. Endi hech kim kelmaydi.\n\nBir tomonda {city}ning <b>{foe} kishisi</b>, ikkinchi tomonda <b>{ours} kishi</b>. Hisob Tokio foydasiga emas.\n\n— Qo'rqyapsanmi? — so'radi {chief} yonidagi yosh yigitdan.\n— Ha.\n— Men ham. Ketdik."],
-        "even": ["Yo'llar yopildi. Ko'prikda faqat ular qoldi: Tokioning <b>{ours} kishisi</b> va {city}ning <b>{foe} kishisi</b>.\n\n{don} paltosini yelkasidan tushirdi:\n\n— Yordam tugadi, bahona ham tugadi.\n\n{chief} bo'ynini qirsillatdi:\n\n— Nihoyat bir gapda kelishdik."],
-        "good": ["Yo'llar yopildi, lekin qopqonga kim tushgani noma'lum. Tokio tomonda <b>{ours} kishi</b>, {gangs} ta to'da!\n\n{don} safni ko'zdan kechirdi va birinchi marta qovog'ini uydi.\n\n— Qo'rqdingmi? — so'radi {chief}.\n— Yo'q, — dedi {don}. — Son — bu faqat son. {lead}, ko'rsat ularga."]}),
+    ("Chegara yopildi", [
+        "Oxirgi mashina yo'lni to'sdi. Endi hech kim kelmaydi.\n\nBir tomonda {city}ning <b>{foe} kishisi</b>, ikkinchi tomonda <b>{ours} kishi</b>.\n\n— Qo'rqyapsanmi? — so'radi {chief} yonidagi yosh yigitdan.\n— Ha.\n— Men ham. Ketdik.",
+        "Yo'llar yopildi. Ko'prikda faqat ular qoldi: Tokioning <b>{ours} kishisi</b> va {city}ning <b>{foe} kishisi</b>.\n\n{don} paltosini yelkasidan tushirdi:\n\n— Yordam tugadi, bahona ham tugadi.\n\n{chief} bo'ynini qirsillatdi:\n\n— Nihoyat bir gapda kelishdik.",
+        "Yo'llar yopildi, lekin qopqonga kim tushgani noma'lum. Tokio tomonda <b>{ours} kishi</b>, {gangs} ta to'da!\n\n{don} safni ko'zdan kechirdi.\n\n— Qo'rqdingmi? — so'radi {chief}.\n— Yo'q, — dedi {don}. — Son — bu faqat son. {lead}, ko'rsat ularga."]),
     ("Skillar yondi", [
         "Ko'prik ustida havo qizidi. Asfaltdagi mayda toshlar titray boshladi. {lead} ko'zini yumdi, chuqur nafas oldi va <b>ochdi</b>.\n\n{skills}\n\nEndi bu oddiy mushtlashuv emas.\n\n{state}",
         "— O'yin tugadi, — dedi {don}.\n\nBir soniya hamma narsa jim bo'ldi, keyin portladi:\n\n{skills}\n\nYaqin turganlar zarb to'lqinidan yiqilib tushdi.\n\n{state}"]),
@@ -224,18 +221,17 @@ EMPTY_SHUT = [        # 8-bobdan oxirigacha, har biriga bittadan
     "{don} chorrahada to'xtab, shahar xaritasini kapotga yoydi. Qizil qalam bilan bir nechta ko'chani belgiladi.\n\n— Shulardan boshlaymiz.",
     "Shahar markazidagi soat bong urdi. Har bir bongda bitta deraza qorong'ilashdi.\n\n— Uxlab yotgan shaharni olish — g'alaba emas, — dedi {don} sekin. — Lekin olmaslik — ahmoqlik.",
     "Qo'shin guruhlarga bo'lindi. Oxirgi buyruqni kutyapti. {don} qo'lini ko'tardi...\n\n<b>Shahar nafasini ichiga yutdi.</b>"]
-SWING = {
-    "win": ["🔵 Tokio bostirib kelyapti: dushman safi bir necha joydan yorildi!", "🔵 Dushman orqaga ketyapti, {don} baqirib ularni qaytarishga urinyapti."],
-    "lose": ["🔴 Dushman bosib kelyapti: Tokio safida bo'shliqlar paydo bo'ldi.", "🔴 {city} yigitlari ko'prikning yarmini egalladi. Tokio tishini tishiga qo'yib ushlab turibdi."],
-    "flat": ["⚖️ Hech kim ustun kela olmayapti. Biri bir qadam bossa, ikkinchisi darrov qaytaradi.", "⚖️ Ikki tomon ham charchadi, lekin hech kim chekinmayapti."]}
+SWING = [       # kim ustunligi aytilmaydi: natija oxirigacha sir
+    "🌫 Bir qadam oldinga, bir qadam orqaga. Kim kimni surayotganini hech kim ajrata olmayapti.", "🌫 Bir chetda Tokio hayqiryapti, ikkinchi chetda {city}. Qaysi biri g'alaba hayqirig'i?",
+    "🌫 Ikki tomon ham charchadi, lekin hech kim chekinmayapti.", "🌫 Yiqilganlar ikkala tomonda ham bor. Sanashga hech kimning vaqti yo'q."]
 HIRE = [        # 1-bob: uchlik qanday yollangani
     "\n\nLekin hamma unga emas, yonidagi uch kishiga qaradi: {trio}. Ular {man} emas. Ular hech kimniki emas: <b>kim pul to'lasa, o'sha uchun urishadi</b>. Bugun ularni {don} yollagan.",
-    "\n\n— Uchligi ham kelibdi... — kimdir yutinib qo'ydi.\n\n{trio}. Donlar ularni soatbay yollaydi. Aytishlaricha, {lead} ({zl}-daraja) yakkama-yakka jangda <b>hali hech kimga yutqazmagan</b>.",
+    "\n\n— Uchligi ham kelibdi... — kimdir yutinib qo'ydi.\n\n{trio}. Donlar ularni soatbay yollaydi. {lead}ning nimaga qodirligini so'rasangiz, <b>ko'rganlar jim turadi</b>.",
     "\n\nSafning chetida uch kishi alohida turibdi: {trio}. {lead} soatiga qaradi:\n\n— Vaqt ketdi, Don. Pulini to'lagan daqiqangdan boshlab.",
     "\n\n{don} yonidagi {lead}ga sekin dedi:\n\n— Butun xazinamni berdim senga.\n— Ko'p emas ekan, — javob qildi u.\n\n{wall} va {back} uning ikki yonidan joy oldi. Bu uchlikni butun mamlakat taniydi."]
 CREW = [        # 1-bob: shaharning o'z jamoasi kelganda
     "\n\nBu safar u hech kimni yollamagan. Yonida <b>{city}ning eng kuchlilari</b> turibdi: {trio}. Ular pul uchun emas, {city} uchun kelgan.",
-    "\n\n{lead} ({zl}-daraja) Dondan ham oldinda turardi. Ikki yonida {wall} va {back}.\n\n— {city}da bizga teng raqib qolmadi, — dedi u. — Tokioda bormikan?",
+    "\n\n{lead} Dondan ham oldinda turardi. Ikki yonida {wall} va {back}.\n\n— {city}da bizga teng raqib qolmadi, — dedi u. — Tokioda bormikan?",
     "\n\nDonning ortidan uch kishi chiqdi va {city} safi baravar hayqirdi: {trio}! Ularning ketadigan soati yo'q. Ular <b>oxirigacha</b> urishadi."]
 END = {
     "win": ["Chang tarqaldi. {don} bir tizzasida edi. Ikki yigiti uni qo'ltig'idan ko'tarib, qochayotgan qo'shini ortidan olib ketdi. {fate}\n\n— Yutdik... — kimdir ishonmay pichirladi.",
@@ -315,9 +311,14 @@ async def keep(iid, win, st, ours, foes) -> dict:
     """Natijani yashirin saqlaydi: kim yiqilgani, qolgan jon, skillar va jang borishi."""
     hp = lambda u: round(max(0.0, u["hp"]), 1)
     o = {"id": iid, "win": win, "trace": [[round(x, 1) for x in t] for t in st["trace"]], "skills": [[i, h["key"]] for i, h in st["skills"]], "tricks": [[i, h["key"], iq, k] for i, h, iq, k in st["tricks"]],
-         "ours": {str(u["id"]): hp(u) for u in ours if not u.get("hero")}, "heads": {str(u["hero"]["user_id"]): hp(u) for u in ours if u.get("hero")}, "foes": [hp(u) for u in foes]}
+         "ours": {str(u["id"]): hp(u) for u in ours if not u.get("hero")}, "heads": {str(u["hero"]["user_id"]): hp(u) for u in ours if u.get("hero")}, "foes": [hp(u) for u in foes], "boss": boss_kills(foes)}
     await db.set_setting("saga_out", json.dumps(o))
     return o
+
+
+def boss_kills(foes) -> int:
+    """Uchlik sardorining qo'lidan yiqilganlar soni."""
+    return max((u.get("kills", 0) for u in foes if u.get("hero") and u["hero"]["key"] == INV_TRIO[0]), default=0)
 
 
 def replay(o, ours, foes) -> tuple:
@@ -330,24 +331,8 @@ def replay(o, ours, foes) -> tuple:
                       "tricks": [(i, {"key": k}, iq, up) for i, k, iq, up in o.get("tricks", ())]}
 
 
-def frame(o, part) -> list:
-    """Jangning shu qismida ikki tomonda qolgan kuch."""
-    t = o["trace"]
-    return t[round((len(t) - 1) * max(0.0, min(1.0, part)))]
-
-
-def seen_part(inv) -> float:
-    """Tomoshabinga hozir jangning qancha qismi ko'rsatilgan."""
-    return SHOWN * max(0.0, min(1.0, (game.now() - inv["arrive_at"] - INV_OPEN_SEC) / (TIMES[-1] - INV_OPEN_SEC)))
-
-
 def foggy(inv) -> bool:
     return game.now() - inv["arrive_at"] >= TIMES[FOG]
-
-
-def tone(foe, our) -> str:
-    x = our / ((foe + our) or 1)
-    return "bad" if x < 0.45 else "good" if x > 0.55 else "even"
 
 
 def tidy(text) -> str:
@@ -361,7 +346,7 @@ def tidy(text) -> str:
     return "".join(out)
 
 
-def tell(n, d, rng, o=None, prev=0.0, part=0.0) -> tuple:
+def tell(n, d, rng, o=None) -> tuple:
     """n-bobning (sarlavhasi, matni). d — chegaradagi haqiqiy ma'lumot, o — hisoblangan jang."""
     if not d["ours"]:
         title = "Bo'sh chegara" if n < SHUT else "Shahar sari"
@@ -369,8 +354,6 @@ def tell(n, d, rng, o=None, prev=0.0, part=0.0) -> tuple:
             return "Oxirgi chaqiriq", OPEN[CALL][1][1].format(**d)
         return title, (EMPTY[n] if n < SHUT else EMPTY_SHUT[n - SHUT]).format(**d)
     title, texts = OPEN[n] if n < SHUT else SEALED[n - SHUT]
-    if isinstance(texts, dict):
-        texts = texts[d["tone"]]
     if d.get("crew"):           # o'z shahri uchun kelgan jamoaga pul to'lanmaydi
         texts = [t for t in texts if "konvert" not in t]
     if d["late"] == n and n in range(1, CALL):
@@ -380,19 +363,14 @@ def tell(n, d, rng, o=None, prev=0.0, part=0.0) -> tuple:
     elif n == RISE and d["late"] > FALL - 1:          # yiqilish sahnasi ko'rsatilmagan: turish sahnasi ham bo'lmaydi
         title, texts = "Besh qadam", PAUSE
     if o:
-        first, was, cur = o["trace"][0], frame(o, prev), frame(o, part)
-        gone = [max(0, round(100 * (1 - c / f))) if f else 0 for c, f in zip(cur, first)]
-        share = lambda x: x[1] / (sum(x) or 1)
-        k = share(cur) - share(was)
-        side = "win" if k > 0.015 else "lose" if k < -0.015 else "flat"
-        d = d | {"swing": SWING[side][n % 2].format(**d), "state": DUST if n >= FOG else f"📉 Shu paytgacha yo'qotilgan kuch: 🔴 {d['city']} −{gone[0]}%, 🔵 Tokio −{gone[1]}%",
+        d = d | {"swing": SWING[n % len(SWING)].format(**d), "state": DUST if n >= FOG else "",
                  "skills": "\n".join(heroes.fired({"skills": [(i, {"key": x}) for i, x in o["skills"]]}, [d["city"], "Tokio"]))}
         if n == SHUT + 1 and not o["skills"]:
             title, texts = "Faqat mushtlar", NO_SKILL
     text = rng.choice(texts).format(**d)
     if n in ASIDE and d.get("aside"):
         text += "\n\n" + "\n".join("⚡️ " + x for x in flashes(n, d))
-    return title, tidy(text)
+    return title, re.sub(r"\n{3,}", "\n\n", tidy(text)).strip()
 
 
 def flashes(n, d) -> list:
@@ -434,7 +412,7 @@ async def facts(inv, view, s, n) -> dict:
             "g1": next(iter(gangs.values()), ""), "chief": f"Tokio Doni <b>{esc(boss['name'])}</b>" if boss else f"<b>{next(iter(gangs.values()), '')}</b> sardori",
             "duo": " va ".join(map(full, duo)), "h1": one(duo[0]) if duo else "", "h2": one(duo[1]) if len(duo) > 1 else "yonidagi do'sti", "late": s.get("late", 0),
             "rest": ("Yana bir personajimiz " if len(others) == 1 else "Qolgan personajlarimiz ") + ", ".join(others[:5]) + " va hamma yigitlarimiz" if others else "Hamma yigitlarimiz",
-            "mass": max(units, key=units.get), "face": view["face"], "pair": pair(), "zl": zan_level(opts_of(inv)["zl"]), "crew": any(k in opts_of(inv)["heroes"] for k in INV_LEADS[1:]), "tone": tone(*view["pw"]), "left": game.mmss(max(0, inv["arrive_at"] + INV_OPEN_SEC - game.now())), **roles(opts_of(inv)["heroes"])}
+            "mass": max(units, key=units.get), "face": view["face"], "pair": pair(), "zl": zan_level(opts_of(inv)["zl"]), "crew": any(k in opts_of(inv)["heroes"] for k in INV_LEADS[1:]), "left": game.mmss(max(0, inv["arrive_at"] + INV_OPEN_SEC - game.now())), **roles(opts_of(inv)["heroes"])}
 
 
 def pair() -> str:
@@ -447,7 +425,7 @@ def turn_of(i, texts, mix=0):
     return texts[(i + (i // mix if mix and len(texts) > 2 else 0)) % len(texts)]
 
 
-def ending(inv, win, fought, fell=(), face="", dead=0, d=None) -> str:
+def ending(inv, win, fought, fell=(), face="", dead=0, d=None, felled=0) -> str:
     """Yakuniy sahna. fell — haqiqatan yiqilgan dushman personajlari (None — noma'lum), face — juftlik holati, dead — talofatimiz, d — hikoyadagi nomlar."""
     from .invasion import opts_of, zan_level
     o, boss = opts_of(inv), INV_TRIO[0]
@@ -458,7 +436,7 @@ def ending(inv, win, fought, fell=(), face="", dead=0, d=None) -> str:
     both = lambda x: " va ".join(filter(None, (", ".join(x[:-1]), x[-1])))
     fate = "" if fell is None else " ".join(([both(who) + " yerda qimirlamay yotibdi."] if who else []) + ([both(up) + (" esa" if who else "") + (" zo'rg'a oyoqda turibdi." if win else " hamon oyoqda.")] if up else []))
     d = {"chief": "Tokio sardorlari", "h1": "Tokio yigitlari"} | (d or {}) | roles(o["heroes"]) | {
-        "don": f"<b>{esc(inv['don'])}</b>", "city": esc(inv["city"]), "man": esc(inv["city"].lower()) + "lik", "fate": fate, "pair": pair(), "n": num(min(dead, zan_level(o["zl"]) + 5))}
+        "don": f"<b>{esc(inv['don'])}</b>", "city": esc(inv["city"]), "man": esc(inv["city"].lower()) + "lik", "fate": fate, "pair": pair(), "n": num(min(dead, max(felled, zan_level(o["zl"]) + 5)))}
     text = turn_of(inv["id"], END[k])
     if boss in o["heroes"]:
         text += "\n\n" + turn_of(inv["id"], BYE[face if fought and face in ("hold", "beat") else k], 7)
@@ -485,17 +463,14 @@ async def tick(bot, inv):
         o = await outcome(inv["id"]) or await invasion.decide(inv)
     view = await clash.border(inv["id"], inv["fight"])
     d = await facts(inv, view, s, n) | {"seed": inv["id"]}
-    part = lambda i: SHOWN * max(0, i - SHUT) / (len(TIMES) - 1 - SHUT)
     trio = opts_of(inv)["heroes"]
     d["hire"] = random.Random(inv["id"]).choice(CREW if d["crew"] else HIRE).format(trio=", ".join(f"<b>{heroes.name({'key': k})}</b>" for k in trio), **{k: d[k] for k in ("don", "city", "man", "lead", "wall", "back", "zl")}) if trio else ""
-    title, text = tell(n, d, random.Random(inv["id"] * 100 + n), o, part(n - 1), part(n))
+    title, text = tell(n, d, random.Random(inv["id"] * 100 + n), o)
     s["who"] = {k: d[k] for k in ("chief", "h1", "solo", "gangs", "ours")} if d["ours"] else {}
     s["n"], s["log"] = due, (s["log"] + [[n + 1, title, text]])[-2:]
     await db.set_setting("saga", json.dumps(s))        # avval saqlanadi: xato bo'lsa ham bob ikki marta chiqmaydi
     await book.add("saga", iid=inv["id"], no=n + 1, title=title, text=text, city=inv["city"], don=inv["don"])
-    pw = frame(o, part(n)) if o else view["pw"]
-    bar = "\n\n" + clash.duel(*clash.shares(pw)) if d["ours"] and n < FOG else ""
-    post = f"📖 <b>{n + 1}-bob. {title}</b>\n\n{text}{bar}"
+    post = f"📖 <b>{n + 1}-bob. {title}</b>\n\n{text}"
     await msg.group_post(bot, post, channel=False, quiet=n not in LOUD)
     if n == CALL:
         await msg.broadcast(bot, post, kb([[("🛡 Chegaraga odam yuborish", "inv")]]))
@@ -534,7 +509,7 @@ async def retell(inv, have=()) -> list:
     bare = lambda x: re.sub(r"<[^>]+>|[^\w\s'-]", "", x).strip()
     key = next((k for k in heroes.HEROES if s["duo"] and bare(who.get("h1", "")) == bare(heroes.name({"key": k}))), None)
     foe, sent = len(men(foe_units(inv, face))), int(re.sub(r"\D", "", str(who.get("ours", ""))) or 0)
-    view = {"gangs": {u: (names[u], 0) for u in ids}, "sizes": [foe, sent or len(ids)], "pw": [foe, sent] if sent else [1, 1], "face": face, "leads": {ids[0]: {"key": key}} if key and ids else {}}
+    view = {"gangs": {u: (names[u], 0) for u in ids}, "sizes": [foe, sent or len(ids)], "face": face, "leads": {ids[0]: {"key": key}} if key and ids else {}}
     flat, out = {"trace": [[1, 1], [1, 1]], "skills": []}, []
     s.setdefault("late", 0)
     for n in range(len(TIMES)):

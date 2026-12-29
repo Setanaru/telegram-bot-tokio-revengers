@@ -116,7 +116,7 @@ async def border(iid, end):
     rank = sorted(units, key=lambda u: -side_power(units[u]))
     shut = invasion.shut_at(inv) <= game.now()
     out = await saga.outcome(iid) if shut else None
-    return {"inv": inv, "end": end, "names": [f"{game.esc(inv['don'])} ({game.esc(inv['city'])})", "Tokio"], "pw": saga.frame(out, saga.seen_part(inv)) if out else [side_power(s) * e for s, e in zip(sides, matchup(sides))],
+    return {"inv": inv, "end": end, "names": [f"{game.esc(inv['don'])} ({game.esc(inv['city'])})", "Tokio"],
             "shut": shut, "face": face, "saga": (await saga.load(iid))["log"], "sizes": [len(invasion.men(foe)), len(ours)], "heroes": (invasion.hero_names(invasion.opts_of(inv)["heroes"]), heroes.flock(leads.values())), "gangs": {u: (who[u]["gang"], len(by[u])) for u in rank}, "guards": 0}
 
 
@@ -125,7 +125,7 @@ def render_border(s, f, uid) -> str:
     lines = [f"🔴 <b>JONLI BOSQIN</b> · ⏱ {game.mmss(s['end'] - game.now())}", "📍 Tokio chegarasi", "", f"🔴 <b>{s['names'][0]}</b> — {game.num(s['sizes'][0])} kishi"
              + (f"\nPersonajlari: {s['heroes'][0]}" if s["heroes"][0] else ""),
              f"🔵 <b>Tokio</b> — {game.num(s['sizes'][1])} kishi, {len(s['gangs'])} ta to'da" + (f"\nPersonajlari: {s['heroes'][1]}" if s["heroes"][1] else ""), ""]
-    lines += ([saga.DUST] if saga.foggy(s["inv"]) else scale(s["names"], s["pw"])) if s["sizes"][1] else ["⚠️ <b>Chegarada hech kim yo'q!</b> " + ("Dushman shaharga jangsiz kiryapti." if s["shut"] else "Odam yuborilmasa, dushman shaharga jangsiz kiradi.")]
+    lines += [invasion.UNSURE if not saga.foggy(s["inv"]) else saga.DUST] if s["sizes"][1] else ["⚠️ <b>Chegarada hech kim yo'q!</b> " + ("Dushman shaharga jangsiz kiryapti." if s["shut"] else "Odam yuborilmasa, dushman shaharga jangsiz kiradi.")]
     if s["gangs"]:
         lines += ["", "🎖 <b>Eng katta kuch</b>"] + [f"{i}. {game.esc(g)} — {game.num(n)} kishi" for i, (g, n) in enumerate(list(s["gangs"].values())[:3], 1)]
     if uid in s["gangs"]:

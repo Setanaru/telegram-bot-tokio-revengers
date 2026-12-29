@@ -565,10 +565,10 @@ INV_HEROES = {
     "tatsuomi": {"name": "Tatsuomi", "emoji": "🦈", "rare": True, "base": "rare", "unit": "kaltakchi"},
     "ganzo": {"name": "Ganzo", "emoji": "🪨", "rare": False, "base": "wall", "unit": "talaba"},
     "shigure": {"name": "Shigure", "emoji": "☔", "rare": False, "base": "hit", "unit": "bezori"},
-    "dogen": {"name": "Dogen", "emoji": "🦏", "rare": False, "base": "wall", "unit": "bezori"},
+    "dogen": {"name": "Dogen", "emoji": "🦏", "rare": True, "base": "rare", "unit": "bezori"},
     "hayate": {"name": "Hayate", "emoji": "🌪", "rare": False, "base": "hit", "unit": "mopedchi"},
     "kirihito": {"name": "Kirihito", "emoji": "❄️", "rare": False, "base": "hit", "unit": "kaltakchi"},
-    "kurogane": {"name": "Kurogane", "emoji": "🦾", "rare": False, "base": "wall", "unit": "kaltakchi"},
+    "kurogane": {"name": "Kurogane", "emoji": "🦾", "rare": True, "base": "rare", "unit": "kaltakchi"},
     # 4-fasl qahramonlari: INV_CREWS dagi shahar jamoalari
     "south": {"name": "South", "emoji": "🦬", "rare": True, "base": "rare", "unit": "kaltakchi"},
     "ran": {"name": "Ran", "emoji": "🪄", "rare": False, "base": "hit", "unit": "bezori"},
@@ -585,7 +585,7 @@ HERO_SKILLS = {
     "taiju": ("Zanjirli devor", 3, 10, 2), "mitsuya": ("Ipak qalqon", 3, 10, 2), "chifuyu": ("Sadoqat qalqoni", 3, 10, 2), "kakucho": ("So'nggi qasam", 3, 10, 2),
     "mikey": ("Yengilmas tepki", 20, 10, 3), "draken": ("Ajdar yuragi", 10, 20, 3),
     # bosqinchilar: skilli butun qo'shiniga ta'sir qiladi, shuning uchun foizi kichikroq (uchtasi birga Tokiodan ~15% ko'p kuch talab qiladi)
-    "zankuro": ("Chayon nishi", 9, 3, 3), "tatsuomi": ("Qonli to'lqin", 9, 3, 3), "dogen": ("Temir qo'rg'on", 3, 7, 2), "kurogane": ("Po'lat aura", 5, 5, 2),
+    "zankuro": ("Chayon nishi", 9, 3, 3), "tatsuomi": ("Qonli to'lqin", 9, 3, 3), "dogen": ("Temir qo'rg'on", 3, 9, 3), "kurogane": ("Po'lat aura", 6, 6, 3),
     "ganzo": ("Tosh to'siq", 2, 6, 2), "shigure": ("Jala zarbasi", 6, 2, 2), "hayate": ("Bo'ron hamlasi", 6, 2, 2), "kirihito": ("Muz tig'i", 6, 2, 2),
     "south": ("Vahshiy musiqa", 9, 3, 3), "ran": ("Tungi tayoq", 5, 5, 2), "rindo": ("Temir qisqich", 3, 7, 2),
     "senju": ("Chaqmoq sakrash", 9, 3, 3), "wakasa": ("Oq qoplon izi", 5, 5, 2), "benkei": ("Qizil qoya", 3, 7, 2),
@@ -595,13 +595,13 @@ INV_TRIO = ("zankuro", "dogen", "kurogane")      # hamma shahar Donlari pulga yo
 # admin tanlasa, uchlik o'rniga shu shaharning o'z jamoasi keladi (birinchisi — sardori). Ular yollanma emas va yengilmas ham emas
 INV_CREWS = {"osaka": {"name": "Osaka jamoasi", "who": 1, "keys": ("south", "ran", "rindo")}, "yokohama": {"name": "Yokohama jamoasi", "who": 5, "keys": ("senju", "wakasa", "benkei")}}
 INV_LEADS = (INV_TRIO[0],) + tuple(c["keys"][0] for c in INV_CREWS.values())      # darajasini admin tanlaydigan sardorlar
-ZAN_MIGHT = 1.15                         # uchlik sardorining o'z zarbasi va joni shuncha barobar: 13-darajada 20 ga yaqin bezorini yolg'iz yengadi
+ZAN_MIGHT = 1.15                         # uchlik sardorining o'z zarbasi va joni shuncha barobar: katta bosqinda o'zi 300 dan ortiq odamni yiqitadi. Buni o'yinchilarga aytmaymiz: botda uning kuchi hech qayerda yozilmaydi
 ZAN_RIVALS = ("mikey", "draken")         # faqat shu ikkisi birga, ikkalasining darajasi ham yetsa, uni to'xtata oladi
 # base -> (zarba buffi, jon buffi), har biri (boshida %, eng yuqorida %). Eng yuqorisi — yetakchilik to'liq va eng zo'r tumor bilan
 HERO_BUFF = {"student": ((2, 6), (2, 6)), "free": ((2, 6), (1, 3)), "hit": ((5, 15), (3, 8)), "wall": ((3, 8), (5, 15)), "rare": ((10, 20), (10, 20))}
 HERO_LEAD_SHARE = 0.60                   # buff o'sishining shuncha qismi yetakchilikdan, qolgani tumordan
 HERO_RARE_PCT = 2                        # har bir rare personajning tushish ehtimoli, %
-# Har personajning o'z ko'rsatkichlari (1-darajada). Bir darajadagilarning umumiy kuchi teng, xarakteri har xil: biri tez, biri chidamli, biri aqlli
+# Har personajning o'z ko'rsatkichlari (1-darajada). Bir darajadagilarning umumiy kuchi teng, xarakteri har xil (Zankuro bundan mustasno: hammasi hammanikidan baland): biri tez, biri chidamli, biri aqlli
 HERO_SELF = {
     "takuya": {"atk": 81, "hp": 960, "def": 55, "agi": 22, "iq": 105},
     "makoto": {"atk": 94, "hp": 900, "def": 45, "agi": 18, "iq": 75},
@@ -617,14 +617,14 @@ HERO_SELF = {
     "kakucho": {"atk": 131, "hp": 1720, "def": 70, "agi": 14, "iq": 105},
     "mikey": {"atk": 190, "hp": 1470, "def": 60, "agi": 45, "iq": 115},
     "draken": {"atk": 173, "hp": 1710, "def": 80, "agi": 15, "iq": 120},
-    "zankuro": {"atk": 190, "hp": 1600, "def": 70, "agi": 20, "iq": 140},
+    "zankuro": {"atk": 3500, "hp": 13000, "def": 130, "agi": 80, "iq": 160},
     "tatsuomi": {"atk": 182, "hp": 1730, "def": 60, "agi": 25, "iq": 125},
     "ganzo": {"atk": 119, "hp": 1830, "def": 85, "agi": 5, "iq": 85},
     "shigure": {"atk": 165, "hp": 1410, "def": 50, "agi": 30, "iq": 115},
-    "dogen": {"atk": 125, "hp": 1760, "def": 80, "agi": 8, "iq": 100},
+    "dogen": {"atk": 165, "hp": 1760, "def": 90, "agi": 8, "iq": 105},
     "hayate": {"atk": 165, "hp": 1330, "def": 45, "agi": 45, "iq": 95},
     "kirihito": {"atk": 182, "hp": 1310, "def": 50, "agi": 25, "iq": 130},
-    "kurogane": {"atk": 119, "hp": 1830, "def": 75, "agi": 15, "iq": 135},
+    "kurogane": {"atk": 182, "hp": 1620, "def": 70, "agi": 25, "iq": 138},
     "south": {"atk": 198, "hp": 1630, "def": 65, "agi": 15, "iq": 90},
     "ran": {"atk": 173, "hp": 1310, "def": 55, "agi": 28, "iq": 120},
     "rindo": {"atk": 125, "hp": 1750, "def": 70, "agi": 20, "iq": 105},

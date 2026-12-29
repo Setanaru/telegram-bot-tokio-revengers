@@ -50,6 +50,21 @@ async def earned(hours) -> list:
                         "GROUP BY src HAVING y>0 ORDER BY y DESC", game.now() // 3600 - hours, *keys)
 
 
+async def activity(hour) -> str:
+    """24 soatlik faollik: har soatda nechta odam o'ynagan. Oxirgi ustun — hali tugamagan shu soat."""
+    per = {r["hour"]: r for r in await db.all("SELECT hour, COUNT(*) people, SUM(n) clicks FROM flow WHERE src='~click' AND hour>? AND hour<=? GROUP BY hour", hour - 24, hour)}
+    line = [per[h]["people"] if h in per else 0 for h in range(hour - 23, hour + 1)]
+    top = max(line)
+    if not top:
+        return "👥 <b>Faollik, 24 soat</b>\nHali ma'lumot yig'ilmagan."
+    at = lambda i: f"{local((hour - 23 + i) * 3600):%H}"
+    wave = "".join(WAVE[-(-v * 7 // top)] for v in line)
+    busy, calm = line.index(top), min(range(23), key=lambda i: line[i])
+    return (f"👥 <b>Faollik, 24 soat</b> <i>(har ustun 1 soat)</i>\n<code>{wave}\n{''.join(at(i).ljust(6) for i in range(0, 24, 6)).rstrip()}</code>\n"
+            f"🔺 Eng gavjum: {at(busy)}:00 da {top} kishi, {num(per[hour - 23 + busy]['clicks'])} bosish\n🔻 Eng tinch: {at(calm)}:00 da {line[calm]} kishi\n"
+            f"⏱ Shu soatda: {line[-1]} kishi")
+
+
 # ------------------------------------------------------------------ jonli sahifa
 async def live_text(running=True) -> str:
     await watch.pulse()
@@ -60,10 +75,6 @@ async def live_text(running=True) -> str:
     spent = await db.val("SELECT SUM(yout) FROM flow WHERE hour>? AND src NOT IN ('loan','dep','admin','season','market','watch')", hour - 1) or 0
     top = await earned(1)
     made = sum(r["y"] for r in top)
-    per = {r["hour"]: r["y"] for r in await db.all(
-        "SELECT hour, SUM(yin) y FROM flow WHERE hour>? AND src NOT IN ('loan','dep','admin','season','market','watch','pack','promo') GROUP BY hour", hour - 24)}
-    line = [per.get(h, 0) for h in range(hour - 23, hour + 1)]
-    wave = "".join(WAVE[min(7, v * 7 // max(line))] if max(line) else WAVE[0] for v in line)
     war = await db.val("SELECT COUNT(*) FROM attacks WHERE done=0")
     sig = await db.all("SELECT level, COUNT(*) c FROM signals WHERE done=0 GROUP BY level")
     feed = list(watch.FEED)[-10:][::-1]
@@ -71,10 +82,11 @@ async def live_text(running=True) -> str:
     closed = [s for (u, s) in watch.LOCKS if u == 0 and watch.locked(0, s)]
     return ("📡 <b>REAL-TIME VIEW GAME</b>\n" + ("🔴 jonli" if running else "⏸ to'xtagan") + f" · {clock(ts)}\n\n"
             f"🟢 Hozir o'ynayapti: <b>{online}</b>   👆 {clicks} bosish/daqiqa\n⚔️ Yo'ldagi hujumlar: {war}\n"
-            f"💴 Shu soatda: +{money(made)} topildi, −{money(spent)} sarflandi\n📊 24 soat: <code>{wave}</code>\n"
+            f"💴 Shu soatda: +{money(made)} topildi, −{money(spent)} sarflandi\n"
             "🚨 Ochiq signallar: " + (", ".join(f"{r['level']} {r['c']}" for r in sig) or "yo'q ✅")
             + (f"\n🔒 Yopilgan: {', '.join(watch.title(s) for s in closed)}" if closed else "")
             + ("\n\n<b>Shu soatda pul qayerdan kelyapti</b>\n" + "\n".join(f"• {watch.title(r['src'])}: {money(r['y'])} ({r['n']} marta)" for r in top[:4]) if top else "")
+            + "\n\n" + await activity(hour)
             + "\n\n<b>So'nggi harakatlar</b>\n" + ("\n".join(f"<code>{clock(at)}</code> {names.get(u, '?')}: {t}" for at, u, t in feed) or "Hozircha jim."))
 
 

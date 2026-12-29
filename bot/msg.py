@@ -37,10 +37,14 @@ def parts(text) -> list[str]:
 
 
 async def _post(bot, uid, text, markup, quiet=False) -> bool:
+    return await _try(bot, uid, lambda: bot.send_message(uid, text, reply_markup=markup, disable_notification=quiet or None))
+
+
+async def _try(bot, uid, call) -> bool:
     """Bitta xabar. Telegram kuttirsa yoki internet uzilib qolsa, kutib qayta urinadi."""
     for i in range(1, TRIES + 1):
         try:
-            await bot.send_message(uid, text, reply_markup=markup, disable_notification=quiet or None)
+            await call()
             return True
         except TelegramRetryAfter as e:
             wait = e.retry_after + 0.5
@@ -60,6 +64,9 @@ async def _post(bot, uid, text, markup, quiet=False) -> bool:
 
 
 async def _send(bot, uid, text, markup, quiet=False):
+    if callable(text):          # tayyor pochta: rasm, fayl, albom... (handlers/mail.py)
+        await text(uid, lambda call: _try(bot, uid, call))
+        return
     from . import chats
     *more, last = parts(text)
     if str(uid) == str(chats.CHATS["channel"]["id"]):

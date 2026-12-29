@@ -207,6 +207,7 @@ Bosh sahifada holat, urush tugmasi va 6 ta bo'lim bor: ⚔️ Voqealar, 👥 O'y
 - **Urush**: 1/2/3 soatlik (o'zi tugaydi) yoki cheksiz; «🗓 Avto-urush» — har kuni belgilangan soatda. Tugaganda guruhga hisobot.
 - Kanaldagi har bir post ostida bot havolasi turadi (`BOT_LINK`, `bot/config.py`).
 - **Voqealar**: 💥 x2 daromad (2/6/24 soat), 🚨 bosqin nazorati (dushman soni, turi, mototsikli, vaqti va oqibatlarini tanlash, yo'ldagisini bekor qilish, oxirgi 3 tasidan istaganining zararini to'liq qaytarish — `tokyo.db.undo` qaytarishdan oldingi nusxa), 🎁 hammaga sovg'a, 🎟 promokod — kanalga tugma bilan avtomatik chiqadi (`/promos`, `/delpromo KOD`).
+- **📢 Xabar** — istalgan turdagi pochta (matn, rasm, video, fayl, ovoz, stiker, albom, so'rovnoma) havolali va o'yin tugmalari bilan; kimga borishi tanlanadi, kanal va guruhga ham chiqarsa bo'ladi (`bot/handlers/mail.py`).
 - **O'yinchi kartasi**: qidirish, pul/oziq berish-olish, ko'cha, VIP, xabar yozish, bloklash.
 - **🏙 Egasizlar** — egasiz ko'chalar soni (0–150) va **🏮 Festival** (yoqish/o'chirish, qayta e'lon).
 - **🤖 AI yordamchi (ixtiyoriy)** — `GEMINI_API_KEY` yozilsa, admin botga shaxsiy chatda `/ai` bilan savol beradi, `/aiexit` bilan chiqadi. Fon tekshiruvi yangi xatolarni adminga xabar qiladi. Modelga token, email, karta, ID va o'yinchi ismlari yuborilmaydi. Bepul limit: `AI_DAILY_LIMIT`.

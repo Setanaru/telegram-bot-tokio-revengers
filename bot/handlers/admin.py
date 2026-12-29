@@ -410,7 +410,6 @@ async def cb_stats(cb: CallbackQuery):
 
 
 PROMPTS = {
-    "adm_bc": (Admin.broadcast, "📢 Barcha o'yinchilarga yuboriladigan xabarni yozing:"),
     "adm_give": (Admin.give, "💴 Format: <code>ID summa</code> yoki <code>To'da_nomi summa</code>\nMasalan: <code>123456789 5000</code>"),
     "adm_find": (Admin.find, "🔎 O'yinchi ID raqami, @username, ismi yoki to'da nomini (bir qismini) yozing:"),
     "adm_gift": (Admin.gift, "🎁 Hammaga sovg'a. Format: <code>yuan oziq</code>\nMasalan: <code>300 200</code>"),
@@ -442,20 +441,6 @@ async def find_player(s: str):
         if p:
             return p
     return await game.get_player_by_gang(s)
-
-
-@router.message(Admin.broadcast, F.text, ~F.text.startswith("/"))
-async def msg_bc(msg: Message, state: FSMContext):
-    if len(esc(msg.text)) > 3900:
-        await msg.answer("❗ Xabar juda uzun: Telegram 4096 belgidan oshiq xabarni qabul qilmaydi. Qisqartirib qayta yuboring.", reply_markup=ADM_BACK)
-        return
-    await state.clear()
-    await msg.answer("📢 Yuborilmoqda...", reply_markup=ADM_BACK)
-    await log(msg.from_user.id, "Hammaga xabar: " + msg.text[:80])
-    text = "📢 <b>Admin xabari</b>\n\n" + esc(msg.text)
-    await news.post(msg.bot, text)
-    n = await msg_.broadcast(msg.bot, text)
-    await msg.answer(f"✅ {n} ta o'yinchiga navbat bilan yuborilmoqda.", reply_markup=ADM_BACK)
 
 
 @router.message(Admin.give, F.text, ~F.text.startswith("/"))
@@ -644,11 +629,14 @@ async def cb_card(cb: CallbackQuery, state: FSMContext):
                        "Uydagi va qo'riqdagilar olinadi. Jangda yoki ishda turganlarga tegilmaydi.",
                    [[("❌ Bekor qilish", f"ap:{uid}:view")]])
         return
-    elif act in ("amt", "msg"):
-        await state.set_state(Admin.amount if act == "amt" else Admin.message)
+    elif act == "amt":
+        await state.set_state(Admin.amount)
         await state.update_data(uid=uid)
-        await show(cb, "✍️ Format: <code>yuan 1500</code> yoki <code>oziq -300</code> (minus — yechib olish)" if act == "amt"
-                   else f"✉️ <b>{esc(p['gang'])}</b>ga xabaringizni yozing:", [[("❌ Bekor qilish", f"ap:{uid}:view")]])
+        await show(cb, "✍️ Format: <code>yuan 1500</code> yoki <code>oziq -300</code> (minus — yechib olish)", [[("❌ Bekor qilish", f"ap:{uid}:view")]])
+        return
+    elif act == "msg":
+        from .mail import begin
+        await begin(cb, state, uid)
         return
     await show(cb, *await card(uid))
 
@@ -720,17 +708,6 @@ async def msg_amount(msg: Message, state: FSMContext):
     await give(msg.bot, msg.from_user.id, p, "yuan" if m[1] == "yuan" else "food", int(m[2]))
     text, rows = await card(p["user_id"])
     await msg.answer(text, reply_markup=kb(rows))
-
-
-@router.message(Admin.message, F.text, ~F.text.startswith("/"))
-async def msg_direct(msg: Message, state: FSMContext):
-    if len(esc(msg.text)) > 3900:
-        await msg.answer("❗ Xabar juda uzun, Telegram qabul qilmaydi. Qisqartirib qayta yuboring.", reply_markup=ADM_BACK)
-        return
-    uid = (await state.get_data())["uid"]
-    await state.clear()
-    await game.notify(msg.bot, uid, "✉️ <b>Admindan xabar</b>\n\n" + esc(msg.text))
-    await msg.answer("✅ Yuborildi.", reply_markup=ADM_BACK)
 
 
 # ------------------------------------------------------------------ sovg'a, promokod, jadval, mavsum

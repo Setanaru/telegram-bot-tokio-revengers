@@ -257,15 +257,15 @@ async def cb_news_write(cb: CallbackQuery, state: FSMContext):
     await show(cb, "✍️ Kanalga chiqadigan xabarni yuboring: matn, rasm yoki video. Qanday yuborsangiz, shunday chiqadi, ostiga bot havolasi qo'shiladi.", [[("❌ Bekor qilish", "adm_news")]])
 
 
-async def to_channel(msg: Message):
+async def to_channel(msg: Message, markup=None, quiet=None):
     """Admin posti kanalga o'zi yuborganidek chiqadi, ostida bot havolasi bilan."""
     ch, media = CHATS["channel"]["id"], msg.photo or msg.video or msg.animation or msg.document or msg.audio or msg.voice
     if msg.text and size(text := sign(msg.html_text)) <= 4096:
-        await msg.bot.send_message(ch, text, link_preview_options=msg.link_preview_options)
+        await msg.bot.send_message(ch, text, link_preview_options=msg.link_preview_options, reply_markup=markup, disable_notification=quiet)
     elif media and size(text := sign(msg.html_text if msg.caption else "")) <= 1024:
-        await msg.bot.copy_message(ch, msg.chat.id, msg.message_id, caption=text, parse_mode="HTML")
+        await msg.bot.copy_message(ch, msg.chat.id, msg.message_id, caption=text, parse_mode="HTML", reply_markup=markup, disable_notification=quiet)
     else:       # stiker, dumaloq video yoki juda uzun matn: havola tugmada
-        await msg.bot.copy_message(ch, msg.chat.id, msg.message_id, reply_markup=kb([[("🎮 O'yinga kirish", "https://t.me/" + BOT_LINK[1:])]]))
+        await msg.bot.copy_message(ch, msg.chat.id, msg.message_id, disable_notification=quiet, reply_markup=markup or kb([[("🎮 O'yinga kirish", "https://t.me/" + BOT_LINK[1:])]]))
 
 
 @router.message(is_admin, Admin.news, ~F.text.startswith("/"))

@@ -116,7 +116,7 @@ async def senders(inv) -> list:
         p, h = counts_power(c), lead.get(uid)
         if h:
             side = [game.make_unit({"id": 0, "owner_id": 0, "type": u}) for u, n in c.items() for _ in range(n)]
-            heroes.join(h, side)
+            heroes.join(h, side, raid=True)
             p += int(side[-1]["gain"])
         out.append({"user_id": uid, "n": sum(c.values()), "power": p, "hero": h})
     return sorted(out, key=lambda r: (-r["power"], -r["n"], r["user_id"]))
@@ -385,7 +385,7 @@ async def muster(inv) -> tuple:
     for uid, h in {**dict.fromkeys(owners), **await heroes.at_border()}.items():
         side = [game.make_unit(m, 1.0, owners[uid]) for m in ours if m["owner_id"] == uid]
         if h and side:
-            heroes.join(h, side)
+            heroes.join(h, side, raid=True)
             leads[uid] = side[-1]
         our_u += side
     return ours, owners, our_u, leads, foe_units(inv, await rivals(inv))

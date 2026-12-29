@@ -109,7 +109,7 @@ async def border(iid, end):
     units = {u: [game.make_unit(m, 1.0, who[u]) for m in ms] for u, ms in by.items()}
     leads = {u: h for u, h in (await heroes.at_border()).items() if u in units}
     for u, h in leads.items():
-        heroes.join(h, units[u])
+        heroes.join(h, units[u], raid=True)
     face = await invasion.rivals(inv)
     foe, mine = invasion.foe_units(inv, face), [x for us in units.values() for x in us]
     sides = [foe, mine]

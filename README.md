@@ -156,7 +156,7 @@ VIP (faqat 👑 VIP obunada): hududlardan +15% yuan va oziq, daromad 24 soatgach
 Kuchaytirish narxi (`HERO_COST*`): bepul 200 ¥, premium 1 000 ¥, rare 2 000 ¥ × daraja raqami.
 🔥 Skillar (`HERO_SKILLS`, `HERO_SKILL_*`): premium personajniki 5-darajada ochiladi, bosqinchilarniki doim ochiq; jang qizigach yonadi, personaj yiqilsa o'chadi. Skill ko'rsatilgan quvvatga qo'shilmaydi.
 
-🧠 Ko'rsatkichlar (`HERO_SELF`): har personajda zarba, himoya, chidamlilik, tezlik va IQ bor, bir toifadagilarning umumiy kuchi teng. Mikey va Drakenning asosiy kuchi oxirgi darajalarda ochiladi (`HERO_PEAK`). IQ si raqib personajinikidan baland bo'lsa, kuchsizroq saf (raqibning kamida 60%) ham 35% gacha ehtimol bilan yutish yo'lini topadi (`HERO_IQ_*`, `battle.outwit`).
+🧠 Ko'rsatkichlar (`HERO_SELF`): har personajda zarba, himoya, chidamlilik, tezlik va IQ bor, bir toifadagilarning umumiy kuchi teng. Mikey va Drakenning kuchi faqat bosqinda, darajasi oshgan sari keskin ochiladi (`HERO_PEAK`). IQ si raqib personajinikidan baland bo'lsa, kuchsizroq saf (raqibning kamida 60%) ham 35% gacha ehtimol bilan yutish yo'lini topadi (`HERO_IQ_*`, `battle.outwit`).
 
 Personajlar ro'yxati, ismlari, kuchi, artefaktlar va narxlar `bot/data.py` dagi `HEROES`, `HERO_*`, `ARTIFACTS` da. Kalitlarni (masalan `mikey`) o'zgartirmang, `name` ni o'zgartirish mumkin. Rasmlari: `/admin` → 🖼 Personaj rasmlari.
 Oltin pack himoyasi birovga yoki egasiz ko'chaga hujum qilinsa yechiladi. Hududi 5 ta bo'lgan odamga 1-toifa ko'cha joy bo'shaguncha kutib turadi. Boshlang'ich packdan boshqasi cheklovsiz qayta olinadi; muddati tugamagan pack qayta olinsa, faqat mukofotlari beriladi, muddat uzaytirilmaydi.

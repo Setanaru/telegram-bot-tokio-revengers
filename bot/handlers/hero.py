@@ -92,7 +92,8 @@ async def view(cb, uid, h):
     lines = [f"<b>{heroes.name(h)}</b>{mark(heroes.info(h))}\n<i>{heroes.info(h)['line']}</i>\n",
              f"🎖 {heroes.level(h)}-daraja — {await state(h)}",
              f"🍙 Qorni: {bar(food, 100)} {food}%" + ("" if heroes.fit(h) else f" — och! Jang uchun kamida {HERO_MIN_FOOD}% kerak") + "\n",
-             "<b>Ko'rsatkichlari</b>\n" + sheet(h) + f"\n📣 Yetakchilik: {h['lead']}/{HERO_STAT_MAX}\n💪 Kuchi: <b>{num(heroes.stats(h)['pw'])}</b>\n",
+             "<b>Ko'rsatkichlari</b>\n" + sheet(h) + f"\n📣 Yetakchilik: {h['lead']}/{HERO_STAT_MAX}\n💪 Kuchi: <b>{num(heroes.stats(h)['pw'])}</b>"
+             + (f"\n🚨 Bosqinda: <b>{num(up)}</b> 🔥" if (up := heroes.stats(h, raid=True)["pw"]) > 1.02 * heroes.stats(h)["pw"] else "") + "\n",
              "🧠 <b>IQ nima beradi</b>\n" + (f"Safingiz kuchsizroq bo'lsa ham, <b>{chance}%</b> ehtimol bilan yutish yo'lini topadi. Raqib personajining IQ si baland bo'lsa, ehtimol kamayadi.\n" if chance else
                                             f"IQ {HERO_IQ_PLAIN} dan oshsa, kuchsizroq safda ham yutish yo'lini topa boshlaydi.\n"),
              f"<b>Yetakchiligi</b>\n{whom(heroes.info(h))}: zarba +{pc(a)}, jon +{pc(d)}\n",

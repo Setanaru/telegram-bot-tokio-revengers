@@ -74,10 +74,10 @@ def fit(h) -> bool:
     return satiety(h) >= HERO_MIN_FOOD
 
 
-def stats(h) -> dict:
-    """Personajning jangdagi o'z ko'rsatkichlari."""
+def stats(h, raid=False) -> dict:
+    """Personajning jangdagi o'z ko'rsatkichlari. raid — bosqinchi Donga qarshi: HERO_PEAK faqat shunda qo'shiladi."""
     b = HERO_SELF[h["key"]]
-    peak = 1 + HERO_PEAK.get(h["key"], 0) * ((level(h) - 1) / (HERO_STAT_MAX * len(HERO_STATS))) ** 3      # asosiy kuchi oxirgi darajalarda ochiladi
+    peak = 1 + raid * HERO_PEAK.get(h["key"], 0) * ((level(h) - 1) / (HERO_STAT_MAX * len(HERO_STATS))) ** 3      # oxirgi darajalarda keskin ochiladi
     s = {"atk": b["atk"] * (1 + HERO_STEP * h["atk"] + art(h, "weapon")) * peak, "hp": b["hp"] * (1 + HERO_STEP * h["hp"] + art(h, "armor")) * peak,
          "def": b["def"] + HERO_DEF_STEP * h["def"], "agi": b["agi"] + HERO_AGI_STEP * h["agi"], "iq": b["iq"] + HERO_IQ_STEP * h["iq"]}
     # odamlar kuchi bilan bir xil formulada (game.unit_power)
@@ -96,7 +96,7 @@ def aura(h) -> tuple:
     return tuple((lo + (hi - lo) * k) / 100 for lo, hi in HERO_BUFF[info(h)["base"]])
 
 
-def join(h, units) -> None:
+def join(h, units, raid=False) -> None:
     """Yetakchi safga qo'shiladi: units dagi yigitlar kuchayadi, o'zi ham jang qiladi."""
     a, d = aura(h)
     before = game.side_power(units)
@@ -105,7 +105,7 @@ def join(h, units) -> None:
             u["mult"] *= 1 + a
             u["hp"] *= 1 + d
             u["max"] *= 1 + d
-    s, sk = stats(h), skill(h)
+    s, sk = stats(h, raid), skill(h)
     tag = (h.get("user_id", 0), h["key"])                # skill shu belgi bo'yicha o'z safini topadi (battle.simulate)
     for u in units if sk else ():
         if not u.get("hero"):

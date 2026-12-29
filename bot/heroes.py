@@ -3,6 +3,7 @@ import random
 from collections import Counter
 
 from . import db, game
+from .battle import iq_chance
 from .data import *  # noqa: F401,F403
 
 DAY = 86400
@@ -48,9 +49,15 @@ def skill_line(h) -> str:
 
 
 def fired(st, names, most=8) -> list:
-    """Jangda yongan skillar satrlari (hisobot uchun). names — tomonlar nomi."""
-    out = [f"🔥 {names[i]}: <b>{name(h)}</b> «{HERO_SKILLS[h['key']][0]}» skillini yoqdi!" for i, h in st["skills"]]
+    """Jangda topilgan hiylalar va yongan skillar satrlari (hisobot uchun). names — tomonlar nomi."""
+    out = [f"🧠 {names[i]}: <b>{name(h)}</b> (IQ {iq}) {random.choice(TRICKS)} Safi {round((k - 1) * 100)}% kuchliroq urishdi!" for i, h, iq, k in st.get("tricks", ())]
+    out += [f"🔥 {names[i]}: <b>{name(h)}</b> «{HERO_SKILLS[h['key']][0]}» skillini yoqdi!" for i, h in st["skills"]]
     return out[:most] + ([f"🔥 ...va yana {len(out) - most} ta skill yondi"] if len(out) > most else [])
+
+
+TRICKS = ("raqibni tor ko'chaga chorlab, qopqonga tushirdi.", "raqib safining eng zaif joyini topib, hammani o'sha yerga tashladi.",
+          "yolg'ondan chekinib, raqib safini cho'zib yubordi va birdan qaytdi.", "chiroqlarni o'chirtirib, raqibni qorong'ida adashtirdi.",
+          "odamlarining yarmini orqadan aylantirib keldi.", "raqibni ikkiga bo'lib, navbat bilan urdi.")
 
 
 def art(h, slot) -> float:
@@ -69,12 +76,17 @@ def fit(h) -> bool:
 
 def stats(h) -> dict:
     """Personajning jangdagi o'z ko'rsatkichlari."""
-    b = HERO_BASE[info(h)["base"]]
+    b = HERO_SELF[h["key"]]
     s = {"atk": b["atk"] * (1 + HERO_STEP * h["atk"] + art(h, "weapon")), "hp": b["hp"] * (1 + HERO_STEP * h["hp"] + art(h, "armor")),
-         "def": b["def"] + HERO_DEF_STEP * h["def"], "agi": b["agi"]}
+         "def": b["def"] + HERO_DEF_STEP * h["def"], "agi": b["agi"] + HERO_AGI_STEP * h["agi"], "iq": b["iq"] + HERO_IQ_STEP * h["iq"]}
     # odamlar kuchi bilan bir xil formulada (game.unit_power)
     s["pw"] = game.strength(s["atk"], s["hp"], s["def"], s["agi"])
     return s
+
+
+def wits(h, foe=HERO_IQ_PLAIN) -> int:
+    """Kuchsizroq safda yutish yo'lini topish ehtimoli, %. foe — raqib safidagi eng baland IQ."""
+    return round(100 * iq_chance(stats(h)["iq"], foe))
 
 
 def aura(h) -> tuple:
@@ -100,7 +112,7 @@ def join(h, units) -> None:
     # owner=0: palata, politsiya va o'lim personajga tegishli emas
     # rare personaj hech qaysi turga kirmaydi: unga qarshi ustun tur yo'q
     units.append({"id": 0, "owner": 0, "type": None if info(h)["rare"] else info(h)["unit"], "hp": s["hp"], "max": s["hp"], "atk": s["atk"], "def": s["def"],
-                  "agi": s["agi"], "mult": 1.0, "hero": h} | ({"led": (tag,), "skill": sk, "tag": tag} if sk else {}))
+                  "agi": s["agi"], "iq": s["iq"], "mult": 1.0, "hero": h} | ({"led": (tag,), "skill": sk, "tag": tag} if sk else {}))
     units[-1]["gain"] = game.side_power(units) - before         # safga qancha kuch qo'shgani (hisobotda ko'rsatiladi)
 
 

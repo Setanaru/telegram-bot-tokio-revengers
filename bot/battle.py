@@ -1,6 +1,6 @@
 """⚔️ Jang hisob-kitobi. Bazaga tegmaydi: safni oladi, kim yutgani va kim yiqilganini hisoblaydi. Sonlari — data.py da.
 
-Jangchi: {'type','atk','mult','hp','max','def','agi'}; personajda yana 'hero' bor.
+Jangchi: {'type','atk','mult','hp','max','def','agi'}; personajda yana 'hero' va 'iq' bor.
   zarbasi  = atk × mult (mashg'ulot, mototsikl, ko'cha darajasi, personaj buffi shu yerda yig'iladi)
   chidami  = jon × (100 + himoya) / 100 ÷ (1 − chaqqonlik / 200)
   kuchi    = √(zarba × chidam)
@@ -8,12 +8,13 @@ Jang qisqa qadamlar bilan hisoblanadi. Har qadamda hamma tomon bir vaqtda uradi:
   zarar = urayotganlar soni × zarba × tur ustunligi ÷ nishonning himoyasi va chaqqonligi,
   zarar raqib safiga odam soniga qarab taqsimlanadi, yiqilganlar keyingi qadamda urmaydi.
 Jang qizigach personajlarning skillari yonadi (ignite): safi qattiqroq uradi va kamroq zarar ko'radi.
+IQ si raqibnikidan baland personaj kuchsizroq safda ham yutish yo'lini topishi mumkin (outwit).
 Shuning uchun son ustunligi, to'g'ri tanlangan tur va har bir buff natijaga aynan o'z ulushicha ta'sir qiladi."""
 import math
 import random
 
 from .data import (ADV_MULT, BATTLE_BREAK, BATTLE_CHASE, BATTLE_LUCK, BATTLE_REACH, BATTLE_STEP, BEATS, DEATH_BASE, DEATH_LOSER, DEATH_MAX,
-                   DEATH_MIN, HERO_SKILL_AT, HERO_WEIGHT, SIEGE_BONUS, SIEGE_DOWN_MAX, SIEGE_HP_PER_DOWN, SIEGE_ROUNDS)
+                   DEATH_MIN, HERO_IQ_BOOST, HERO_IQ_CHANCE, HERO_IQ_MAX, HERO_IQ_PLAIN, HERO_IQ_REACH, HERO_IQ_WIN, HERO_SKILL_AT, HERO_WEIGHT, SIEGE_BONUS, SIEGE_DOWN_MAX, SIEGE_HP_PER_DOWN, SIEGE_ROUNDS)
 
 
 # ------------------------------------------------------------------ kuch
@@ -96,6 +97,27 @@ def matchup(sides) -> list:
     return out
 
 
+def iq_chance(iq, foe) -> float:
+    """Yutish yo'lini topish ehtimoli (0–1)."""
+    return max(0.0, min(HERO_IQ_MAX, (iq - foe) * HERO_IQ_CHANCE)) / 100
+
+
+def outwit(sides, G, rng) -> list:
+    """🧠 Kuchi kam, lekin IQ si baland tomonlar topgan yo'l: [(tomon, personaj, IQ, necha barobar kuchaydi)]."""
+    best = [max(((g.men[0].get("iq", 0), g.hero) for g in gs if g.hero), key=lambda x: x[0], default=(HERO_IQ_PLAIN, None)) for gs in G]
+    if not any(h for _, h in best):
+        return []
+    power, out = [_left(gs) * e for gs, e in zip(G, matchup(sides))], []
+    for i, (iq, h) in enumerate(best):
+        rest = [j for j, gs in enumerate(G) if j != i and gs]
+        if not h or not rest:
+            continue
+        foe, smart = max(power[j] for j in rest), max(HERO_IQ_PLAIN, *(best[j][0] for j in rest))
+        if HERO_IQ_REACH * foe <= power[i] < foe and (p := iq_chance(iq, smart)) and rng.random() < p:
+            out.append((i, h, iq, min(HERO_IQ_BOOST, HERO_IQ_WIN * foe / power[i])))
+    return out
+
+
 # ------------------------------------------------------------------ jang
 def simulate(sides, rng=random, luck=BATTLE_LUCK):
     """sides: 2 yoki undan ko'p tomon. (g'olib raqami, statistika). Yiqilganlarning 'hp' si 0 bo'ladi.
@@ -103,6 +125,8 @@ def simulate(sides, rng=random, luck=BATTLE_LUCK):
     G = [groups(s) for s in sides]
     start = [size(gs) for gs in G]
     mood = [rng.uniform(1 - luck, 1 + luck) for _ in G]
+    tricks = outwit(sides, G, rng)
+    wit = [next((k for i, _, _, k in tricks if i == n), 1.0) for n in range(len(G))]      # topilgan yo'l: qattiqroq uradi va kamroq zarar ko'radi
     alive = [i for i, gs in enumerate(G) if gs]
     fought = len(alive) > 1
     time = hits = dodges = adv = 0.0
@@ -136,7 +160,7 @@ def simulate(sides, rng=random, luck=BATTLE_LUCK):
                             continue
                         men = a.n * reach * b.n * b.weight / foe
                         plus = beats(a.type, b.type)
-                        dmg = men * a.atk * a.hot * mood[i] * b.soft * b.cool * (ADV_MULT if plus else 1)
+                        dmg = men * a.atk * a.hot * mood[i] * wit[i] / wit[j] * b.soft * b.cool * (ADV_MULT if plus else 1)
                         blows.append((a, j, b, dmg))
                         pain[j] += dmg
                         dodge += men * b.agi
@@ -165,7 +189,7 @@ def simulate(sides, rng=random, luck=BATTLE_LUCK):
         for j, gs in enumerate(G):
             _fall(gs, j == w, rng)
             _credit(G, j, rng)
-    return w, {"rounds": max(1, math.ceil(time)), "hits": round(hits), "dodges": round(dodges), "adv": round(adv), "fled": fled, "trace": trace, "skills": skills}
+    return w, {"rounds": max(1, math.ceil(time)), "hits": round(hits), "dodges": round(dodges), "adv": round(adv), "fled": fled, "trace": trace, "skills": skills, "tricks": tricks}
 
 
 def _left(gs) -> float:

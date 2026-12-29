@@ -39,6 +39,17 @@ def about(key) -> str:
     return f"{whom(x)} zarba +{a[0]}–{a[1]}%, jon +{d[0]}–{d[1]}%"
 
 
+def sheet(h) -> str:
+    """Beshta ko'rsatkichi: hozirgi qiymati va kuchaytirilgani."""
+    s = heroes.stats(h)
+    return "\n".join(f"{HERO_STATS[k]}: <b>{num(round(s[k]))}</b>" + (f"  ⬆️ {h[k]}/{HERO_STAT_MAX}" if "id" in h else "") for k in ("atk", "def", "hp", "agi", "iq"))
+
+
+def fresh(key) -> dict:
+    """Hali kuchaytirilmagan personaj (ko'rsatish uchun)."""
+    return {"key": key} | dict.fromkeys(HERO_STATS, 0) | dict.fromkeys(HERO_SLOTS, "")
+
+
 async def state(h) -> str:
     if h["status"] == "guard":
         t = await game.get_territory(h["territory_id"])
@@ -76,18 +87,19 @@ async def menu(cb, uid):
 
 
 async def view(cb, uid, h):
-    s, (a, d) = heroes.stats(h), heroes.aura(h)
+    (a, d), chance = heroes.aura(h), heroes.wits(h)
     food = heroes.satiety(h)
     lines = [f"<b>{heroes.name(h)}</b>{mark(heroes.info(h))}\n<i>{heroes.info(h)['line']}</i>\n",
              f"🎖 {heroes.level(h)}-daraja — {await state(h)}",
              f"🍙 Qorni: {bar(food, 100)} {food}%" + ("" if heroes.fit(h) else f" — och! Jang uchun kamida {HERO_MIN_FOOD}% kerak") + "\n",
-             f"<b>O'zi</b>\n⚔️ Zarba {s['atk']:.0f}   ❤️ Jon {s['hp']:.0f}   🛡 Himoya {s['def']}\n💪 Kuchi: <b>{num(s['pw'])}</b>\n"
-             "⬆️ Kuchaytirilgan: " + "  ".join(f"{t.split()[0]} {h[k]}/{HERO_STAT_MAX}" for k, t in HERO_STATS.items()) + "\n",
+             "<b>Ko'rsatkichlari</b>\n" + sheet(h) + f"\n📣 Yetakchilik: {h['lead']}/{HERO_STAT_MAX}\n💪 Kuchi: <b>{num(heroes.stats(h)['pw'])}</b>\n",
+             "🧠 <b>IQ nima beradi</b>\n" + (f"Safingiz kuchsizroq bo'lsa ham, <b>{chance}%</b> ehtimol bilan yutish yo'lini topadi. Raqib personajining IQ si baland bo'lsa, ehtimol kamayadi.\n" if chance else
+                                            f"IQ {HERO_IQ_PLAIN} dan oshsa, kuchsizroq safda ham yutish yo'lini topa boshlaydi.\n"),
              f"<b>Yetakchiligi</b>\n{whom(heroes.info(h))}: zarba +{pc(a)}, jon +{pc(d)}\n",
              *filter(None, [heroes.skill_line(h)]),
              "<b>Artefaktlar</b>\n" + "\n".join(f"{t}: " + (ARTIFACTS[h[k]]["name"] if h[k] else "yo'q") for k, t in HERO_SLOTS.items()),
              f"\n💴 Pulingiz: {money((await game.get_player(uid))['yuan'])}"]
-    stat = {k: t.replace("Yetakchilik", "Yetakchi") for k, t in HERO_STATS.items()}
+    stat = {k: t.replace("Yetakchilik", "Yetakchi").replace("Chidamlilik", "Chidam") for k, t in HERO_STATS.items()}
     rows = grid([(f"{t} ⬆️ {heroes.cost(h, k)}¥" if h[k] < HERO_STAT_MAX else f"{t} ✅", f"hx:u:{h['id']}:{k}") for k, t in stat.items()], 2)
     if food < 100:
         rows.append([(f"🍙 To'ydirish ({heroes.feed_cost(h)} 🍙)", f"hx:e:{h['id']}")])
@@ -121,7 +133,7 @@ async def shop(cb, uid, h):
 async def opened(cb, key, uid):
     h = next(h for h in await heroes.mine(uid) if h["key"] == key)
     x = HEROES[key]
-    await show_photo(cb, await heroes.pic(key), f"🎲 Aylanyapti...\n\n🎉 <b>SIZGA {x['emoji']} {x['name'].upper()} CHIQDI!</b>{mark(x)}\n<i>{x['line']}</i>\n\n{about(key)}",
+    await show_photo(cb, await heroes.pic(key), f"🎲 Aylanyapti...\n\n🎉 <b>SIZGA {x['emoji']} {x['name'].upper()} CHIQDI!</b>{mark(x)}\n<i>{x['line']}</i>\n\n{sheet(fresh(key))}\n\n{about(key)}",
                [[("🦸 Ko'rish va kuchaytirish", f"hx:v:{h['id']}")], [("⬅️ Personajlar", "hx"), BACK]])
 
 
@@ -139,8 +151,8 @@ async def cb_all(cb: CallbackQuery, player):
                      (f"💎 Premium</b> — har biri {(100 - n * HERO_RARE_PCT) / m:g}%", lambda x: x["pro"] and not x["rare"]),
                      (f"🌟 Rare</b> — har biri {HERO_RARE_PCT}%", lambda x: x["rare"])):
         text.append(f"\n<b>{head}")
-        text += [f"{x['emoji']} <b>{x['name']}</b>: {about(k)}" for k, x in HEROES.items() if ok(x)]
-    text.append("\nBirinchi son — boshida, ikkinchisi — yetakchilik to'liq va eng zo'r tumor bilan.\n"
+        text += [f"{x['emoji']} <b>{x['name']}</b>: {about(k)}\n    " + " ".join(f"{HERO_STATS[s].split()[0]}{HERO_SELF[k][s]}" for s in ("atk", "def", "hp", "agi", "iq")) for k, x in HEROES.items() if ok(x)]
+    text.append("\n⚔️ zarba, 🛡 himoya, ❤️ chidamlilik, 💨 tezlik, 🧠 IQ. Birinchi foiz — boshida, ikkinchisi — yetakchilik to'liq va eng zo'r tumor bilan.\n"
                 f"Premium random takrorlanmaydi: borlarining ulushi yo'q oddiy premiumlarga bo'linadi, rare {HERO_RARE_PCT}% ligicha qoladi. "
                 f"{m} ta oddiy premiumning hammasi yig'ilsa, keyingisi aniq rare bo'ladi.\n"
                 f"🔥 Har premium personajda yashirin skill bor: {HERO_SKILL_LEVEL}-darajada ochiladi, rare'niki kuchliroq.\n"
@@ -157,7 +169,7 @@ async def cb_pic(cb: CallbackQuery):
         await alert(cb, "Bunday personaj yo'q.")
         return
     x = HEROES[key]
-    await show_photo(cb, await heroes.pic(key), f"{x['emoji']} <b>{x['name']}</b>{mark(x)}\n<i>{x['line']}</i>\n\n{about(key)}",
+    await show_photo(cb, await heroes.pic(key), f"{x['emoji']} <b>{x['name']}</b>{mark(x)}\n<i>{x['line']}</i>\n\n{sheet(fresh(key))}\n\n{about(key)}",
                      [[("⬅️ Hammasi", "hx:all"), BACK]])
 
 
@@ -212,7 +224,7 @@ async def cb_hero(cb: CallbackQuery, player):
 async def pick(cb, tid, tail, hs):
     """Hujum oldidan: kim yetaklaydi. tail — «go:» tugmasidagi odamlar tanlovi."""
     await show(cb, "🦸 <b>Hujumni kim yetaklaydi?</b>\n\nHar hujumga bitta personaj boradi.\n\n" + "\n".join(
-        f"<b>{heroes.name(h)}</b> ({heroes.level(h)}-daraja): {whom(heroes.info(h))} zarba +{pc(heroes.aura(h)[0])}, jon +{pc(heroes.aura(h)[1])}" for h in hs),
+        f"<b>{heroes.name(h)}</b> ({heroes.level(h)}-daraja): {whom(heroes.info(h))} zarba +{pc(heroes.aura(h)[0])}, jon +{pc(heroes.aura(h)[1])}, 🧠 IQ {heroes.stats(h)['iq']}" for h in hs),
         grid([(f"{heroes.name(h)} 💪{num(heroes.stats(h)['pw'])}", f"go:{tail}:{h['id']}") for h in hs])
         + [[("🚫 Personajsiz", f"go:{tail}:0")], [("⬅️ Orqaga", f"ac:{tail}"), BACK]])
 

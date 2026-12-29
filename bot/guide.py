@@ -135,6 +135,7 @@ TOPICS = {
         "• Bir nechta bo'lsa, birini hujumga, birini himoyaga qo'yish mumkin\n\n"
         f"<b>Kuchaytirish</b>\n• {', '.join(HERO_STATS.values())}: har biri {HERO_STAT_MAX} darajagacha. Narxi {HERO_COST} ¥ × daraja (premium {game.num(HERO_COST_PRO)} ¥, 🌟 rare {game.num(HERO_COST_RARE)} ¥)\n"
         "• 💍 Artefakt: qurol, kiyim va tumor\n\n"
+        f"<b>Ko'rsatkichlari</b>\n• Har personajniki har xil: biri tez, biri chidamli, biri aqlli\n• 💨 Tezlik: zarbadan qochadi\n• 🧠 IQ: safingiz kuchsizroq bo'lsa ham yutish yo'lini topishi mumkin (ko'pi bilan {HERO_IQ_MAX}%). Buning uchun kuchingiz raqibnikining kamida {pct(HERO_IQ_REACH)} bo'lsin va IQ raqib personajinikidan baland bo'lsin\n\n"
         f"<b>Qorni</b>\n• 0% dan 100% gacha to'ydirish {HERO_FOOD} 🍙, yarmi bo'sh bo'lsa yarmicha. To'la qorin 24 soatda 0% ga tushadi\n• Qorni {HERO_MIN_FOOD}% dan kam bo'lsa, hujumga ham, himoyaga ham chiqolmaydi\n• 🤕 Jangda yiqilsa o'lmaydi, {HERO_REST_H} soat dam oladi\n\n"
         "Arenada personaj qatnashmaydi. 🚨 Bosqinda chegaraga har to'dadan bitta personaj borishi mumkin. ♻️ Yangi mavsumda hamma personaj va artefaktlar o'chadi, premiumlar ham.",
         [("🦸 Personajlar", "hx")]),

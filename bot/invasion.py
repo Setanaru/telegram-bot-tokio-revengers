@@ -36,7 +36,7 @@ def foe_side(c, bike="", keys=(), zl=INV_HERO_STAT) -> list:
     k = BIKES[bike]["bonus"] if bike else 1.0
     units = [game.make_unit({"id": 0, "owner_id": 0, "type": u}, 1.0 if u == "mopedchi" else k) for u, n in c.items() for _ in range(n)]
     for key in keys:
-        heroes.join({"id": 0, "user_id": 0, "key": key, "status": "foe", "weapon": "", "armor": "", "charm": ""} | dict.fromkeys(HERO_STATS, zl if key in INV_LEADS else INV_HERO_STAT), units)
+        heroes.join({"id": 0, "user_id": 0, "key": key, "status": "foe", "weapon": "", "armor": "", "charm": ""} | dict.fromkeys(HERO_STATS, zl if key in INV_LEADS else INV_HERO_STAT) | {"agi": 0, "iq": 0}, units)
         if key == INV_TRIO[0]:
             boss = units[-1]
             was = game.side_power([boss])
@@ -48,7 +48,7 @@ def foe_side(c, bike="", keys=(), zl=INV_HERO_STAT) -> list:
 
 def zan_level(zl) -> int:
     """Uchlik sardorining darajasi, o'yinchi personajlarining darajasi bilan bir xil hisobda."""
-    return 1 + len(HERO_STATS) * zl
+    return 1 + 4 * zl          # tezligi va IQ si HERO_SELF dagidek qoladi, faqat qolgan to'rttasi oshadi
 
 
 async def rivals(inv) -> str:
@@ -453,7 +453,7 @@ async def battle(bot, inv, rec):
         head += f"\nDushman personajlari: {hero_names(bosses)}" + (f", yiqitildi: {hero_names(fell)}" if fell else ", hech biri yiqilmadi")
     if leads:
         head += f"\nBiz tomonda {len(leads)} ta personaj jang qildi: {heroes.flock(u['hero'] for u in leads.values())}"
-    if st and st["skills"]:
+    if st and (st["skills"] or st["tricks"]):
         head += "\n" + "\n".join(heroes.fired(st, ["Dushman", "Tokio"]))
     if rank:
         head += "\n\n🎖 <b>Eng ko'p kuch yuborganlar:</b>\n" + "\n".join(

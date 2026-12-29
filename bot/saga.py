@@ -7,7 +7,7 @@ import json
 import random
 import re
 
-from . import book, db, game, heroes, msg
+from . import book, db, game, heroes, msg, plots
 from .data import *  # noqa: F401,F403
 
 esc, num = game.esc, game.num
@@ -355,13 +355,15 @@ def tidy(text) -> str:
 
 
 def tell(n, d, rng, o=None) -> tuple:
-    """n-bobning (sarlavhasi, matni). d — chegaradagi haqiqiy ma'lumot, o — hisoblangan jang."""
+    """n-bobning (sarlavhasi, matni). d — chegaradagi haqiqiy ma'lumot, o — hisoblangan jang. Ssenariy (d["plot"]) bo'lmasa, klassik hikoya."""
     if not d["ours"]:
         title = "Bo'sh chegara" if n < SHUT else "Shahar sari"
         if n == CALL:
             return "Oxirgi chaqiriq", OPEN[CALL][1][1].format(**d)
         return title, (EMPTY[n] if n < SHUT else EMPTY_SHUT[n - SHUT]).format(**d)
     title, texts = OPEN[n] if n < SHUT else SEALED[n - SHUT]
+    if (x := plots.scene(n, d.get("plot"), d["late"])) and not (n >= FOG and d["face"] in ("hold", "beat")):
+        return x[0], played(n, x[1], d, o)
     if d.get("crew"):           # o'z shahri uchun kelgan jamoaga pul to'lanmaydi
         texts = [t for t in texts if "konvert" not in t]
     if d["late"] == n and n in range(1, CALL):
@@ -379,6 +381,19 @@ def tell(n, d, rng, o=None) -> tuple:
     if n in ASIDE and d.get("aside"):
         text += "\n\n" + "\n".join("⚡️ " + x for x in flashes(n, d))
     return title, re.sub(r"\n{3,}", "\n\n", tidy(text)).strip()
+
+
+def played(n, text, d, o) -> str:
+    """Ssenariy sahnasi: haqiqiy nomlar bilan, kerak bobda yongan skillar va lavhalar qo'shiladi."""
+    crowd = sum(int(re.sub(r"\D", "", str(d[k])) or 0) for k in ("ours", "foe"))
+    text = plots.polish(text.format(**d), crowd)
+    if n == SHUT + 1 and o and o["skills"]:
+        text += f"\n\n{plots.powers(d['plot'])}\n\n" + "\n".join(heroes.fired({"skills": [(i, {"key": x}) for i, x in o["skills"]]}, [d["city"], "Tokio"]))
+    if n >= FOG:
+        text += f"\n\n{DUST}"
+    if n in ASIDE and d.get("aside"):
+        text += "\n\n" + "\n".join("⚡️ " + x for x in flashes(n, d))
+    return re.sub(r"\n{3,}", "\n\n", tidy(text)).strip()
 
 
 def flashes(n, d) -> list:
@@ -470,7 +485,9 @@ async def tick(bot, inv):
     if n >= SHUT:
         o = await outcome(inv["id"]) or await invasion.decide(inv)
     view = await clash.border(inv["id"], inv["fight"])
-    d = await facts(inv, view, s, n) | {"seed": inv["id"]}
+    if not s["n"]:
+        s["plot"] = await plots.choose()            # bosqin oxirigacha o'zgarmaydi: bot qayta yonsa ham davomi chiqadi
+    d = await facts(inv, view, s, n) | {"seed": inv["id"], "plot": s.get("plot")}
     trio = opts_of(inv)["heroes"]
     d["hire"] = random.Random(inv["id"]).choice(CREW if d["crew"] else HIRE).format(trio=", ".join(f"<b>{heroes.name({'key': k})}</b>" for k in trio), **{k: d[k] for k in ("don", "city", "man", "lead", "wall", "back", "zl")}) if trio else ""
     title, text = tell(n, d, random.Random(inv["id"] * 100 + n), o)
@@ -527,10 +544,10 @@ async def retell(inv, have=()) -> list:
             continue
         if n + 1 in log_:
             title, text = log_[n + 1]
-        elif n == SHUT + 1 and ids:             # qaysi skillar yongani saqlanmagan
+        elif n == SHUT + 1 and ids and not s.get("plot"):             # qaysi skillar yongani saqlanmagan
             continue
         else:
-            d = await facts(inv, view, s, n) | ({} if sent or not ids else {"ours": many}) | {"seed": inv["id"], "hire": "", "left": game.mmss(max(0, INV_OPEN_SEC - TIMES[n]))} | {k: v for k, v in who.items() if v}
+            d = await facts(inv, view, s, n) | ({} if sent or not ids else {"ours": many}) | {"seed": inv["id"], "plot": s.get("plot"), "hire": "", "left": game.mmss(max(0, INV_OPEN_SEC - TIMES[n]))} | {k: v for k, v in who.items() if v}
             keys = opts_of(inv)["heroes"]
             if keys:
                 d["hire"] = random.Random(inv["id"]).choice(CREW if d["crew"] else HIRE).format(trio=", ".join(f"<b>{heroes.name({'key': k})}</b>" for k in keys), **{k: d[k] for k in ("don", "city", "man", "lead", "wall", "back", "zl")})

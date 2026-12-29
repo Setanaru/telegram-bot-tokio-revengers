@@ -1,0 +1,356 @@
+@ kelish
+# Tumandagi chiroqlar
+Birinchi bo'lib itlar jim bo'ldi. Keyin chirildoqlar. Keyin ko'prikdagi <b>{ours} kishi</b> bir vaqtda gapdan to'xtadi.
+
+Tuman ichida chiroqlar yonyapti. O'nta. Ellikta. Sanashdan foyda yo'q.
+
+— <b>{gangs} ta to'da</b> bir safda, — dedi {chief} ortiga qarab. — Buni ham ko'rar ekanmiz.
+
+{don} baykidan birinchi bo'lib tushdi. Ortidan {city}ning <b>{foe} kishisi</b>.{hire}
+# Soat ikki
+Shahar uxlayapti. Uxlamayotganlar shu yerda: <b>{ours} kishi, {gangs} ta to'da</b>.
+
+— Balki kelishmas? — so'radi eng yosh yigit umid bilan.
+
+Shu zahoti asfalt titradi. {city}dan <b>{foe} kishi</b> keldi. Oldinda {don}, dubulg'asiz, xuddi sayrga chiqqandek.
+
+— Kelishdi, — dedi {chief}. — Endi orqaga qarama.{hire}
+# Temir ovozi
+Kimdir kaltagini panjaraga urdi. Bir marta. Yonidagisi ham. Bir daqiqada butun ko'prik bitta ritmda jaranglardi: <b>{gangs} ta to'da, {ours} kishi</b>.
+
+Narigi tomondan javob keldi: yuzlab motor baravar gazlandi.
+
+Ovozlar to'qnashdi va birdan ikkalasi ham tindi. {don} qo'lini ko'targan edi. Ortida <b>{foe} kishi</b>.{hire}
+# Chegara chizig'i
+{chief} ko'prikning o'rtasiga oq bo'r bilan chiziq tortdi va qo'lini qoqdi:
+
+— Mana shundan bu yog'i — bizniki.
+
+Orqasida <b>{ours} kishi</b> turardi. {gangs} xil kurtka, {gangs} xil belgi, bitta saf.
+
+{city}ning <b>{foe} kishisi</b> chiziqdan o'n qadam narida to'xtadi. {don} chiziqqa qaradi va jilmaydi: «Bo'r yomg'irda yuviladi».{hire}
+# Kutish
+Eng og'iri — kutish. Kimdir poyabzalini uchinchi marta bog'layapti. Kimdir telefonida bitta xabarni qayta-qayta o'qiyapti.
+
+<b>{ours} kishi. {gangs} ta to'da.</b> {chief} ularning orasidan jimgina o'tib, har biriga bosh irg'adi.
+
+Keyin ufq yondi. {don} va {city}ning <b>{foe} kishisi</b> yetib keldi.{hire}
+# Oxirgi tinch daqiqa
+Bir qarg'a panjaraga qo'ndi, ikkala tomonga qaradi va uchib ketdi. Aqlli qush ekan.
+
+Bu tomonda <b>{gangs} ta to'da, {ours} kishi</b>. U tomonda {city}dan kelgan <b>{foe} kishi</b>.
+
+{don} qo'lqopini shoshilmay kiydi:
+
+— Chiroyli shahar. Afsus.
+— Kelganingga afsuslanasan, — dedi {chief}.{hire}
+@ boshlanish
+# Birinchi temir
+— Xo'sh, — dedi {don}. Boshqa gap bo'lmadi.
+
+{gate}
+
+Panjara ortidan <b>{mass}lar</b> to'lqin bo'lib oqib kirdi. {chief} o'zini to'lqinning eng qalin joyiga otdi.
+
+Ikki saf shunday to'qnashdiki, ko'prikdagi chiroqlar <b>miltilladi</b>.
+# Uchgacha sanoq
+— Uch, — dedi {chief}.
+— Ikki, — dedi {don}.
+
+«Bir»ni hech kim aytmadi.
+
+{gate}
+
+Shundan keyin so'zlarga joy qolmadi. <b>{mass}lar</b> ochilgan yo'lga yopirildi, Tokio safi esa ularni yelkasi bilan kutib oldi.
+# Yo'l ochildi
+{don} boshini yengil egdi. Shu ishora yetarli edi.
+
+{gate}
+
+— Ushlang safni! — baqirdi {chief}. — Bir qadam ham!
+
+Dushman butun og'irligi bilan bosib keldi. Oldingi qator egildi, lekin <b>sinmadi</b>.
+# Sabr tugadi
+Ikki saf bir-biriga tikilib turibdi. Bir daqiqa. Ikki. Kimdir aksirdi.
+
+Shu yetarli bo'ldi.
+
+{gate}
+
+<b>{foe} kishi</b> oldinga otildi. {chief} qo'lidagi soatni yechib, cho'ntagiga soldi: buni sindirgisi kelmasdi. Keyin u ham yugurdi.
+# Birinchi zarba
+— Kim birinchi urgan bo'lsa, o'sha aybdor, — dedi {don} hazil aralash.
+— Unda aybdor bo'l, — dedi {chief}.
+
+{gate}
+
+Temirning ovozi hali tinmasdan, <b>{mass}lar</b> bostirib kirdi. Tokio javobi bir soniya ham kechikmadi.
+# Panjara ingradi
+Avval g'ijirlash. Keyin sukunat. Keyin hamma bir narsani tushundi: endi oradagi temir <b>hech kimni to'xtatmaydi</b>.
+
+{gate}
+
+{don} o'rnidan qimirlamadi, uning yonidan esa butun bir shahar oqib o'tayotgandek edi. {chief} qichqirdi va Tokio oldinga siljidi.
+# Tokio, turing!
+— Yotganlar tursin, turganlar yugursin! — bu {chief}ning ovozi edi.
+
+{gate}
+
+To'qnashuv shunday qattiq bo'ldiki, birinchi qatordagilar kim kimni urganini keyin ham eslay olishmadi. Faqat bitta narsa aniq edi: hech kim <b>orqaga yurmadi</b>.
+@ yakka
+# Uch soniya
+{h1} {lead}ga yetib keldi. Uch soniya. Uch zarba.
+
+{block}
+
+— Yomon emas, — dedi {lead}. — Yana kel.
+
+{h1} yutindi. Qo'li uvishib qolgan edi. Lekin u yana <b>o'sha yo'lni</b> tanladi.
+# Orqadagi qadam
+Hamma oldinga qarab turganda, soya orqadan yurdi.
+
+{hit}
+
+{chief} yiqilganni yelkasidan ko'tarib turg'izdi:
+
+— Butunmisan?
+— Yarmim butun, — dedi u. — <b>Shu yetadi.</b>
+
+{eye}
+# Tanishuv
+— Isming? — so'radi {lead}.
+— Urib bo'lib aytaman, — dedi {h1}.
+
+{block}
+
+— Xo'sh, isming? — so'radi {lead} yana.
+
+{h1} labidagi qonni artdi va kulib yubordi: «Hali <b>urib bo'lmadim-ku</b>».
+# Ikki tomondan
+{h1} chapdan, {h2} o'ngdan. Bu harakatni ular yuz marta mashq qilgan.
+
+{block}
+
+Yuz birinchisi boshqacha chiqdi. {h2} yerdan turib, changini qoqdi:
+
+— Demak, <b>yuz ikkinchisini</b> ham sinaymiz.
+# Nigoh
+{eye}
+
+{h1} o'sha nigohga duch keldi va bir lahza oyog'i yerga yopishib qolgandek bo'ldi. Keyin {chief}ning ovozi eshitildi:
+
+— Ko'ziga qarama! <b>Qo'liga qara!</b>
+
+{hit}
+
+Bu safar {h1} yarim qadam chetlanishga ulgurdi. Faqat yarim qadam. Lekin yetdi.
+# Qalqon
+Oldinda {wall} turibdi. Undan o'tish kerak.
+
+{block}
+
+— Aylanib o'tamizmi? — so'radi {h2}.
+— Aylanadigan joy yo'q, — dedi {h1}. — Demak, <b>ichidan</b> o'tamiz.
+# Jim zarba
+Jang shovqini ichida bitta zarba bor edi, uning ovozi <b>chiqmadi</b>.
+
+{hit}
+
+Atrofdagilar nima bo'lganini faqat yiqilish ovozidan bildi.
+
+— Kim ko'rdi? — so'radi {chief}.
+
+Hech kim. {h1} mushtini siqdi: «Endi ko'raman».
+@ chaqiriq
+# Oxirgi yo'l
+Yuk mashinalari yo'lni ikki tomondan yopib kelyapti. Oralarida bitta tor tirqish qoldi.
+
+— Shahar! — baqirdi {chief} radioga. — Eshityapsanmi? <b>Tirqish hali ochiq!</b>
+
+⏳ <b>{left}dan keyin chegara yopiladi!</b> Shundan keyin yordam yuborib bo'lmaydi: qolganini chegaradagilar hal qiladi.
+# Uydagilarga
+Ko'prikdan shaharga bitta xabar ketdi. Unda uzun gap yo'q edi: «Joy bor. Yelka kerak».
+
+{don} buni eshitib, soatiga qaradi:
+
+— Ulgurishmaydi.
+
+⏳ <b>{left}dan keyin chegara yopiladi!</b> Yordam yubormoqchi bo'lsangiz, hozir yuboring: keyin kech bo'ladi.
+# Tirqish
+— Yo'lni yop, — buyurdi {don}.
+— Yana ozgina, — dedi {chief} o'ziga o'zi, shahar chiroqlariga qarab. — Yana ozgina ochiq tur...
+
+⏳ <b>{left}dan keyin chegara yopiladi!</b> Uyda o'tirgan har bir yigit hozir kerak. Yopilgach, hech kim kira olmaydi.
+# Bo'sh yelka
+{chief} safga qaradi. Ba'zi joylarda yelkalar orasida bo'shliq bor edi.
+
+— Bu joylar kimniki? — so'radi yosh yigit.
+— <b>Hali kelmaganlarniki.</b>
+
+⏳ <b>{left}dan keyin chegara yopiladi!</b> Shundan keyin yordam yuborib bo'lmaydi.
+# Motorlar eshitilyaptimi?
+Jang ichida {chief} bir soniya quloq soldi. Shahar tomondan motor ovozi kelyaptimi? Yoki bu shamolmi?
+
+— Kelishadi, — dedi u.
+
+⏳ <b>{left}dan keyin chegara yopiladi!</b> Yo'l ochiqligida yordam yuboring: keyin faqat ko'prikdagilar qoladi.
+@ yopildi
+# Eshik yopildi
+Oxirgi mashina joyiga turdi. Haydovchisi kalitni daryoga otdi.
+
+Ko'prikda faqat ular qoldi: Tokioning <b>{ours} kishisi</b> va {city}ning <b>{foe} kishisi</b>.
+
+— Endi hech qayerga shoshilmaymiz, — dedi {don}.
+— Biz shoshilmagan ham edik, — dedi {chief}.
+# Ortga yo'l yo'q
+Yo'lning ikki boshi ham berk. Endi ko'prik orol bo'lib qoldi: <b>{ours} kishi</b> bir qirg'og'ida, <b>{foe} kishi</b> ikkinchisida.
+
+Kimdir telefonini o'chirdi. Uydagilarga aytadigan gapini <b>keyinga</b> qoldirdi.
+
+— Tayyormisizlar? — so'radi {chief}. Javob bir ovozda keldi.
+# Qulf
+Temir temirga tegdi. Yo'l yopildi.
+
+{chief} ortiga qaradi: <b>{ours} kishi, {gangs} ta to'da</b>. Bugun shular bor. Bugun shular <b>yetishi kerak</b>.
+
+Qarshida {foe} kishi. {don} paltosini yelkasidan tushirdi va hech kimga bermay, yerga tashladi.
+# Endi faqat biz
+— Yana kimdir keladimi? — so'radi yosh yigit.
+— Yo'q, — dedi {chief}. — Kelganlar shu.
+
+U safni ko'zdan kechirdi. <b>{ours} kishi.</b> Qarshida <b>{foe} kishi</b>.
+
+— Bilasanmi, — dedi yigit, — negadir endi <b>qo'rqinchli emas</b>.
+@ kuchlar
+# 
+Shu payt ko'prik ustida havo qizidi va kuchlar birin-ketin uyg'ondi:
+# 
+Asfaltdagi mayda toshlar titray boshladi. Ikki tomonda ham sirli kuchlar yonyapti:
+# 
+Shamol to'xtadi. Keyin hammasi bir vaqtda portladi:
+# 
+Jangchilarning ko'zi yondi. Endi bu oddiy mushtlashuv emas:
+# 
+Yaqin turganlar bir qadam orqaga ketdi: personajlar kuchini ochdi!
+@ bo'ron
+# Ko'z ochib bo'lmaydi
+Chang, tutun, tuman. Uch qadam narida turgan odam ham soyaga aylandi.
+
+— Kim bor?! — baqirdi {chief}.
+
+Javob o'rniga zarba keldi. U zarbani qaytardi va qarshisidagi <b>{don}</b> ekanini ovozidan tanidi.
+# Bitta nafas
+Bir lahza hamma bir vaqtda nafas oldi. Yuzlab ko'krak bir vaqtda ko'tarildi va tushdi.
+
+{lead} buni eshitib, ko'zini yumdi:
+
+— Yaxshi ovoz.
+
+Keyin nafas tugadi. Ikki saf qolgan hamma narsasi bilan <b>bir-biriga otildi</b>.
+# Oyoqda qolganlar
+Endi saf ham, tartib ham yo'q. Faqat oyoqda turganlar va turmoqchi bo'layotganlar bor.
+
+{h1} kimningdir qo'lidan tortib turg'izdi. Kimligini bilmaydi. {h2} yelkasini tutdi. Kimga ekanini bilmaydi.
+
+— Yana bir marta! — degan ovoz keldi. <b>Ikkala tomondan.</b>
+# Yuzma-yuz
+{chief} va {don} yana uchrashdi. Bu safar gapirishga ikkalasining ham kuchi yetmasdi.
+
+Bosh irg'ashdi. Go'yo eski tanishlardek.
+
+Yonlarida {lead} bilan {h1} to'qnashdi va zarb to'lqini changni bir soniyaga <b>ikkiga yordi</b>. Keyin u yana yopildi.
+# Sanoqdan adashish
+Kimdir zarbalarni sanab turgan edi. Uch yuzdan keyin adashdi.
+
+{wall} yiqildi va turdi. {h2} yiqildi va turdi. Shu ko'prikda bugun eng ko'p takrorlangan harakat <b>turish</b> edi.
+
+— Qachon tugaydi bu? — so'radi kimdir.
+— Kimdir turmay qolganda, — dedi {lead}.
+# Tongga oz qoldi
+Sharqda osmon bir oz oqardi. Uni faqat yotganlar ko'rdi.
+
+— Tong otyapti, — dedi biri.
+— Ulguramizmi? — so'radi ikkinchisi.
+— Nimaga?
+— <b>Ko'rishga.</b>
+
+{chief}ning ovozi changni yorib o'tdi: «Oxirigacha!»
+# Bir qarich
+{lead}ning mushti {h1}ning yuziga <b>bir qarich</b> qolganda to'sildi: {h2} ikki qo'li bilan osilib olgan edi.
+
+— Yetib keldingmi?
+— Kech qoldimmi?
+— Aynan vaqtida.
+
+Uchalasi ham changga singib ketdi.
+@ so'nggi
+# Oxirgi qadam
+{lead} oldinga yurdi. Yo'lida hech kim qolmagandek edi.
+
+Keyin bittasi turdi. Yana biri. {h1}. {h2}. Kaltagi yo'q, kuchi yo'q, faqat <b>turibdi</b>.
+
+— Yana o'shalarmi? — dedi {lead}.
+— Yana o'shalar, — dedi {chief}.
+
+U mushtini ko'tardi. Ular ham.
+
+<b>Keyin nima bo'lganini chang yashirdi.</b>
+# Ikki soya
+Quyosh chiqishiga bir daqiqa. Chang ichida ikki soya: {chief} va {don}.
+
+Biri qo'l ko'tardi. Ikkinchisi ham.
+
+Uzoqdan qarasa, xuddi salomlashayotgandek edi.
+
+Zarba ovozi daryo bo'ylab uzoqqa ketdi va qaytib keldi.
+
+<b>Soyalardan biri tebrandi. Qaysi biri?</b>
+# Jimlik
+Birdan hammasi tindi. Kaltaklar ham, motorlar ham, shamol ham.
+
+Shunday jimlik ediki, daryodagi baliqning sakragani eshitildi.
+
+— Tugadimi? — so'radi kimdir.
+
+Chang ichidan <b>bitta qadam tovushi</b> kelyapti. Og'ir. Sekin. Yaqinlashyapti.
+
+<b>Kim kelyapti?</b>
+# Kaltak tushdi
+Kimningdir qo'lidan kaltak tushdi. U asfaltga urildi, dumaladi va panjaraga tegib to'xtadi.
+
+{h1} unga qaradi. {lead} ham. Ikkalasining ham qo'li bo'sh edi.
+
+— Mushtdan boshlagandik, — dedi {lead}.
+— Musht bilan tugatamiz, — dedi {h1}.
+
+Oxirgi to'qnashuv. Butun ko'prik ko'zini yumdi.
+
+<b>Ochsa, nimani ko'radi?</b>
+# Eng uzun soniya
+Aytishadiki, o'sha soniyada shahardagi hamma soat to'xtab qolgan.
+
+{chief}ning mushti havoda. {don}niki ham. {lead} burilyapti. {h2} sakrayapti. {wall} yiqilyaptimi yoki turyaptimi, bilib bo'lmaydi.
+
+Keyin soniya tugadi va hamma ovoz <b>bir vaqtda</b> keldi.
+
+<b>Chang tarqaladi. Hozir.</b>
+# Ko'prik eslab qoladi
+Yillar o'tib bu kechani har kim o'zicha aytib beradi. Biri «yomg'ir yog'ayotgan edi» deydi, boshqasi «oy to'lin edi».
+
+Lekin bitta narsani hamma bir xil eslaydi: {chief} qichqirdi, {don} qichqirdi va ikki shahar <b>oxirgi marta</b> bir-biriga urildi.
+
+Keyin oq chang. Keyin jimlik.
+
+<b>Keyin kimningdir oyoqqa turgani.</b>
+# Qo'l
+Chang ichidan bitta qo'l ko'tarildi. Qonga belangan, titrayotgan, ochiq kaft.
+
+U panjarani ushladi. Tortildi. Egasi tura boshladi.
+
+Tokio safi nafasini yutdi. {city} safi ham.
+
+— Bu kim?.. — pichirladi {h2}.
+
+Quyoshning birinchi nuri o'sha yuzga tushdi.
+
+<b>Va hamma uni ko'rdi.</b>

@@ -425,6 +425,9 @@ async def battle(bot, inv, rec):
     await db.run("UPDATE invasion SET result=? WHERE id=?", "win" if win else "lose", inv["id"])
     foe_down = sum(1 for u in men(foe_u) if u["hp"] <= 0)
     bosses = opts_of(inv)["heroes"]
+    from . import stroll
+    if INV_TRIO[0] in bosses:
+        await stroll.remember(inv["id"], leads)
     fell = [u["hero"]["key"] for u in foe_u if u.get("hero") and u["hp"] <= 0 and u["hero"]["key"] != INV_TRIO[0]] + ([INV_TRIO[0]] if face == "beat" else [])
 
     sent, power = {}, {}
@@ -1060,6 +1063,8 @@ async def undo(bot, iid, take=False) -> dict:
         out = await give_back(bot, rec, take)
     await db.run("DELETE FROM inv_undo WHERE inv_id=?", inv["id"])
     await forget(bot, inv["id"])
+    from .stroll import forget as unmeet
+    await unmeet(inv["id"])
     for o in await undoable():          # keyingi bosqinda ketgan ko'cha bu bosqin zarari bilan yozilgan: u ham tuzatiladi
         other = await record(o) if o["id"] > inv["id"] else None
         for s in other["streets"] if other else []:

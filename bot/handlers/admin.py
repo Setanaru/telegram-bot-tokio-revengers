@@ -9,7 +9,7 @@ from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, FSInputFile, Message
 
-from .. import bank, clash, db, demote, discount, festival, flash, game, heroes, news, progress, raiders, season, staff, warplan, world
+from .. import bank, clash, db, demote, discount, festival, flash, game, heroes, news, progress, raiders, season, staff, stroll, warplan, world
 from .. import msg as msg_
 from ..chats import CHATS
 from ..config import ADMIN_IDS
@@ -69,7 +69,7 @@ async def section(k) -> tuple:
                  f"💥 x2 daromad: {game.left(x2) + ' qoldi' if x2 > 0 else 'o`chiq'}", f"🏮 Festivallar: {'yoniq' if await festival.enabled() else 'o`chiq'}",
                  f"🎩 Don: {esc(don['gang']) if don else esc(held['don']) + ' (bosib olgan)' if held else 'yo`q'}"]
         rows = [war_buttons(on)]
-        btn = ([] if on else [("🔥 Cheksiz", "adm_war:99")]) + [("🗓 Urush jadvali", "adm_sched"), ("💥 x2", "adm_x2"), ("🚨 Bosqin", "adm_inv"), ("🥷 Bezorilar", "adm_raid"), ("🐍 Kisaki", "adm_kis"),
+        btn = ([] if on else [("🔥 Cheksiz", "adm_war:99")]) + [("🗓 Urush jadvali", "adm_sched"), ("💥 x2", "adm_x2"), ("🚨 Bosqin", "adm_inv"), ("🥷 Bezorilar", "adm_raid"), ("🐍 Kisaki", "adm_kis"), ("🚶 Uchlik", "adm_uch"),
                                                                  ("🏮 Festival", "adm_fest"), ("🚫 Don olish", "adm_donx") if don else ("🎩 Yangi Don", "adm_don")]
     elif k == "pl":
         lines = [f"👥 Jami: {await db.val('SELECT COUNT(*) FROM players WHERE banned=0')} o'yinchi", f"🏙 Egasiz ochiq ko'chalar: {await game.open_count()}",
@@ -313,6 +313,26 @@ async def cb_raid_off(cb: CallbackQuery):
         await log(cb.from_user.id, f"Mayda bezorilar qaytarildi: {n} guruh")
     await alert(cb, f"↩️ {n} ta guruh qaytarildi." if n else "Ko'chada bezorilar yo'q.")
     await show(cb, *await section("ev"))
+
+
+@router.callback_query(F.data.regexp(r"^adm_uch(:[01])?$"))
+async def cb_stroll(cb: CallbackQuery):
+    """🚶 Uchlik shaharda: boshlash (1), to'xtatish (0)."""
+    act, on = cb.data[8:], await stroll.now_on()
+    if act == "1" and not on:
+        why = await stroll.begin(cb.bot)
+        if not why:
+            await log(cb.from_user.id, "Uchlik shaharga chiqdi")
+        await alert(cb, why or f"Uchlik {STROLL_MIN} daqiqaga shaharga chiqdi, guruhga xabar ketdi.")
+    elif act == "0" and on:
+        await stroll.finish(cb.bot, on)
+        await log(cb.from_user.id, "Uchlik shahardan chiqarildi")
+    on = await stroll.now_on()
+    text = (f"🚶 <b>Uchlik shaharda</b>\n\nHar {STROLL_EVERY} daqiqada bitta to'daning personaji bilan mushtlashadi. Bitta to'daga ikki marta tegmaydi.\n"
+            f"• 🤕 Personaj {STROLL_REST_H} soat dam oladi\n• 📉 {STROLL_WEAK_DAYS} kun ko'rsatkichlari −{round(STROLL_WEAK * 100)}%\n• Odam, pul va ko'chaga tegilmaydi\n"
+            "• Hammasi guruhga hikoya bo'lib chiqadi, kanalga chiqmaydi\n\n"
+            + (f"🟢 Hozir ko'chada: yana {game.left(max(60, on['end'] - game.now()))}\n🥊 Mushtlashgani: {len(on['log'])} ta to'da" if on else "⚪️ Hozir shaharda emas"))
+    await show(cb, text, [[("⏹ To'xtatish", "adm_uch:0"), ("🔄 Yangilash", "adm_uch")] if on else [(f"▶️ {STROLL_MIN} daqiqaga chiqarish", "adm_uch:1")], [("🛠 Admin panel", "adm")]])
 
 
 @router.callback_query(F.data == "adm_home")

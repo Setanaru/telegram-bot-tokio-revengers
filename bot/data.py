@@ -655,6 +655,10 @@ HERO_COST, HERO_COST_PRO, HERO_COST_RARE = 200, 1000, 2000      # bepul, premium
 HERO_FOOD = 500                          # 0% dan 100% gacha to'ydirish; 100% dan 0% gacha 24 soatda tushadi
 HERO_MIN_FOOD = 35                       # qorni shu foizdan kam bo'lsa, hujum va himoyaga yaramaydi
 HERO_REST_H = 4                          # yiqilgan personaj shuncha soat dam oladi
+# 🚶 Uchlik shaharda (stroll.py): bir soat davomida har necha daqiqada bitta to'da personaji bilan mushtlashadi
+STROLL_MIN, STROLL_EVERY = 60, 5
+STROLL_REST_H, STROLL_WEAK_DAYS, STROLL_WEAK = 24, 3, 0.10      # yaralangani shuncha soat dam oladi, shuncha kun ko'rsatkichlari shuncha pasayadi
+STROLL_AUTO = (1798560000, 1798563600)                          # bir martalik: 2026-12-29 21:00–22:00 (Toshkent)
 HERO_SLOTS = {"weapon": "🗡 Qurol", "armor": "🧥 Kiyim", "charm": "📿 Tumor"}
 HERO_SLOT_INFO = {"weapon": "o'z zarbasi", "armor": "o'z joni", "charm": "yigitlarga buff"}
 ARTIFACTS = {      # tumor bonusi — buff o'sishining ulushi (HERO_LEAD_SHARE bilan birga 1.0 dan oshmasin)

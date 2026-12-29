@@ -3,7 +3,7 @@ import asyncio
 import logging
 import random
 
-from . import bank, book, db, don, festival, game, heroes, invasion, kisaki, msg, news, premium, quiz, raiders, season, warplan, watch
+from . import bank, book, db, don, festival, game, heroes, invasion, kisaki, msg, news, premium, quiz, raiders, season, stroll, warplan, watch
 from .data import *  # noqa: F401,F403
 from .progress import day_key, local, reward, today, track, week_key
 
@@ -255,7 +255,7 @@ async def daily_backup():
 
 
 async def tick(bot):
-    for job in (invasion.tick, finish_missions, raiders.tick, heroes.tick, war_schedule, don.tick, kisaki.tick, rollover, comeback, rescue_stuck, season.tick, news.tick, festival.tick, bank.tick, watch.tick):
+    for job in (invasion.tick, finish_missions, raiders.tick, heroes.tick, war_schedule, don.tick, kisaki.tick, stroll.tick, rollover, comeback, rescue_stuck, season.tick, news.tick, festival.tick, bank.tick, watch.tick):
         try:
             await job(bot)
         except Exception:

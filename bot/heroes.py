@@ -80,6 +80,8 @@ def stats(h, raid=False) -> dict:
     peak = 1 + raid * HERO_PEAK.get(h["key"], 0) * ((level(h) - 1) / (HERO_STAT_MAX * len(HERO_STATS))) ** 3      # oxirgi darajalarda keskin ochiladi
     s = {"atk": b["atk"] * (1 + HERO_STEP * h["atk"] + art(h, "weapon")) * peak, "hp": b["hp"] * (1 + HERO_STEP * h["hp"] + art(h, "armor")) * peak,
          "def": b["def"] + HERO_DEF_STEP * h["def"], "agi": b["agi"] + HERO_AGI_STEP * h["agi"], "iq": b["iq"] + HERO_IQ_STEP * h["iq"]}
+    if h.get("weak_until", 0) > game.now():         # uchlik bilan mushtlashgan (stroll.py)
+        s = {k: v * (1 - STROLL_WEAK) for k, v in s.items()}
     # odamlar kuchi bilan bir xil formulada (game.unit_power)
     s["pw"] = game.strength(s["atk"], s["hp"], s["def"], s["agi"])
     return s

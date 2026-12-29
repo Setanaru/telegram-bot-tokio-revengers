@@ -126,7 +126,7 @@ async def terr_view(cb, player, t):
     if t["shield_until"] > game.now():
         lines.append(f"🕊 Tinchlik: yana {game.left(t['shield_until'] - game.now() + 59)} hujum qilib bo'lmaydi")
     for a in await db.all("SELECT * FROM attacks WHERE territory_id=? AND done=0 ORDER BY arrive_at, id LIMIT 8", t["id"]):
-        att = await game.get_player(a["attacker_id"])
+        att = await game.attacker(a)
         lines.append(f"\n🚨 <b>{esc(att['gang'])}</b>: {game.attack_state(a, t)}")
     r = await raiders.incoming(t["id"])
     if r:

@@ -5,8 +5,9 @@ offer — kuchlilarga taklif, rozilarga uch marta odam va pul; ready — urush k
 crowned — Don yiqildi, xiyonatga oz qoldi; throne — Kisaki Shibuya chorrahasida. O'yinchilar uni jangda haydaguncha turadi.
 Kisaki bergan odam — members.secret=1: jangda boshqalar qatori, lekin reyting, mavsum ochkosi va profildagi kuchda sanalmaydi, oziq yemaydi."""
 import json
+import random
 
-from . import db, game, msg
+from . import db, game, heroes, msg
 from .config import ADMIN_IDS
 from .data import *  # noqa: F401,F403
 
@@ -34,7 +35,7 @@ async def deal(uid):
 
 async def partners() -> list:
     """Bitim tuzganlar, uydagi kuchi bo'yicha (Kisaki odamlari ham kiradi)."""
-    return await db.all(f"SELECT d.*, p.gang, p.name, (SELECT COALESCE(SUM({game.POWER_SQL}),0) FROM members m WHERE m.owner_id=d.user_id AND m.status='home') pw "
+    return await db.all(f"SELECT d.*, p.gang, p.name, p.username, (SELECT COALESCE(SUM({game.POWER_SQL}),0) FROM members m WHERE m.owner_id=d.user_id AND m.status='home') pw "
                         "FROM kisaki_deals d JOIN players p ON p.user_id=d.user_id WHERE d.state='in' AND p.banned=0 ORDER BY pw DESC, d.user_id")
 
 
@@ -47,7 +48,25 @@ async def candidates(n) -> list:
 
 async def ordered(uid, tid) -> bool:
     """Kisaki shu odamga shu ko'chani urishni buyurganmi (hududi to'la bo'lsa ham hujum qila oladi)."""
-    return bool(await db.val("SELECT 1 FROM kisaki_jobs WHERE user_id=? AND territory_id=? AND sent=1", uid, tid))
+    return bool(await db.val("SELECT 1 FROM kisaki_jobs WHERE user_id=? AND territory_id=? AND sent>0", uid, tid))
+
+
+async def mask(uid, t) -> str:
+    """Kisaki rejasi bo'yicha Donga hujum qilayotgan sherikning soxta to'da nomi ('' — oddiy hujum)."""
+    s = await state()
+    if not s or s["stage"] != "strike" or t["owner_id"] != s["don"]:
+        return ""
+    return await db.val("SELECT alias FROM kisaki_deals WHERE user_id=? AND state='in'", uid) or ""
+
+
+async def new_masks():
+    """Har zarbadan oldin sheriklarga yangi soxta nom: oldingisi ham, haqiqiy to'daniki ham takrorlanmaydi."""
+    busy = {r["gang"].lower() for r in await db.all("SELECT gang FROM players")} | {r["alias"].lower() for r in await db.all("SELECT alias FROM kisaki_deals")}
+    crew = await partners()
+    names = random.sample(KIS_MASKS, len(KIS_MASKS))
+    names.sort(key=lambda n: n.lower() in busy)
+    for d, name in zip(crew, names):
+        await db.run("UPDATE kisaki_deals SET alias=? WHERE user_id=?", name, d["user_id"])
 
 
 async def tell_admins(bot, text):
@@ -112,9 +131,12 @@ async def answer(bot, uid, yes) -> str:
     if not await db.change("UPDATE kisaki_deals SET state='in', at=? WHERE user_id=? AND state='offer' AND (SELECT COUNT(*) FROM kisaki_deals WHERE state='in')<?", now(), uid, s["most"]):
         return late
     await ship(bot, s, await deal(uid))
+    p, n = await game.get_player(uid), await db.val("SELECT COUNT(*) FROM kisaki_deals WHERE state='in'")
+    await tell_admins(bot, f"🤝 <b>{esc(p['gang'])}</b> ({esc(p['name'])}" + (f", @{esc(p['username'])}" if p["username"] else "") + f") bitimga rozi bo'ldi. Sheriklar: {n}/{s['most']}")
     if await db.val("SELECT COUNT(*) FROM kisaki_deals WHERE state='in'") >= s["most"]:
         await db.run("UPDATE kisaki_deals SET state='late' WHERE state='offer'")
     return (f"{WHO}\n\n— To'g'ri tanlov. Ko'chadagi mayda bezorilar mening gapimni eshitadi, endi ular senga ishlaydi. Birinchi guruh yo'lga chiqdi.\n\n"
+            "Esingda tut: <b>bitimdan qaytish yo'q.</b> Vaqti kelganda buyruqni bajarmasang, odamlaringni o'zim olib chiqaman.\n\n"
             "Ularni men boqaman, reytingda ham ko'rinmaydi: <b>hech kim kuchingni bilmasin</b>. Yana yozaman.")
 
 
@@ -189,6 +211,8 @@ async def strike(bot, s) -> str:
     if not jobs:
         return "Dondan boshqa sherik yo'q."
     at, boss = now() + KIS_PREP_MIN * 60, await game.get_player(don)
+    await new_masks()
+    masks = {d["user_id"]: d["alias"] for d in await partners()}
     await db.run("DELETE FROM kisaki_jobs")
     await db.many("INSERT INTO kisaki_jobs(user_id, territory_id, at) VALUES(?,?,?)", [(u, t, at + sec) for u, t, sec in jobs])
     await save(s | {"stage": "strike", "h": at, "don": don, "tries": s["tries"] + 1, "war": int(await db.get_setting("war_start", 0) or 0)})
@@ -201,7 +225,8 @@ async def strike(bot, s) -> str:
                              + (f", {t['barricade_level']}-darajali to'siq" if t["barricade_hp"] > 0 else "")))
         await game.notify(bot, uid, f"{WHO}\n\n— Vaqt keldi. Nishon: <b>Tokio Doni {esc(boss['gang'])}</b>.\n\nU kuchli, lekin <b>hamma joyda birdan tura olmaydi</b>. Hududlariga bir vaqtda uramiz. "
                                     "U faqat Shibuyani qutqarishga shoshiladi. O'sha payt qolganlari bizniki.\n\n🗺 <b>Sening vazifang</b>\n" + "\n".join(lines)
-                                    + "\n\nOdamlarni uyga yig'. Aniq paytida signal beraman.")
+                                    + f"\n\n🎭 Jangda seni tanishmaydi: Donga hujumda to'dang <b>«{esc(masks[uid])}»</b> deb ko'rinadi. Lekin olib qolgan ko'chang ro'yxatda o'z noming bilan turadi, taxtni olsang ham niqob yechiladi."
+                                    + f"\n\nOdamlarni uyga yig'. Aniq paytida signal beraman. Shundan keyin {KIS_FORCE_MIN} daqiqada o'zing chiqmasang, <b>hamma odaming va personajlaringni</b> o'zim olib chiqaman.")
     await tell_admins(bot, f"Zarba rejasi tarqatildi: {len(set(u for u, _, _ in jobs))} ta sherik, {len(set(t for _, t, _ in jobs))} ta nishon. {KIS_PREP_MIN} daqiqadan keyin boshlanadi.")
     return ""
 
@@ -210,11 +235,45 @@ async def signals(bot, s):
     from .ui import kb
     for j in await db.all("SELECT * FROM kisaki_jobs WHERE sent=0 AND at<=? ORDER BY at", now()):
         t = await game.get_territory(j["territory_id"])
-        await db.run("UPDATE kisaki_jobs SET sent=1 WHERE id=?", j["id"])
+        await db.run("UPDATE kisaki_jobs SET sent=1, at=? WHERE id=?", now(), j["id"])
         if t["owner_id"] != s["don"]:
             continue
-        await game.notify(bot, j["user_id"], f"{WHO}\n\n— <b>HOZIR!</b> " + ("Don charchadi. <b>Taxtni ol!</b>" if t["special"] else "Hamma birdan uradi, kechikma!")
+        await game.notify(bot, j["user_id"], f"{WHO}\n\n— <b>HOZIR!</b> {KIS_FORCE_MIN} daqiqang bor, bo'lmasa odamlaringni o'zim olib chiqaman. " + ("Don charchadi. <b>Taxtni ol!</b>" if t["special"] else "Hamma birdan uradi, kechikma!")
                           + f"\n\n🎯 {esc(game.tfull(t))}", kb([[("⚔️ Hujum qilish", f"ac:{t['id']}:0:0:0:0")]]))
+
+
+@db.tagged("kisaki")
+async def force(bot, s):
+    """Signalga KIS_FORCE_MIN daqiqada javob bermagan sherik o'rniga Kisaki o'zi hujum boshlaydi: uydagi va postdagi hamma odam, hamma tayyor personaj."""
+    todo = {}
+    for j in await db.all("SELECT * FROM kisaki_jobs WHERE sent=1 AND at<=? ORDER BY id", now() - KIS_FORCE_MIN * 60):
+        t, p = await game.get_territory(j["territory_id"]), await game.get_player(j["user_id"])
+        obeyed = await db.val("SELECT 1 FROM attacks WHERE attacker_id=? AND territory_id=? AND created>=?", j["user_id"], t["id"], s["h"] - KIS_PREP_MIN * 60)
+        if obeyed or p["banned"] or t["owner_id"] != s["don"] or j["at"] < now() - (KIS_FORCE_MIN + KIS_RETRY_MIN) * 60:
+            await db.run("UPDATE kisaki_jobs SET sent=2 WHERE id=?", j["id"])
+        elif not await game.attack_block(p, t, await game.get_player(s["don"])):
+            todo.setdefault(j["user_id"], []).append((j["id"], t))
+    for uid, jobs in todo.items():
+        # postdagilar ham boradi, faqat hozir jang ketayotgan ko'chadagilar qoladi
+        for x in ("members", "heroes"):
+            await db.run(f"UPDATE {x} SET status='home', territory_id=NULL, until={'NULL' if x == 'members' else 0} WHERE {'owner_id' if x == 'members' else 'user_id'}=? AND status='guard' "
+                         "AND territory_id NOT IN (SELECT territory_id FROM attacks WHERE done=0 AND fight>0)", uid)
+        home, squad = await game.home_counts(uid), sorted(await heroes.ready(uid), key=lambda h: -heroes.stats(h)["pw"])
+        for i, (jid, t) in enumerate(jobs):
+            units = {u: n // len(jobs) + (i < n % len(jobs)) for u, n in home.items()}       # bir nechta ko'cha bo'lsa, teng bo'linadi
+            p = await game.get_player(uid)
+            ok, _, aid = await game.launch_attack(p, t["id"], units, force=True)
+            if not ok:
+                continue
+            await db.run("UPDATE kisaki_jobs SET sent=3 WHERE id=?", jid)
+            mine = squad[i::len(jobs)]
+            for h in mine:
+                await db.run("UPDATE heroes SET status='attack', attack_id=? WHERE id=? AND status='home'", aid, h["id"])
+            await game.alarm(bot, p, t, aid)
+            who = f"👥 {game.count_str(units)}" + (f"\n🦸 {', '.join(heroes.name(h) for h in mine)}" if mine else "")
+            await game.notify(bot, uid, f"{WHO}\n\n— Buyruq berdim, bajarmading. <b>Bitimdan qaytish yo'q.</b> Odamlaringni o'zim olib chiqdim.\n\n🎯 {esc(game.tfull(t))}\n{who}\n"
+                                        f"⏱ {WAR_TRAVEL_MIN} daqiqada yetib boradi. Omon qolganlar jangdan keyin uyga qaytadi.")
+            await tell_admins(bot, f"<b>{esc(p['gang'])}</b> buyruqni bajarmadi, Kisaki uning o'rniga hujum boshladi.\n🎯 {esc(game.tfull(t))}\n{who}")
 
 
 async def follow(bot, s):
@@ -231,7 +290,9 @@ async def follow(bot, s):
         await db.run("DELETE FROM kisaki_jobs")
         await save(s | {"stage": "ready"})
         return
-    await signals(bot, s)
+    if await game.war_enabled():        # Kisaki faqat urush paytida buyruq beradi
+        await signals(bot, s)
+        await force(bot, s)
     left = await db.val("SELECT COUNT(*) FROM kisaki_jobs WHERE sent=0")
     last = await db.val("SELECT MAX(at) FROM kisaki_jobs") or 0
     if (await game.war_enabled() and (left or now() < last + KIS_LAST_MIN * 60)) or await game.active_attack_on(hq["id"]):

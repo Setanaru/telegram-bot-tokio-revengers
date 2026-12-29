@@ -46,6 +46,12 @@ async def get_player(uid):
     return await db.one("SELECT * FROM players WHERE user_id=?", uid)
 
 
+async def attacker(a):
+    """Hujumchi jangda qanday ko'rinsa, shunday: soxta nom bilan kelgan bo'lsa, nomi ham, sardor ismi ham soxta."""
+    p = await get_player(a["attacker_id"])
+    return p | {"gang": a["alias"], "name": a["alias"]} if p and a["alias"] else p
+
+
 async def get_player_by_gang(gang):
     return await db.one("SELECT * FROM players WHERE gang=? COLLATE NOCASE", gang.strip())
 
@@ -800,14 +806,14 @@ def force(p, counts) -> float:
 
 
 def arm(a) -> None:
-    """Hujumchilar safi hamma bufflari bilan: a["m"] odamlar, a["p"] sardor, a["h"] yetakchi personaj -> a["u"]."""
+    """Hujumchilar safi hamma bufflari bilan: a["m"] odamlar, a["p"] sardor, a["h"] personajlar -> a["u"]."""
     from . import heroes
     riders = sorted([m for m in a["m"] if m["type"] != "mopedchi"], key=lambda m: -UNITS[m["type"]]["atk"])
     bikes = ["kuchli"] * a["b_kuchli"] + ["kocha"] * a["b_kocha"] + ["eski"] * a["b_eski"]
     bonus = {m["id"]: BIKES[b]["bonus"] for m, b in zip(riders, bikes)}
     a["u"] = [make_unit(m, bonus.get(m["id"], 1.0), a["p"]) for m in a["m"]]
-    if a["h"]:
-        heroes.join(a["h"], a["u"])
+    for h in a["h"]:
+        heroes.join(h, a["u"])
 
 
 async def defenders(t, weak=True):
@@ -906,8 +912,8 @@ async def attacks_out(uid) -> int:
 ATTACKS_FULL = f"Birdaniga ko'pi bilan {ATTACKS_MAX} ta hujum yuborsa bo'ladi. Yuborgan odamlaringizdan biri qaytishini kuting."
 
 
-async def launch_attack(p, tid, counts, hero=0):
-    """Hujumni boshlaydi. (ok, xabar, attack_id)"""
+async def launch_attack(p, tid, counts, hero=0, force=False):
+    """Hujumni boshlaydi. (ok, xabar, attack_id). force — Kisaki buyrug'i: hujumlar soni va mototsikl cheklamaydi."""
     uid = p["user_id"]
     if not await war_enabled():
         return False, "Urush hozir yopiq.", None
@@ -918,7 +924,7 @@ async def launch_attack(p, tid, counts, hero=0):
     reason = await attack_block(p, t, owner)
     if reason:
         return False, reason, None
-    if await attacks_out(uid) >= ATTACKS_MAX:
+    if not force and await attacks_out(uid) >= ATTACKS_MAX:
         return False, ATTACKS_FULL, None
     from . import kisaki
     if not t["special"] and await slots_used(uid) >= MAX_TERRITORIES and not await kisaki.ordered(uid, tid):
@@ -937,16 +943,16 @@ async def launch_attack(p, tid, counts, hero=0):
         return False, "Bu personaj hozir band, dam olyapti yoki och.", None
     need = sum(n for u, n in counts.items() if u != "mopedchi")
     fb = await free_bikes(p)
-    if need > sum(fb.values()):
+    if need > sum(fb.values()) and not force:
         return False, f"Mototsikl yetarli emas: {need} ta kerak, bo'shi {sum(fb.values())} ta.", None
     used = {}
     for k in BIKE_BEST_FIRST:
         used[k] = min(fb[k], need)
         need -= used[k]
     ts = now()
-    aid = await db.run("INSERT INTO attacks(attacker_id, defender_id, territory_id, arrive_at, b_eski, b_kocha, b_kuchli, created) "
-                       "VALUES(?,?,?,?,?,?,?,?)", uid, t["owner_id"], tid, ts + WAR_TRAVEL_MIN * 60,
-                       used["eski"], used["kocha"], used["kuchli"], ts)
+    aid = await db.run("INSERT INTO attacks(attacker_id, defender_id, territory_id, arrive_at, b_eski, b_kocha, b_kuchli, created, alias) "
+                       "VALUES(?,?,?,?,?,?,?,?,?)", uid, t["owner_id"], tid, ts + WAR_TRAVEL_MIN * 60,
+                       used["eski"], used["kocha"], used["kuchli"], ts, await kisaki.mask(uid, t))
     for u, n in counts.items():
         if n:
             await db.run("UPDATE members SET status='attack', attack_id=? WHERE id IN "
@@ -959,6 +965,21 @@ async def launch_attack(p, tid, counts, hero=0):
         await db.run("UPDATE players SET shield_until=? WHERE user_id=?", p["shield_base"], uid)
     await track(uid, "attack")
     return True, "ok", aid
+
+
+async def alarm(bot, p, t, aid):
+    """Hudud egasiga: unga hujum yo'lga chiqdi."""
+    from .ui import kb
+    defender = await get_player(t["owner_id"]) if t["owner_id"] else None
+    if not defender:
+        return
+    a = await db.one("SELECT alias, (SELECT COUNT(*) FROM members m WHERE m.attack_id=attacks.id) c FROM attacks WHERE id=?", aid)
+    await notify(bot, defender["user_id"],
+                 f"🚨 <b>HUJUM!</b>\n\n<b>{esc(a['alias'] or p['gang'])}</b> to'dasi bikelarini minib "
+                 f"<b>{esc(tname(t))}</b> hududingizga yo'lga chiqdi!\n"
+                 f"👥 Hujumchilar: {a['c']} kishi\n"
+                 f"⏱ {WAR_TRAVEL_MIN} daqiqadan keyin yetib keladi, jang {FIGHT_SEC // 60} daqiqa davom etadi.\n"
+                 f"🛡 Hozir hududda: {len(await guards_at(t['id']))} qo'riqchi", kb(defence_rows(defender, t["id"], aid)))
 
 
 def bed_price(beds) -> int:
@@ -1142,7 +1163,7 @@ async def arrive(bot, a, ts):
     tid = a["territory_id"]
     t = await get_territory(tid)
     owner = await get_player(t["owner_id"]) if t["owner_id"] else None
-    a["p"] = me = await get_player(a["attacker_id"])
+    a["p"] = me = await attacker(a)
     crew = await db.val("SELECT COUNT(*) FROM members WHERE attack_id=? AND status='attack'", a["id"])
     why = await bounce(bot, a, t, owner) if crew else "yo'lda hech kim qolmadi."
     if why:
@@ -1160,8 +1181,7 @@ async def arrive(bot, a, ts):
     await db.run("UPDATE attacks SET fight=? WHERE id=?", end, a["id"])
     if end <= ts:       # bot o'chib turgan: natija shu zahoti chiqadi
         return
-    others = await db.all("SELECT p.* FROM attacks x JOIN players p ON p.user_id=x.attacker_id "
-                          "WHERE x.territory_id=? AND x.done=0 AND x.fight>0 AND x.id!=?", tid, a["id"])
+    others = [await attacker(x) for x in await db.all("SELECT * FROM attacks WHERE territory_id=? AND done=0 AND fight>0 AND id!=?", tid, a["id"])]
     mates = [x for x in others if same_alliance(x, me)]
     foes = [esc(x["gang"]) for x in others if x not in mates] + ([esc(owner["gang"])] if owner else [esc(npc_name(t))] if npc_counts(t) else [])
     clock = f"⏱ Jang tugashiga: {mmss(end - ts)}"
@@ -1193,7 +1213,7 @@ async def warn_next(bot, tid, was):
     lines, first = [], None
     for a in await db.all("SELECT a.*, (SELECT COUNT(*) FROM members m WHERE m.attack_id=a.id AND m.status='attack') crew "
                           "FROM attacks a WHERE territory_id=? AND done=0 ORDER BY arrive_at, id", tid):
-        a["p"] = p = await get_player(a["attacker_id"])
+        a["p"] = p = await attacker(a)
         why = await bounce(bot, a, t, owner)
         if why:             # ko'chani ittifoqdoshi yoki himoyadagi yangi to'da oldi — behuda yurmaydi
             await go_back(bot, a, t, why)
@@ -1223,9 +1243,9 @@ async def resolve_attack(bot, aid):
     live = []
     for a in await db.all("SELECT * FROM attacks WHERE territory_id=? AND done=0 AND arrive_at<? ORDER BY arrive_at, id",
                           tid, first["fight"] or first["arrive_at"] + FIGHT_SEC):
-        a["h"] = await heroes.leader_of(a["id"])
+        a["h"] = await heroes.crew_of(a["id"])
         await db.run("UPDATE attacks SET done=1 WHERE id=?", a["id"])
-        a["p"] = await get_player(a["attacker_id"])
+        a["p"] = await attacker(a)
         a["m"] = await db.all("SELECT * FROM members WHERE attack_id=? AND status='attack'", a["id"])
         why = await bounce(bot, a, t, def_p) if a["m"] else "yo'lda hech kim qolmadi."
         if why:
@@ -1273,7 +1293,7 @@ async def resolve_attack(bot, aid):
         lines.append(f"🥷 Ko'chani {names[D]} qo'riqlayotgan edi — {size0[D]} kishi ({kinds[D]})")
     else:
         lines.append("🏙 Ko'cha egasiz edi" if not t["special"] else "🎩 Taxt bo'sh edi")
-    for i, h in [(i, a["h"]) for i, team in enumerate(teams) for a in team] + [(D, boss)]:
+    for i, h in [(i, h) for i, team in enumerate(teams) for a in team for h in a["h"]] + [(D, boss)]:
         if h:
             lines.append(f"{names[i]} yetakchisi: <b>{heroes.name(h)}</b> ({heroes.level(h)}-daraja)")
     if sum(bool(s) for s in sides) > 1:
@@ -1359,6 +1379,9 @@ async def resolve_attack(bot, aid):
         await db.run("UPDATE attacks SET result=? WHERE id=?", "def" if w == D else "lost", a["id"])
     extra = {}              # shaxsiy qo'shimcha: {uid: [satr]}
     note = lambda uid, text: extra.setdefault(uid, []).append(text)
+    for a in live:
+        if a["alias"]:
+            note(a["attacker_id"], f"🎭 Bu jangda hamma sizni «{esc(a['alias'])}» deb bildi")
     if sum(bool(s) for s in sides) > 1:             # bufflar foizini har kim faqat o'zinikini ko'radi
         own = [(a["attacker_id"], buffs(a["u"], edge[i])) for i, team in enumerate(teams) for a in team]
         if def_p and def_u:
@@ -1445,6 +1468,10 @@ async def resolve_attack(bot, aid):
         if t["special"]:
             crowned = chief
             await db.run("UPDATE territories SET damage=? WHERE id=?", dmg_new, tid)
+            if chief["alias"]:          # taxtda soxta nom bilan o'tirib bo'lmaydi
+                boss_p = await get_player(cu)
+                lines.append(f"🎭 Niqob yechildi: <b>{gang}</b> aslida <b>{esc(boss_p['gang'])}</b> ekan!")
+                chief["p"], gang = boss_p, esc(boss_p["gang"])
             lines.append(f"🎩 <b>{esc(chief['p']['name'])}</b> ({gang}) taxtni tortib oldi — endi u <b>TOKIO DONI!</b>")
         elif taker:
             lvl = max(1, t["level"] - 1) if dmg_new >= RUIN_DAMAGE else t["level"]
@@ -1489,7 +1516,7 @@ async def resolve_attack(bot, aid):
     else:
         await war_post(bot, story)
     if crowned:
-        await enthrone(bot, crowned["attacker_id"], f"<b>{names[D]}</b>ni jangda yengdi" if def_p else f"<b>{names[D]}</b>ni yengib, {DON_STREET[1]}ni ozod qildi" if def_u else "taxt bo'sh qolganda uni egalladi")
+        await enthrone(bot, crowned["attacker_id"], (f"«{esc(crowned['alias'])}» nomi ostida kelib, " if crowned["alias"] else "") + (f"<b>{names[D]}</b>ni jangda yengdi" if def_p else f"<b>{names[D]}</b>ni yengib, {DON_STREET[1]}ni ozod qildi" if def_u else "taxt bo'sh qolganda uni egalladi"))
     if def_p and w != D and await territory_count(def_p["user_id"]) == 0:
         await notify(bot, def_p["user_id"],
                      "😔 To'dangiz barcha hududlaridan ajraldi.\n"

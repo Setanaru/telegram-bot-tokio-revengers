@@ -212,7 +212,7 @@ Bosh sahifada holat, urush tugmasi va 6 ta bo'lim bor: ⚔️ Voqealar, 👥 O'y
 - **🏙 Egasizlar** — egasiz ko'chalar soni (0–150) va **🏮 Festival** (yoqish/o'chirish, qayta e'lon).
 - **🤖 AI yordamchi (ixtiyoriy)** — `GEMINI_API_KEY` yozilsa, admin botga shaxsiy chatda `/ai` bilan savol beradi, `/aiexit` bilan chiqadi. Fon tekshiruvi yangi xatolarni adminga xabar qiladi. Modelga token, email, karta, ID va o'yinchi ismlari yuborilmaydi. Bepul limit: `AI_DAILY_LIMIT`.
 - **🥷 Bezorilar** — mayda bezorilar yuborish: necha kishi va nechta guruh ekanini tanlaysiz. Kuchli to'dalarning ko'chasiga boradi; 4 soat haydalmasa, ko'cha egasiz qoladi (`ROAM_*` sozlamalari).
-- **🐍 Kisaki** — maxfiy hikoyani boshlash: sheriklar soni, har biriga odam va pul; bosqichlar o'zi davom etadi, xohlasangiz tezlatasiz yoki to'xtatasiz.
+- **🐍 Kisaki** — maxfiy hikoyani boshlash: sheriklar soni, har biriga odam va pul; bosqichlar o'zi davom etadi, xohlasangiz tezlatasiz yoki to'xtatasiz. «🤝 Kim bilan bitim tuzgan» sahifasi sheriklarni ko'rsatadi; ular Donga faqat urush paytida va soxta to'da nomi bilan hujum qiladi (`KIS_MASKS`). Bitim bekor qilinmaydi: buyruqni bajarmagan sherikning hamma odami va personajlarini Kisaki o'zi olib chiqadi (`KIS_FORCE_MIN`).
 - **🏠 Hududsizga ko'cha** — hududi yo'q hammaga bittadan.
 - **📢 Obuna** — majburiy obuna: kanal va guruhni `.env` siz ulash: botni admin qilib qo'shing yoki `@nomi` ni yozing (yopiq guruhda `/ulash`).
 - **📊 Statistika** — bugun kechaga nisbatan, xulosa va 5 sahifa: umumiy, o'yinchilar, o'yin, o'yin puli, savdo (`bot/handlers/stats.py`).

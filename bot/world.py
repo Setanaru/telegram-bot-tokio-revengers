@@ -142,7 +142,7 @@ async def stop_war(bot):
     n = await db.val("SELECT COUNT(*) FROM attacks WHERE created>=?", since)
     dead = await db.val("SELECT COALESCE(SUM(dead),0) FROM attacks WHERE created>=?", since)
     caps = await db.val("SELECT COUNT(*) FROM attacks WHERE created>=? AND result IN ('att','free')", since)
-    best = await db.all("SELECT p.gang, COUNT(*) c FROM (SELECT attacker_id u FROM attacks WHERE created>=? AND result='att' "
+    best = await db.all("SELECT p.gang, COUNT(*) c FROM (SELECT attacker_id u FROM attacks WHERE created>=? AND result='att' AND alias='' "
                         "UNION ALL SELECT defender_id FROM attacks WHERE created>=? AND result='def') w "
                         "JOIN players p ON p.user_id=w.u GROUP BY p.user_id ORDER BY c DESC LIMIT 5", since, since)
     text = f"🕊 <b>Urush tugadi!</b>\n\n⚔️ Hujumlar: {n}\n🏴 Qo'lga kiritilgan ko'chalar: {caps}\n☠️ Halok bo'lgan va ketganlar: {dead}"

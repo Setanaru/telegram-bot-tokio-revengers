@@ -145,7 +145,7 @@ async def state(tid, end):
     owner = await game.get_player(t["owner_id"]) if t["owner_id"] else None
     teams = {}
     for a in await db.all("SELECT * FROM attacks WHERE territory_id=? AND done=0 AND fight>0 ORDER BY arrive_at, id", tid):
-        a["p"], a["h"] = await game.get_player(a["attacker_id"]), await heroes.leader_of(a["id"])
+        a["p"], a["h"] = await game.attacker(a), await heroes.crew_of(a["id"])
         a["m"] = await db.all("SELECT * FROM members WHERE attack_id=? AND status='attack'", a["id"])
         game.arm(a)
         teams.setdefault(a["p"]["commander_id"] or a["p"]["user_id"], []).append(a)

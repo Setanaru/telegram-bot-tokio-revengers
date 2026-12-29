@@ -476,6 +476,8 @@ MIGRATIONS = [
     ("attacks", "dead", "INTEGER NOT NULL DEFAULT 0"),
     ("invasion", "opts", "TEXT NOT NULL DEFAULT ''"),           # {"bike": "kuchli", "home": 1, "streets": -1, "loot": 1}
     ("invasion", "fight", "INTEGER NOT NULL DEFAULT 0"),         # chegaradagi jang qachon tugaydi (0 — hali boshlanmagan)
+    ("attacks", "alias", "TEXT NOT NULL DEFAULT ''"),         # Kisaki sherigi: jangda ko'rinadigan soxta to'da nomi
+    ("kisaki_deals", "alias", "TEXT NOT NULL DEFAULT ''"),
     ("attacks", "fight", "INTEGER NOT NULL DEFAULT 0"),          # jang qachon tugaydi (0 — hali yo'lda yoki kutyapti)
     ("territories", "special", "INTEGER NOT NULL DEFAULT 0"),    # 1 = Don qarorgohi
     ("members", "invasion_id", "INTEGER"),

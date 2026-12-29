@@ -6,7 +6,7 @@ from aiogram.types import CallbackQuery
 from .. import db, game, kisaki
 from ..config import ADMIN_IDS
 from ..data import *  # noqa: F401,F403
-from ..ui import BACK, alert, show
+from ..ui import BACK, alert, cut, grid, show
 from .admin import log
 
 router = Router()
@@ -23,7 +23,7 @@ async def cb_answer(cb: CallbackQuery, player):
     uid, act = player["user_id"], cb.data[4:]
     d = await kisaki.deal(uid)
     if act == "why" and d and d["state"] == "offer":
-        await show(cb, f"{kisaki.WHO}\n\n— Evaziga? Hozircha hech narsa. Vaqti kelganda <b>bitta ish</b> buyuraman, xolos.\n\nO'ylab ko'r: men seni tanladim. Rad etsang, boshqasini tanlayman. "
+        await show(cb, f"{kisaki.WHO}\n\n— Evaziga? Hozircha hech narsa. Vaqti kelganda <b>bitta ish</b> buyuraman, xolos. Lekin rozi bo'lsang, <b>ortga yo'l yo'q</b>: buyruqni o'zing bajarmasang, odamlaringni men olib chiqaman.\n\nO'ylab ko'r: men seni tanladim. Rad etsang, boshqasini tanlayman. "
                        "Ertaga u senga tepadan qaraydi.", [[("🤝 Roziman", "kis:yes"), ("✋ Yo'q", "kis:no")]])
         return
     await show(cb, await kisaki.answer(cb.bot, uid, act != "no"), [[BACK]])
@@ -37,7 +37,9 @@ async def view() -> tuple:
         text = ("🐍 <b>Kisaki hikoyasi</b> — boshlanmagan\n\n"
                 "1. Dondan tashqari eng kuchlilarga shaxsiy taklif yuboradi.\n"
                 f"2. Rozi bo'lganlarga {KIS_PARTS} marta mayda bezori va pul beradi. Ular reytingda ko'rinmaydi.\n"
-                "3. Urush ochilganda hammani Don hududlariga bir vaqtda, keyin Shibuyaga tashlaydi.\n"
+                "3. Urush ochilganda hammani Don hududlariga bir vaqtda, keyin Shibuyaga tashlaydi. Buyruq faqat urush paytida va faqat Donga qarshi beriladi.\n"
+                "🎭 Hujumda sheriklar soxta to'da nomi bilan ko'rinadi, haqiqiysini faqat siz bilasiz.\n"
+                f"🐍 Bitimni bekor qilib bo'lmaydi: sherik signaldan keyin {KIS_FORCE_MIN} daqiqada hujum qilmasa, Kisaki uning hamma odami va personajlarini o'zi olib chiqadi.\n"
                 f"4. Don yiqilsa, {KIS_BETRAY_MIN} daqiqadan keyin odamlarini yig'ib, taxtni o'zi egallaydi.\n\n"
                 f"🤝 Sheriklar: <b>{d['most']} tagacha</b>\n🥷 Har biriga: <b>{d['men']} odam</b>\n💴 Har biriga: <b>{game.money(d['yuan'])}</b>\n\n"
                 "📨 Taklif oladiganlar:\n" + ("\n".join(f"{i}. {esc(p['gang'])} — 💪 {game.num(int(p['pw']))}" for i, p in enumerate(who, 1)) or "hozircha hech kim"))
@@ -54,7 +56,33 @@ async def view() -> tuple:
     if s["stage"] == "throne" and held:
         text += f"\n\n🎩 {DON_STREET[1]}da: {game.count_str(held['units'])}"
     rows = {"offer": [[("⏩ Yig'ishni tugatish", "adm_kis:fast")]], "ready": [[("⚔️ Zarbani boshlash", "adm_kis:hit")]], "crowned": [[("🎭 Hozir xiyonat qilsin", "adm_kis:now")]]}.get(s["stage"], [])
+    if s["stage"] == "ready":
+        text += "\n\n⚔️ Urush " + ("ochiq: zarbani boshlasa bo'ladi." if await game.war_enabled() else "yopiq. Sheriklar Donga faqat urush paytida hujum qiladi: urush ochilsa, reja o'zi boshlanadi.")
+    rows = [[("🤝 Kim bilan bitim tuzgan", "adm_kis:who")]] + rows
     return text, rows + [[("🔄 Yangilash", "adm_kis"), ("🛑 To'xtatish", "adm_kis:stop")], end]
+
+
+async def crew_page() -> tuple:
+    """Faqat admin uchun: kim rozi bo'lgan, soxta nomi, vazifasi va kim rad etgan."""
+    s, crew = await kisaki.state(), await kisaki.partners()
+    lines = [f"🤝 <b>Kisaki bilan bitim tuzganlar: {len(crew)}/{s['most']}</b>", "<i>Buni faqat adminlar ko'radi.</i>"]
+    men = {r["owner_id"]: r["c"] for r in await db.all("SELECT owner_id, COUNT(*) c FROM members WHERE secret=1 GROUP BY owner_id")}
+    tag = lambda p: f"<b>{esc(p['gang'])}</b> ({esc(p['name'])}" + (f", @{esc(p['username'])}" if p["username"] else "") + ")"
+    for i, d in enumerate(crew, 1):
+        lines += ["", f"{i}. {tag(d)}", f"🥷 Kisaki odamlari: {men.get(d['user_id'], 0)} · 💪 uydagi kuchi: {game.num(int(d['pw']))}", f"🕐 {game.left(max(60, game.now() - d['at']))} oldin rozi bo'lgan · yuk {d['got']}/{KIS_PARTS}"]
+        if d["alias"]:
+            lines.append(f"🎭 Hujumdagi soxta nomi: <b>«{esc(d['alias'])}»</b>")
+        for j in await db.all("SELECT j.*, t.name street, t.special FROM kisaki_jobs j JOIN territories t ON t.id=j.territory_id WHERE j.user_id=? ORDER BY j.at", d["user_id"]):
+            a = await db.one("SELECT done, result FROM attacks WHERE attacker_id=? AND territory_id=? AND created>=? ORDER BY id DESC LIMIT 1", d["user_id"], j["territory_id"], s.get("h", 0) - KIS_PREP_MIN * 60)
+            how = ("⚔️ hujumda" if not a["done"] else "🏆 yutdi" if a["result"] in ("att", "free") else "🏁 jang tugadi") if a else "📣 signal berildi, hali hujum qilmadi" if j["sent"] == 1 else "🚫 hujum bo'lmadi" if j["sent"] else f"⏳ {game.left(max(0, j['at'] - game.now()) + 59)}dan keyin"
+            lines.append(f"🎯 {'🎩 Don taxti' if j['special'] else esc(j['street'])}: {how}" + (" (🐍 Kisaki majburladi)" if j["sent"] == 3 else ""))
+    if not crew:
+        lines += ["", "Hali hech kim rozi bo'lmagan."]
+    for state, title in (("offer", "⏳ Javobi kutilyapti"), ("no", "✋ Rad etganlar"), ("late", "⌛ Ulgurmaganlar")):
+        got = await db.all("SELECT p.gang, p.name, p.username FROM kisaki_deals d JOIN players p ON p.user_id=d.user_id WHERE d.state=? ORDER BY d.at DESC", state)
+        if got:
+            lines += ["", f"<b>{title}</b>: " + ", ".join(esc(p["gang"]) for p in got[:20]) + (f" va yana {len(got) - 20} ta" if len(got) > 20 else "")]
+    return "\n".join(lines), grid([(cut(f"👤 {d['gang']}"), f"ap:{d['user_id']}:view") for d in crew]) + [[("🔄 Yangilash", "adm_kis:who"), ("🐍 Kisaki", "adm_kis")], [("🛠 Admin panel", "adm")]]
 
 
 @router.callback_query(owner, F.data.startswith("adm_kis"))
@@ -62,6 +90,9 @@ async def cb_admin(cb: CallbackQuery, state: FSMContext):
     await state.clear()
     s, act, rest = await kisaki.state(), *(cb.data.split(":", 2) + ["", ""])[1:3]
     note = ""
+    if act == "who" and s:
+        await show(cb, *await crew_page())
+        return
     if act == "o" and not s:
         k, v = rest.split(":")
         if k in kisaki.OPTS and int(v) in kisaki.OPTS[k]:

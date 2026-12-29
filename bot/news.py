@@ -74,11 +74,11 @@ async def chronicle(since, until) -> str:
         rows = await db.all(f"SELECT p.gang, x.c FROM ({sql}) x JOIN players p ON p.user_id=x.u WHERE x.c>0 "
                             "ORDER BY x.c DESC, p.user_id LIMIT 3", since)
         return f"\n\n{title}\n" + "\n".join(f"{'🥇🥈🥉'[i]} {esc(r['gang'])} — {r['c']} {unit}" for i, r in enumerate(rows)) if rows else ""
-    text += await top("SELECT attacker_id u, COUNT(*) c FROM attacks WHERE created>=? AND result='att' GROUP BY attacker_id",
+    text += await top("SELECT attacker_id u, COUNT(*) c FROM attacks WHERE created>=? AND result='att' AND alias='' GROUP BY attacker_id",
                       "🗡 <b>Eng zo'r hujumchilar</b>", "g'alaba")
     text += await top("SELECT defender_id u, COUNT(*) c FROM attacks WHERE created>=? AND result='def' GROUP BY defender_id",
                       "🛡 <b>Mustahkam himoyachilar</b>", "marta qaytardi")
-    b = await db.one("SELECT a.dead, a.result, a.created, a.territory_id, x.gang ag, y.gang dg FROM attacks a "
+    b = await db.one("SELECT a.dead, a.result, a.created, a.territory_id, COALESCE(NULLIF(a.alias,''),x.gang) ag, y.gang dg FROM attacks a "
                      "JOIN players x ON x.user_id=a.attacker_id JOIN players y ON y.user_id=a.defender_id "
                      "WHERE a.created>=? AND a.dead>0 AND a.result IN ('att','def') ORDER BY a.dead DESC LIMIT 1", since)
     if b:

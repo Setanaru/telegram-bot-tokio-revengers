@@ -371,7 +371,10 @@ KIS_GATHER_H = 24                 # sherik to'lmasa ham shuncha soatdan keyin bo
 KIS_PARTS, KIS_GAP_H = 3, 4       # odam va pul necha marta va necha soat oralatib beriladi
 KIS_PREP_MIN = 10                 # reja tarqatilgach, zarbagacha
 KIS_HQ_MIN, KIS_WAVE_MIN = 10, 9  # ko'chalardan keyin Shibuyaga birinchi to'lqin va to'lqinlar orasi (yo'l 5 + jang 3 daqiqa: sheriklar bir-biri bilan urishib qolmasin)
+KIS_FORCE_MIN, KIS_RETRY_MIN = 2, 10    # signaldan keyin shuncha kutib, sherik o'rniga Kisaki o'zi hujum boshlaydi; odam bo'shamasa, shuncha urinib ko'radi
 KIS_LAST_MIN = 25                 # oxirgi signaldan keyin shuncha kutiladi
+KIS_MASKS = ("Qora Niqob", "Tungi Qarg'alar", "Kumush Ilon", "Qizil Chayon", "Kulrang Tuman", "Sovuq Po'lat", "Soyasizlar", "Tosh Mushtlar", "Jim Ko'cha", "Yarim Tun",
+             "Temir Zanjir", "Qora Yomg'ir", "Singan Oyna", "Ko'k Alanga", "Begona Izlar", "Oxirgi Bekat")      # Donga hujumda sherikning haqiqiy to'da nomi o'rniga
 KIS_TRIES = 3                     # Don shuncha urushda turib bersa, Kisaki qochadi
 KIS_BETRAY_MIN = 10               # yangi Don taxtda shuncha o'tiradi
 KIS_THRONE_PART, KIS_THRONE_MIN = 0.15, 60      # o'z odamlariga qo'shimcha yig'adigani: shahar odamlarining shuncha ulushicha, kamida shuncha

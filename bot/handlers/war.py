@@ -261,22 +261,14 @@ async def cb_go(cb: CallbackQuery, player):
         await alert(cb, "❌ " + msg)
         return
     t = await game.get_territory(tid)
-    defender = await game.get_player(t["owner_id"]) if t["owner_id"] else None
-    await show(cb, f"🏍💨 <b>{esc(p['gang'])}</b> to'dasi yo'lga chiqdi!\n\n"
+    fake = await db.val("SELECT alias FROM attacks WHERE id=?", aid)
+    await show(cb, f"🏍💨 <b>{esc(p['gang'])}</b> to'dasi yo'lga chiqdi!\n\n" + (f"🎭 Don va boshqalar sizni <b>«{esc(fake)}»</b> deb ko'radi.\n" if fake else "") +
                    f"🎯 {esc(game.tfull(t))}\n👥 {game.count_str(c)}\n"
                    + (f"Yetakchi: {heroes.name(await heroes.get(p['user_id'], hid))}\n" if hid else "") +
                    f"⏱ {WAR_TRAVEL_MIN} daqiqada yetib boradi, jang {FIGHT_SEC // 60} daqiqa davom etadi.\n"
                    "⚠️ Jang tugaguncha yetib kelgan boshqa to'dalar ham qo'shiladi: hamma hammaga qarshi!",
                [[("⚔️ Urush", "war"), BACK]])
-    if defender is None:
-        return
-    await game.notify(cb.bot, defender["user_id"],
-                      f"🚨 <b>HUJUM!</b>\n\n<b>{esc(p['gang'])}</b> to'dasi bikelarini minib "
-                      f"<b>{esc(game.tname(t))}</b> hududingizga yo'lga chiqdi!\n"
-                      f"👥 Hujumchilar: {sum(c.values())} kishi\n"
-                      f"⏱ {WAR_TRAVEL_MIN} daqiqadan keyin yetib keladi, jang {FIGHT_SEC // 60} daqiqa davom etadi.\n"
-                      f"🛡 Hozir hududda: {len(await game.guards_at(tid))} qo'riqchi",
-                      kb(game.defence_rows(defender, tid, aid)))
+    await game.alarm(cb.bot, p, t, aid)
 
 
 # ------------------------------------------------------------------ ittifoqdan yordam
@@ -302,7 +294,7 @@ async def cb_help_request(cb: CallbackQuery, player):
         await alert(cb, "Qo'mondonga allaqachon xabar yuborilgan.")
         return
     await db.run("UPDATE attacks SET help_requested=1 WHERE id=?", a["id"])
-    att = await game.get_player(a["attacker_id"])
+    att = await game.attacker(a)
     await game.notify(cb.bot, p["commander_id"],
                       f"📣 <b>Kapitan {esc(p['name'])}</b> ({esc(p['gang'])}) yordam so'ramoqda!\n\n"
                       f"🚨 <b>{esc(att['gang'])}</b> to'dasi {esc(game.tname(t))} hududiga hujumga kelmoqda.\n"
@@ -326,7 +318,7 @@ async def cb_help_order(cb: CallbackQuery, player):
         await alert(cb, "Buyruq allaqachon berilgan.")
         return
     await db.run("UPDATE attacks SET help_ordered=1 WHERE id=?", a["id"])
-    att = await game.get_player(a["attacker_id"])
+    att = await game.attacker(a)
     text = (f"⚔️ <b>Qo'mondon buyrug'i!</b>\n\n"
             f"Ittifoqdoshimiz <b>{esc(owner['gang'])}</b>ning {esc(game.tname(t))} hududiga "
             f"<b>{esc(att['gang'])}</b> hujum qilmoqda!\n"

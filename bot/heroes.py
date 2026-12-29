@@ -141,8 +141,9 @@ async def guard_of(t, hungry=False):
     return h if h and (hungry or fit(h)) else None
 
 
-async def leader_of(aid):
-    return await db.one("SELECT * FROM heroes WHERE attack_id=? AND status='attack'", aid)
+async def crew_of(aid) -> list:
+    """Hujumdagi hamma personaj. Odatda bitta; Kisaki majburlagan hujumda sherikning hammasi boradi."""
+    return await db.all("SELECT * FROM heroes WHERE attack_id=? AND status='attack' ORDER BY id", aid)
 
 
 async def at_border() -> dict:

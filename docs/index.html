@@ -9,15 +9,11 @@
 <style>
   * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
   html, body { height: 100%; overflow: hidden; background: #14101f; color: #f6efe4; font: 16px/1.4 system-ui, -apple-system, Roboto, sans-serif; }
-  #sky { position: fixed; inset: 0; background: linear-gradient(#14101f 0%, #2a1838 55%, #6b2a3f 100%); touch-action: none; }
-  #city { position: fixed; left: 0; right: 0; bottom: 0; width: 100%; height: 24vh; display: block; pointer-events: none; }
-  #hud { position: fixed; top: 12px; left: 16px; right: 16px; display: flex; justify-content: space-between; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; pointer-events: none; }
+  #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  #hud { position: fixed; top: 12px; left: 16px; right: 16px; display: flex; justify-content: space-between; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; pointer-events: none; }
   #hits { position: fixed; top: 44px; left: 16px; right: 16px; height: 6px; border-radius: 3px; background: #ffffff22; overflow: hidden; pointer-events: none; }
-  #hits i { display: block; height: 100%; width: 0; background: #ffb648; transition: width .15s; }
-  .it { position: fixed; left: 0; top: 0; width: 72px; height: 72px; font-size: 46px; line-height: 72px; text-align: center; will-change: transform; touch-action: none; }
-  .pop { animation: pop .25s forwards; pointer-events: none; }
-  @keyframes pop { to { opacity: 0; font-size: 80px; } }
-  #card { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 14px; padding: 24px; text-align: center; background: #14101fd9; }
+  #hits i { display: block; height: 100%; width: 0; background: #ffb648; }
+  #card { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 14px; padding: 24px; text-align: center; background: #14101fd0; }
   #card[hidden] { display: none; }
   #big { font-size: 72px; line-height: 1; }
   h1 { font-size: 26px; line-height: 1.2; text-wrap: balance; overflow-wrap: anywhere; }
@@ -25,13 +21,11 @@
   button { margin-top: 8px; min-width: 220px; padding: 15px 24px; border: 0; border-radius: 14px; background: #ffb648; color: #2b1606; font-family: inherit; font-size: 18px; font-weight: 700; line-height: 1.2; }
   button:active { background: #ff9d1f; }
   #note { font-size: 13px; color: #a895a8; max-width: 300px; }
-  @media (prefers-reduced-motion: reduce) { .pop { animation: none; opacity: 0; } }
 </style>
 </head>
 <body>
-<div id="sky"></div>
-<svg id="city" viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true"><path fill="#0d0a16" d="M0 120V60h30V35h28v40h22V20h34v50h18V48h30v30h16V10h8V0h4v10h8v62h24V40h36v34h20V26h30v46h22V52h32v24h18V38h20v82z"/></svg>
-<div id="hud"><span id="score">🎁 0</span><span id="time">⏱ 30</span></div>
+<canvas id="c"></canvas>
+<div id="hud"><span id="score"></span><span id="life"></span><span id="time"></span></div>
 <div id="hits"><i></i></div>
 <div id="card">
   <div id="big">🎁</div>
@@ -43,7 +37,6 @@
 <script>
 "use strict";
 const tg = window.Telegram && window.Telegram.WebApp, $ = id => document.getElementById(id), q = new URLSearchParams(location.search);
-const GOAL = 12, SECONDS = 30, LIVES = 3;
 const start = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || q.get("tgWebAppStartParam") || "";
 const gift = (q.get("g") || (start.match(/^gift_(\d+)$/) || [])[1] || "0").replace(/\D/g, "").slice(0, 9) || "0";
 const bot = (q.get("b") || "TokiofightRPGbot").replace(/\W/g, "");
@@ -90,54 +83,165 @@ function look() {
   return (/iPhone|iPad|Macintosh/.test(n.userAgent) ? "i" : "a") + hash(out.join("|"), 9);
 }
 
-/* ---- o'yin ---- */
-let items = [], got, lives, left, on = false, last, next, sign = "";
-const icons = ["🎁", "🎁", "🎁", "🏮", "🍙", "⭐"];
+/* ---- umumiy ---- */
+const cv = $("c"), g = cv.getContext("2d"), calm = matchMedia("(prefers-reduced-motion: reduce)").matches, TAU = Math.PI * 2;
+let W, H, on = false, key = "", G, S = {}, got, lives, left, last, count, fails = 0, sign = "", shake = 0, bits = [], words = [], road = 0;
+const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)], mix = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const part = () => 1 - left / G.sec, lerp = (a, b) => a + (b - a) * part();      // o'yin borgan sari qiyinlashadi
+function size() { const d = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); if (!on) back(); }
+function buzz(kind) { try { tg.HapticFeedback.impactOccurred(kind); } catch (e) {} }
+function emoji(t, x, y, px, turn) { g.save(); g.translate(x, y); if (turn) g.rotate(turn); g.font = px + "px system-ui, 'Apple Color Emoji', 'Noto Color Emoji', sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#fff"; g.fillText(t, 0, 0); g.restore(); }
+function label(t, x, y, px, color) { g.font = "700 " + px + "px system-ui, Roboto, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = color || "#f6efe4"; g.fillText(t, x, y); }
+function box(x, y, w, h, r, color) { g.fillStyle = color; g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.fill(); }
+function boom(x, y, color, n) { for (let i = 0; i < (calm ? 4 : n || 14); i++) { const a = rnd(0, TAU), v = rnd(60, 280); bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: .5, color }); } }
+function say(t, x, y, color) { words.push({ t, x, y, k: .7, color }); }
+function good(x, y, n) { got += n || 1; boom(x, y, "#ffb648"); buzz("light"); }
+function bad(x, y, t) { lives--; boom(x, y, "#ff4d5e", 22); shake = calm ? 0 : .3; say(t || "−❤️", x, y - 30, "#ff8a94"); buzz("heavy"); }
+const town = Array.from({ length: 26 }, (_, i) => ({ h: .07 + (i * 37 % 11) / 70, lit: i * 53 % 7 }));
+function back() {
+  const f = g.createLinearGradient(0, 0, 0, H); f.addColorStop(0, "#14101f"); f.addColorStop(.55, "#2a1838"); f.addColorStop(1, "#6b2a3f"); g.fillStyle = f; g.fillRect(-20, -20, W + 40, H + 40);
+  g.fillStyle = "#f3d9b01c"; g.beginPath(); g.arc(W * .78, H * .24, 46, 0, TAU); g.fill();
+  const w = W / 13;
+  town.forEach((b, i) => { const x = (i % 13) * w, h = b.h * H + (i < 13 ? H * .06 : 0); g.fillStyle = i < 13 ? "#1c1229" : "#0d0a16"; g.fillRect(x, H - h, w + 1, h);
+    if (i >= 13) { g.fillStyle = "#ffb64855"; for (let k = 0; k < b.lit; k++) g.fillRect(x + 6 + (k % 2) * w * .4, H - h + 10 + k * 13, 4, 5); } });
+}
+
+/* ---- o'yinlar: har birida init, step(dt), draw, tap(x, y) ---- */
+const GAMES = {
+  rain: { icon: "🎁", title: "Sovg'a yomg'iri", goal: 38, sec: 30, lives: 3, rule: "30 soniyada 38 ta sovg'a ushlang. 💣 ga tegmang: ba'zi sovg'alar yo'lda bombaga aylanadi!",
+    init() { S = { all: [], next: 0 }; },
+    step(dt) {
+      if ((S.next -= dt) <= 0) {
+        S.next = lerp(.42, .27); const b = Math.random() < .38;
+        S.all.push({ x: rnd(40, W - 40), y: -30, v: H * lerp(.34, .62) * rnd(.85, 1.2), b, turn: !b && Math.random() < .16 ? rnd(.3, .5) : 0, e: b ? "💣" : pick(["🎁", "🎁", "🏮", "🍙", "⭐"]), w: rnd(0, TAU) });
+      }
+      for (const i of S.all) { i.y += i.v * dt; i.w += dt * 3; if (i.turn && i.y > H * i.turn) { i.turn = 0; i.b = true; i.e = "💣"; boom(i.x, i.y, "#ff4d5e", 6); } }
+      S.all = S.all.filter(i => i.y < H + 40 && !i.gone);
+    },
+    draw() { for (const i of S.all) { if (i.turn && i.y > H * i.turn - 90) { g.fillStyle = "#ff4d5e55"; g.beginPath(); g.arc(i.x, i.y, 32, 0, TAU); g.fill(); } emoji(i.e, i.x, i.y, 44, Math.sin(i.w) * .25); } },
+    tap(x, y) {
+      const i = S.all.filter(i => Math.hypot(i.x - x, i.y - y) < 42).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0]; if (!i) return;
+      i.gone = true; if (i.b) bad(i.x, i.y, "💥"); else good(i.x, i.y);
+    } },
+
+  moto: { icon: "🏍", title: "Tungi poyga", goal: 35, sec: 35, lives: 3, rule: "35 soniya to'qnashmay haydang. Ekranning chap yoki o'ng tomonini bosib yo'lakni almashtiring.",
+    init() { S = { lane: 1, x: 1, rows: [], next: .6, safe: 0 }; },
+    lx(l) { const w = Math.min(W, 420); return W / 2 + (l - 1) * w * .29; },
+    step(dt) {
+      got = Math.min(this.goal, this.sec - left); S.x += (S.lane - S.x) * Math.min(1, dt * 16); S.safe -= dt; const v = H * lerp(.62, 1.25); road = (road + v * dt) % 80;
+      if ((S.next -= dt) <= 0) { S.next = lerp(.95, .52); const n = Math.random() < lerp(.45, .85) ? 2 : 1; mix([0, 1, 2]).slice(0, n).forEach(l => S.rows.push({ l, y: -50, e: pick(["🚗", "🚕", "🚓", "🚚", "🚧"]) })); }
+      for (const r of S.rows) { r.y += v * dt; if (S.safe <= 0 && Math.abs(r.y - H * .78) < 48 && Math.abs(r.l - S.x) < .55) { S.safe = 1.2; bad(this.lx(S.x), H * .78, "💥"); } }
+      S.rows = S.rows.filter(r => r.y < H + 60);
+    },
+    draw() {
+      const w = Math.min(W, 420) * .9, x = W / 2 - w / 2; g.fillStyle = "#1b1726"; g.fillRect(x, 0, w, H); g.fillStyle = "#ffb648"; g.fillRect(x, 0, 3, H); g.fillRect(x + w - 3, 0, 3, H);
+      g.fillStyle = "#ffffff55"; for (const l of [.5, 1.5]) for (let y = road - 80; y < H; y += 80) g.fillRect(this.lx(l) - 2, y, 4, 40);
+      for (const r of S.rows) emoji(r.e, this.lx(r.l), r.y, 58, r.e === "🚧" ? 0 : Math.PI / 2);
+      const f = g.createLinearGradient(0, H * .78, 0, H * .5); f.addColorStop(0, "#ffe6a855"); f.addColorStop(1, "#ffe6a800"); g.fillStyle = f; const px = this.lx(S.x); g.beginPath(); g.moveTo(px - 8, H * .76); g.lineTo(px + 8, H * .76); g.lineTo(px + 46, H * .5); g.lineTo(px - 46, H * .5); g.fill();
+      if (S.safe <= 0 || Math.floor(S.safe * 10) % 2) emoji("🏍", px, H * .78, 56, Math.PI / 2 + (S.lane - S.x) * .4);
+    },
+    tap(x) { S.lane = Math.max(0, Math.min(2, S.lane + (x < W / 2 ? -1 : 1))); buzz("light"); } },
+
+  kick: { icon: "🥊", title: "Hal qiluvchi zarba", goal: 12, sec: 40, lives: 3, rule: "Oq chiziq sariq joyga kelganda bosing. 12 ta aniq zarba kerak, har zarbadan keyin joy torayadi.",
+    init() { S = { t: rnd(0, 6), pos: 0, dir: 1, hurt: 0 }; this.zone(); },
+    zone() { S.w = Math.max(.085, .21 - got * .011); S.z = rnd(0, 1 - S.w); },
+    step(dt) { S.pos += S.dir * dt * (.85 + got * .085); if (S.pos > 1) { S.pos = 1; S.dir = -1; } if (S.pos < 0) { S.pos = 0; S.dir = 1; } S.hurt -= dt; if (got >= 6) { S.z += Math.sin(S.t += dt * 2) * dt * .16; S.z = Math.max(0, Math.min(1 - S.w, S.z)); } },
+    draw() {
+      const x = 28, w = W - 56, y = H * .72; emoji(S.hurt > 0 ? "😵" : got > 8 ? "😡" : "😈", W / 2 + (S.hurt > 0 ? rnd(-8, 8) : 0), H * .38, 130); if (S.hurt > 0) emoji("💥", W / 2 + 50, H * .32, 60);
+      box(x, y, w, 40, 12, "#00000066"); box(x + S.z * w, y, S.w * w, 40, 8, "#ffb648"); box(x + S.pos * w - 3, y - 10, 6, 60, 3, "#ffffff"); label("BOSING", W / 2, y + 90, 18, "#d9cbd6");
+    },
+    tap() { const x = 28 + S.pos * (W - 56); if (S.pos >= S.z - .008 && S.pos <= S.z + S.w + .008) { S.hurt = .25; good(W / 2, H * .38); shake = calm ? 0 : .12; } else bad(x, H * .72, "Xato!"); this.zone(); } },
+
+  memo: { icon: "🧠", title: "Xotira sinovi", goal: 7, sec: 90, lives: 2, rule: "Belgilar qaysi tartibda yonganini eslab qoling va takrorlang. 7 bosqich, oxirgisida 9 ta belgi.",
+    set: [["🔥", "#ff6b4a"], ["⚡️", "#ffd24a"], ["🐉", "#4ad295"], ["🌙", "#7a8cff"]],
+    init() { this.round(.6); },
+    round(wait) { S = { seq: Array.from({ length: 3 + got }, () => Math.floor(rnd(0, 4))), at: 0, show: true, t: -wait, lit: -1, glow: 0, map: got > 2 ? mix([0, 1, 2, 3]) : [0, 1, 2, 3] }; },
+    spot(k) { const i = S.map[k], q = Math.min(W * .4, H * .24, 170), c = H * .5; return [W / 2 + (i % 2 ? 1 : -1) * (q / 2 + 8), c + (i > 1 ? 1 : -1) * (q / 2 + 8), q]; },
+    step(dt) {
+      S.glow -= dt; S.t += dt; if (!S.show) return; const one = Math.max(.3, .6 - got * .055), k = Math.floor(S.t / one);
+      S.lit = S.t >= 0 && k < S.seq.length && S.t - k * one < one * .72 ? S.seq[k] : -1; if (S.t >= 0 && k >= S.seq.length) { S.show = false; S.lit = -1; }
+    },
+    draw() {
+      label(S.show ? "Eslab qoling" : "Takrorlang: " + S.at + "/" + S.seq.length, W / 2, H * .17, 22, S.show ? "#ffb648" : "#f6efe4");
+      this.set.forEach(([e, col], i) => { const [x, y, q] = this.spot(i), lit = S.lit === i || S.glow > 0 && S.last === i; g.globalAlpha = lit ? 1 : .28; box(x - q / 2, y - q / 2, q, q, 22, col); g.globalAlpha = lit ? 1 : .6; emoji(e, x, y, q * (lit ? .52 : .42)); g.globalAlpha = 1; });
+    },
+    tap(x, y) {
+      if (S.show) return; const i = [0, 1, 2, 3].find(i => { const [a, b, q] = this.spot(i); return Math.abs(a - x) < q / 2 && Math.abs(b - y) < q / 2; }); if (i === undefined) return;
+      S.last = i; S.glow = .18; buzz("light"); if (S.seq[S.at] !== i) { bad(x, y, "Xato!"); this.round(.9); return; }
+      if (++S.at === S.seq.length) { good(W / 2, H * .5); say("Zo'r!", W / 2, H * .5, "#ffb648"); if (got < this.goal) this.round(.8); }
+    } },
+
+  pair: { icon: "🃏", title: "Juftini top", goal: 10, sec: 30, lives: 0, rule: "30 soniyada 10 ta juftlikni toping. Ehtiyot bo'ling: kartalar vaqti-vaqti bilan joyini almashtiradi!",
+    init() { S = { c: mix([..."👊🐉🏍🏯🌙🔥🗡👑🎭🍙", ..."👊🐉🏍🏯🌙🔥🗡👑🎭🍙"]).map((e, i) => ({ e, i, open: 0, x: null })), peek: 1.2, up: [], wait: 0, swap: 6 }; },
+    spot(i) { const q = Math.min((W - 60) / 4, (H - 190) / 5.5, 100); return [W / 2 + (i % 4 - 1.5) * (q + 8), H * .53 + (Math.floor(i / 4) - 2) * (q + 8), q]; },
+    step(dt) {
+      if (S.peek > 0) { S.peek -= dt; left += dt; }
+      if (S.wait > 0 && (S.wait -= dt) <= 0) { S.up.forEach(c => { c.up = false; }); S.up = []; }
+      if ((S.swap -= dt) <= 0 && !S.up.length) { S.swap = 5; const free = mix(S.c.filter(c => !c.done)); if (free.length > 3) { [free[0].i, free[1].i] = [free[1].i, free[0].i]; free[0].hot = free[1].hot = 1; say("Almashdi!", W / 2, H * .14, "#ff8a94"); } }
+      for (const c of S.c) { const [x, y] = this.spot(c.i); c.x = c.x === null ? x : c.x + (x - c.x) * Math.min(1, dt * 5); c.y = c.y === undefined ? y : c.y + (y - c.y) * Math.min(1, dt * 5); c.open += ((c.up || c.done || S.peek > 0 ? 1 : 0) - c.open) * Math.min(1, dt * 16); c.hot = Math.max(0, (c.hot || 0) - dt); }
+    },
+    draw() { const q = this.spot(0)[2]; for (const c of S.c) { if (c.x === null) continue; const w = Math.max(2, q * Math.abs(c.open * 2 - 1)); g.globalAlpha = c.done && c.open > .97 ? .35 : 1; box(c.x - w / 2, c.y - q / 2, w, q, Math.min(12, w / 2), c.open > .5 ? "#f6efe4" : c.hot ? "#a33a52" : "#4a2a5e"); if (c.open > .5) emoji(c.e, c.x, c.y, q * .55 * (c.open * 2 - 1)); else if (w > 20) label("東", c.x, c.y, q * .36, "#ffb64888"); g.globalAlpha = 1; } },
+    tap(x, y) {
+      if (S.peek > 0 || S.wait > 0) return; const q = this.spot(0)[2], c = S.c.find(c => !c.done && !c.up && Math.abs(c.x - x) < q / 2 && Math.abs(c.y - y) < q / 2); if (!c) return;
+      c.up = true; S.up.push(c); buzz("light"); if (S.up.length < 2) return;
+      if (S.up[0].e === S.up[1].e) { S.up.forEach(k => { k.done = true; k.up = false; }); S.up = []; good(c.x, c.y); } else S.wait = .6;
+    } },
+
+  block: { icon: "🛡", title: "Zarbani qaytar", goal: 30, sec: 45, lives: 3, rule: "🔵 ko'k bo'lsa o'sha tomonni, 🔴 qizil bo'lsa teskarisini bosing. 30 ta zarbani qaytaring, borgan sari tezlashadi!",
+    sides: [["⬆️", 0, -1], ["➡️", 1, 0], ["⬇️", 0, 1], ["⬅️", -1, 0]],
+    init() { this.next(); },
+    next() { const max = Math.max(.76, 1.55 - got * .035); let d; do d = Math.floor(rnd(0, 4)); while (d === S.d && Math.random() < .6); S = { d, red: Math.random() < .25 + got * .012, max, t: max, d0: .12 }; },
+    spot(i) { const q = Math.min(84, H * .12), [, x, y] = this.sides[i]; return [W / 2 + x * (q + 8), H - q * 2.1 + y * (q * .92 + 6), q]; },
+    step(dt) { if ((S.d0 -= dt) > 0) return; if ((S.t -= dt) <= 0) { bad(W / 2, H * .34, "Kech!"); this.next(); } },
+    draw() {
+      const y = H * .34, col = S.red ? "#ff4d5e" : "#4aa8ff", k = Math.max(0, S.t / S.max), [, dx, dy] = this.sides[S.d]; if (S.d0 <= 0) {
+        g.strokeStyle = "#ffffff22"; g.lineWidth = 10; g.beginPath(); g.arc(W / 2, y, 86, 0, TAU); g.stroke(); g.strokeStyle = col; g.beginPath(); g.arc(W / 2, y, 86, -Math.PI / 2, -Math.PI / 2 + TAU * k); g.stroke();
+        g.save(); g.translate(W / 2, y); g.rotate(Math.atan2(dy, dx)); g.fillStyle = col; g.beginPath(); g.moveTo(52, 0); g.lineTo(6, -42); g.lineTo(6, -16); g.lineTo(-46, -16); g.lineTo(-46, 16); g.lineTo(6, 16); g.lineTo(6, 42); g.fill(); g.restore(); label(S.red ? "TESKARI" : "TO'G'RI", W / 2, y + 122, 18, col); }
+      this.sides.forEach(([, x, y], i) => { const [a, b, q] = this.spot(i); box(a - q / 2, b - q / 2, q, q * .92, 16, "#ffffff1f"); g.save(); g.translate(a, b - q * .04); g.rotate(Math.atan2(y, x)); g.fillStyle = "#f6efe4"; g.beginPath(); g.moveTo(18, 0); g.lineTo(-10, -16); g.lineTo(-10, 16); g.fill(); g.restore(); });
+    },
+    tap(x, y) { if (S.d0 > 0) return; const i = [0, 1, 2, 3].find(i => { const [a, b, q] = this.spot(i); return Math.abs(a - x) <= q / 2 + 3 && Math.abs(b - y) <= q / 2 + 3; }); if (i === undefined) return; if (i === (S.red ? (S.d + 2) % 4 : S.d)) good(W / 2, H * .34); else bad(W / 2, H * .34, "Xato!"); this.next(); } },
+};
+
+/* ---- kimga qaysi o'yin: odam va sovg'aga qarab, 3 marta yutqazsa keyingisi ---- */
+const order = Object.keys(GAMES).map(k => [hash(gift + ":" + (me || Math.random()) + ":" + k, 9), k]).sort().map(x => x[1]);
+const mine = () => order[Math.floor(fails / 3) % order.length];
+
 function card(big, head, text, btn, act, note) {
   $("big").textContent = big; $("head").textContent = head; $("text").textContent = text; $("go").textContent = btn; $("go").onclick = act;
-  $("note").hidden = !note; $("card").hidden = false;
+  $("note").hidden = !note; $("card").hidden = false; $("hud").hidden = $("hits").hidden = true;
 }
 function hud() {
-  $("score").textContent = "🎁 " + got + "/" + GOAL + "  " + "❤️".repeat(lives);
-  $("time").textContent = "⏱ " + Math.max(0, Math.ceil(left));
-  document.querySelector("#hits i").style.width = 100 * got / GOAL + "%";
-}
-function drop() {
-  const bad = Math.random() < .3, el = document.createElement("div"), speed = innerHeight * (.28 + .22 * (1 - left / SECONDS) + Math.random() * .1);
-  el.className = "it"; el.textContent = bad ? "💣" : icons[Math.floor(Math.random() * icons.length)];
-  const it = { el, bad, x: 8 + Math.random() * (innerWidth - 88), y: -72, speed };
-  el.addEventListener("pointerdown", e => { e.preventDefault(); hit(it); });
-  items.push(it); document.body.insertBefore(el, $("card"));
-}
-function buzz(kind) { try { tg.HapticFeedback.impactOccurred(kind); } catch (e) {} }
-function hit(it) {
-  if (!on || it.gone) return;
-  it.gone = true; it.el.classList.add("pop"); setTimeout(() => it.el.remove(), 260);
-  if (it.bad) { lives--; buzz("heavy"); } else { got++; buzz("light"); }
-  hud();
-  if (got >= GOAL) over(true); else if (lives <= 0) over(false);
+  $("score").textContent = G.icon + " " + Math.floor(got) + "/" + G.goal; $("life").textContent = "❤️".repeat(Math.max(0, lives)); $("time").textContent = "⏱ " + Math.max(0, Math.ceil(left));
+  document.querySelector("#hits i").style.width = 100 * Math.min(1, got / G.goal) + "%";
 }
 function frame(t) {
   if (!on) return;
-  const dt = Math.min(.05, (t - last) / 1000); last = t; left -= dt; next -= dt;
-  if (next <= 0) { drop(); next = .32 + Math.random() * .3; }
-  items = items.filter(it => {
-    if (it.gone) return false;
-    it.y += it.speed * dt;
-    if (it.y > innerHeight) { it.el.remove(); return false; }
-    it.el.style.transform = "translate(" + it.x + "px," + it.y + "px)";
-    return true;
-  });
+  const dt = Math.min(.05, Math.max(0, (t - last) / 1000)); last = t;
+  if (count > 0) count -= dt; else { left -= dt; G.step(dt); }
+  bits = bits.filter(b => (b.t -= dt) > 0); words = words.filter(w => (w.k -= dt) > 0); shake = Math.max(0, shake - dt);
+  g.save(); if (shake) g.translate(rnd(-9, 9) * shake * 3, rnd(-9, 9) * shake * 3); back(); if (count <= 0) G.draw();
+  for (const b of bits) { b.x += b.vx * dt; b.y += b.vy * dt; g.globalAlpha = b.t * 2; g.fillStyle = b.color; g.fillRect(b.x - 3, b.y - 3, 6, 6); } g.globalAlpha = 1;
+  for (const w of words) label(w.t, w.x, w.y -= dt * 40, 24, w.color);
+  if (count > 0) { const n = Math.ceil(count / .6); label(n, W / 2, H * .45, 90 + 50 * (count / .6 - n + 1), "#ffb648"); } g.restore();
   hud();
-  if (left <= 0) over(false); else requestAnimationFrame(frame);
+  if (got >= G.goal) over(true); else if (lives <= 0 && G.lives || left <= 0) over(false); else requestAnimationFrame(frame);
 }
 function play() {
-  $("card").hidden = true; got = 0; lives = LIVES; left = SECONDS; next = .3; on = true; hud(); last = performance.now(); requestAnimationFrame(frame);
+  key = mine(); G = GAMES[key]; $("card").hidden = $("hud").hidden = $("hits").hidden = false; $("card").hidden = true;
+  got = 0; lives = G.lives; left = G.sec; count = 1.8; bits = []; words = []; shake = 0; S = {}; G.init(); on = true; last = performance.now(); requestAnimationFrame(frame);
   if (!sign) setTimeout(() => { sign = deviceId() + "-" + look(); }, 400);
 }
+cv.addEventListener("pointerdown", e => { e.preventDefault(); if (on && count <= 0) G.tap(e.clientX, e.clientY); });
+addEventListener("resize", size); size();
+function intro() { const x = GAMES[mine()]; card(x.icon, x.title, x.rule, "Boshlash", play, true); }
 function over(win) {
-  on = false; items.forEach(it => it.el.remove()); items = [];
-  if (!win) { card("💥", lives > 0 ? "Vaqt tugadi" : "Bomba portladi", got + "/" + GOAL + " ta ushladingiz. Yana bir urining!", "Qayta o'ynash", play); return; }
+  on = false; back();
+  if (!win) {
+    const text = (key === "moto" ? Math.floor(got) + " soniya chidadingiz" : Math.floor(got) + "/" + G.goal) + (got >= G.goal * .7 ? ". Ozgina qoldi!" : ". Bu safar bo'lmadi."), was = key; fails++;
+    try { tg.HapticFeedback.notificationOccurred("error"); } catch (e) {}
+    if (mine() === was) card("💥", G.lives && lives <= 0 ? "Yutqazdingiz" : "Vaqt tugadi", text, "Qayta o'ynash", play); else card("🎲", "Endi boshqa o'yin", text + " Yangi o'yinda omad!", "Ko'rish", intro);
+    return;
+  }
   store("tr_won_" + gift + "_" + me, "1");
   try { tg.HapticFeedback.notificationOccurred("success"); } catch (e) {}
   won(); setTimeout(take, 1400);
@@ -150,7 +254,7 @@ function take() {
 }
 if (gift === "0") { card("🏯", "Tokyo Revengers", "Sovg'a o'yini botdagi xabar orqali ochiladi.", "Botni ochish", () => { location.href = "https://t.me/" + bot; }); $("note").hidden = true; }
 else if (store("tr_won_" + gift + "_" + me)) won();
-else card("🎁", name, (prize ? prize + ". " : "") + SECONDS + " soniyada " + GOAL + " ta sovg'ani ushlang. 💣 ga tegmang!", "Boshlash", play, true);
+else card("🎁", name, (prize ? prize + ". " : "") + "Sizga chiqqan o'yin: " + GAMES[mine()].title + ".", "O'yinni ko'rish", intro, true);
 </script>
 </body>
 </html>

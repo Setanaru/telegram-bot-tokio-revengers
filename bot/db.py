@@ -751,6 +751,8 @@ MIGRATIONS = [
     ("players", "food", "REAL NOT NULL DEFAULT 0"),
     ("players", "food_tick", "INTEGER NOT NULL DEFAULT 0"),
     ("territories", "food_pending", "REAL NOT NULL DEFAULT 0"),
+    ("territories", "x2_yuan", "REAL NOT NULL DEFAULT 0"),     # to'plangan daromadning x2 voqeasidan kelgan qismi (game.settle)
+    ("territories", "x2_food", "REAL NOT NULL DEFAULT 0"),
     ("players", "beds", "INTEGER NOT NULL DEFAULT 2"),
     ("territories", "barricade_level", "INTEGER NOT NULL DEFAULT 0"),
     ("territories", "barricade_hp", "REAL NOT NULL DEFAULT 0"),

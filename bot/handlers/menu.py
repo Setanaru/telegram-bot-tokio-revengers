@@ -428,7 +428,9 @@ async def cb_income(cb: CallbackQuery, player):
     p = await game.get_player(uid)
     mult = 1 + VIP_INCOME_BONUS if game.is_vip(p) else 1
     pend = food = 0.0
-    lines = ["💴 <b>Daromad</b>\n"]
+    x2 = await game.x2_left()
+    lines = ["💴 <b>Daromad</b>\n"] + ([f"💥 <b>x2 DAROMAD yoniq</b>, {game.left(x2)} qoldi. Pastdagi sonlar ikki barobar hisoblangan.\n"] if x2 else [])
+    mult *= 2 if x2 else 1
     for t in ts:
         pend += await game.settle(t)
         food += t["food_pending"]

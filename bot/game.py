@@ -276,9 +276,15 @@ async def x2_overlap(frm, to) -> float:
     return max(0, min(to, end) - max(frm, start)) / 3600
 
 
+async def x2_left() -> int:
+    """«x2 daromad» voqeasi yana necha soniya davom etadi (0 — yo'q)."""
+    return max(0, int(await db.get_setting("x2_until", 0) or 0) - now())
+
+
 @db.whole
 async def settle(t):
-    """Hudud daromadini hozirgi vaqtgacha hisoblab qo'yadi (12 soat chegarasi bilan)."""
+    """Hudud daromadini hozirgi vaqtgacha hisoblab qo'yadi. Asosiy qismi ham, x2 qo'shimchasi ham alohida-alohida 12 soatgacha to'planadi:
+    qo'shimcha asosiy qism chegarasini to'ldirib qo'ysa, x2 paytida daromad 1.5 barobarga tushib qolardi. pending yig'ilsa yoki yo'qolsa, qo'shimcha ham u bilan kamayadi."""
     for _ in range(3):
         ts = now()
         if t["owner_id"] is None:
@@ -291,14 +297,17 @@ async def settle(t):
         cap = VIP_CAP_HOURS if vip else INCOME_CAP_HOURS
         r, fr = rate(t) * mult, food_rate(t) * mult
         extra = min(cap, await x2_overlap(t["last_tick"], ts)) if hours else 0
-        pending = max(t["pending"], min(t["pending"] + r * hours, r * cap)) + r * extra
-        food = max(t["food_pending"], min(t["food_pending"] + fr * hours, fr * cap)) + fr * extra
+        grow = lambda have, per, h: max(have, min(have + per * h, per * cap))
+        by, bf = min(t["x2_yuan"], t["pending"]), min(t["x2_food"], t["food_pending"])
+        py, pf = t["pending"] - by, t["food_pending"] - bf
+        by, bf = grow(by, r, extra), grow(bf, fr, extra)
+        pending, food = grow(py, r, hours) + by, grow(pf, fr, hours) + bf
         # faqat biz o'qigandan beri hech kim o'zgartirmagan bo'lsa yozamiz
-        ok = await db.change("UPDATE territories SET pending=?, food_pending=?, last_tick=? "
+        ok = await db.change("UPDATE territories SET pending=?, food_pending=?, x2_yuan=?, x2_food=?, last_tick=? "
                              "WHERE id=? AND owner_id=? AND last_tick=? AND pending=? AND food_pending=?",
-                             pending, food, ts, t["id"], t["owner_id"], t["last_tick"], t["pending"], t["food_pending"])
+                             pending, food, by, bf, ts, t["id"], t["owner_id"], t["last_tick"], t["pending"], t["food_pending"])
         if ok:
-            t["pending"], t["food_pending"], t["last_tick"] = pending, food, ts
+            t["pending"], t["food_pending"], t["x2_yuan"], t["x2_food"], t["last_tick"] = pending, food, by, bf, ts
             return pending
         t.update(await get_territory(t["id"]))
     return t["pending"]

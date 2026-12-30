@@ -309,7 +309,7 @@ async def tick(bot):
 async def startup(bot):
     """Bot har yonganda. Birida xato chiqsa ham bot yonadi."""
     # bosqin kunlik nusxa yangilanmasidan oldin: undan bosqingacha bo'lgan holat o'qiladi
-    await jobs(bot, watch.startup, invasion.startup, season.startup, invasion.give_missed, watch.refund_false, stroll.startup, nights.startup, twist.startup,
+    await jobs(bot, split_x2, watch.startup, invasion.startup, season.startup, invasion.give_missed, watch.refund_false, stroll.startup, nights.startup, twist.startup,
                book.startup, quiz.startup, premium.load_badges, heroes.undo_free4, bank.startup, device.startup, tidy, close_alliances, upgrade_v2, upgrade_v4)
 
 
@@ -343,6 +343,16 @@ async def upgrade_v2(bot):
     await db.set_setting("v2", "1")
     await db.run("UPDATE players SET last_seen=? WHERE last_seen=0", now())
     await game.grant_all_homeless(bot, "🎉 <b>Katta yangilanish!</b> Endi har bir to'dada kamida bitta ko'cha bor.")
+
+
+@db.whole
+async def split_x2(bot):
+    """Yangilanish x2 paytiga to'g'ri kelsa: to'planganning yarmi x2 qo'shimchasi deb ajratiladi, asosiy daromad to'xtab turmaydi (bir marta)."""
+    if await db.get_setting("x2_split") == "1":
+        return
+    await db.set_setting("x2_split", "1")
+    if int(await db.get_setting("x2_until", 0) or 0) > now() - INCOME_CAP_HOURS * 3600:
+        await db.run("UPDATE territories SET x2_yuan=pending/2, x2_food=food_pending/2 WHERE owner_id IS NOT NULL")
 
 
 @db.whole

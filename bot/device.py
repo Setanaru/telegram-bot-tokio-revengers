@@ -1,7 +1,11 @@
 """🕵️ Bitta telefondan kirgan akkauntlar. Mini ilovalar (sovg'a o'yini va kazino) telefonning qisqa kodini yuboradi, bu yerda solishtiriladi."""
+import hashlib
+import json
+
 from . import db, game, msg
 from .config import ADMIN_IDS
 from .data import *  # noqa: F401,F403
+from .staff import STAFF, can
 
 now, esc = game.now, game.esc
 
@@ -37,8 +41,20 @@ async def seen(bot, uid, dev, look, model, where) -> None:
             text.append(t + ("" if sure else "\n⚠️ Aniq dalil emas: ikki odamda bir xil modeldagi telefon bo'lishi mumkin."))
             btn += [x for x in b if x not in btn]
     head = "🕵️ <b>Bitta qurilmadan bir necha akkaunt!</b>" if 1 in fresh.values() else "🕵️ <b>Qurilmasi juda o'xshash akkauntlar</b>"
-    for a in ADMIN_IDS:
-        await msg.notify(bot, a, "\n\n".join([head, *text, f"<i>{where} aniqlandi. O'yinchilarga bu haqda aytilmadi.</i>"]), kb([[x] for x in btn[:8]] + [[("🕵️ Hamma qurilmalar", "adm_gw:tw")]]))
+    keys = [key(g) for g in await groups() if uid in g[2] and set(fresh) & set(g[2])][:4]
+    done = [[("✅ Tekshirdim, yopish", "adm_gw:x:" + ".".join(keys))]] if keys else []
+    crew = [u for u in STAFF if u not in ADMIN_IDS and can(u, "ban") and u not in {uid} | same | alike]        # o'zi shu telefonda bo'lsa, bilmaydi
+    for a in [*ADMIN_IDS, *crew]:
+        await msg.notify(bot, a, "\n\n".join([head, *text, f"<i>{where} aniqlandi. O'yinchilarga bu haqda aytilmadi.</i>"]), kb(done + [[x] for x in cards(btn[:8], a)] + [[("🕵️ Hamma qurilmalar", "adm_gw:tw")]]))
+
+
+async def closed_by(g) -> str:
+    """Qurilmani kim tekshirib yopgan."""
+    for r in await db.all("SELECT * FROM device_ok ORDER BY at DESC"):
+        if r["sure"] >= g[0] and set(g[2]) <= set(json.loads(r["users"])):
+            p = await game.get_player(r["by_uid"])
+            return f"✅ Tekshirdi: {esc(p['name']) if p else r['by_uid']}, {game.left(now() - r['at'])} oldin"
+    return ""
 
 
 async def block(title, users, new=0) -> tuple:
@@ -59,8 +75,30 @@ async def block(title, users, new=0) -> tuple:
     return "\n".join(lines), btn
 
 
-async def groups() -> list:
-    """Bir necha akkaunt kirgan telefonlar: (aniqmi, modeli, akkauntlar). Avval aniq bittalari, yangisi tepada."""
+def cards(btn, viewer) -> list:
+    """Bosh admin o'yinchining to'liq kartasini ochadi, yordamchi — bloklash sahifasini."""
+    return btn if viewer in ADMIN_IDS else [(t, f"st_ban:{d.split(':')[1]}") for t, d in btn]
+
+
+def key(g) -> str:
+    """Qurilmaning tugmaga sig'adigan belgisi: akkauntlari o'zgarsa, belgisi ham o'zgaradi."""
+    return hashlib.md5(f"{g[0]}:{sorted(g[2])}".encode()).hexdigest()[:10]
+
+
+@db.whole
+async def check(k, by) -> bool:
+    """Admin tekshirdi: qurilma ro'yxatdan ketadi. False — bunday qurilma ro'yxatda yo'q (akkaunt qo'shilgan yoki allaqachon yopilgan)."""
+    g = next((g for g in await groups(viewer=by) if key(g) == k), None)
+    if g:
+        await db.run("INSERT OR REPLACE INTO device_ok(key, users, sure, by_uid, at) VALUES(?,?,?,?,?)", k, json.dumps(sorted(g[2])), g[0], by, now())
+    return bool(g)
+
+
+async def groups(checked=False, viewer=0) -> list:
+    """Bir necha akkaunt kirgan telefonlar: (aniqmi, modeli, akkauntlar). Avval aniq bittalari, yangisi tepada.
+    checked — admin tekshirib yopganlari. Yopilgan qurilmaga yangi akkaunt qo'shilsa yoki o'xshashi aniq dalilga aylansa, yana ochiq ro'yxatga chiqadi.
+    viewer — yordamchi admin o'zi bor qurilmani ko'rmaydi: o'z akkauntini o'zi yopib qo'ymasin."""
+    ok = [(r["sure"], set(json.loads(r["users"]))) for r in await db.all("SELECT * FROM device_ok")]
     out = []
     for col, sure in (("dev", 1), ("look", 0)):
         got = {}
@@ -72,4 +110,13 @@ async def groups() -> list:
                 continue
             name = next((r["model"] for r in rows if r["model"]), "")
             out.append((sure, esc(name) or ("Apple" if rows[0]["look"].startswith("i") else "Android yoki kompyuter"), users))
-    return out
+    return [g for g in out if (viewer in ADMIN_IDS or viewer not in g[2]) and checked == any(s >= g[0] and set(g[2]) <= u for s, u in ok)]
+
+
+@db.whole
+async def uncheck(k, by) -> None:
+    """Yopilgan qurilma ro'yxatga qaytadi."""
+    if g := next((g for g in await groups(True, by) if key(g) == k), None):
+        for r in await db.all("SELECT * FROM device_ok"):
+            if r["sure"] >= g[0] and set(g[2]) <= set(json.loads(r["users"])):
+                await db.run("DELETE FROM device_ok WHERE key=?", r["key"])

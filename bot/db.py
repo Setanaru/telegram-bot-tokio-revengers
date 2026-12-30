@@ -661,6 +661,13 @@ CREATE TABLE IF NOT EXISTS gift_twins(        -- bitta qurilmadagi akkauntlar ju
     at INTEGER NOT NULL,
     PRIMARY KEY(a, b)
 );
+CREATE TABLE IF NOT EXISTS device_ok(         -- admin «tekshirdim» deb yopgan qurilmalar
+    key TEXT PRIMARY KEY,            -- device.key()
+    users TEXT NOT NULL,             -- o'sha paytdagi akkauntlar (json). Yangisi qo'shilsa, qurilma yana chiqadi
+    sure INTEGER NOT NULL,
+    by_uid INTEGER NOT NULL,         -- qaysi admin yopgan
+    at INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS pending(
     user_id INTEGER PRIMARY KEY,  -- havola orqali kirgan, lekin hali obuna/ro'yxatdan o'tmagan
     payload TEXT NOT NULL,

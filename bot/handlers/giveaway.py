@@ -25,7 +25,7 @@ PAGES_HELP = ("📄 Mini ilova sahifasi ochilmayapti: {}.\n\nBuni bir marta yoqi
 async def view() -> tuple:
     g = await giveaway.active()
     twins = len(await device.groups())
-    more = [(f"🕵️ Bir qurilma ({twins})", "adm_gw:tw")] if twins else []
+    more = [(f"🕵️ Bir qurilma ({twins})", "adm_gw:tw")] if twins or await device.groups(True) else []
     if g:
         return (f"🎮 <b>O'yinli sovg'a</b> — ketyapti ✅\n\n🎁 {esc(g['name'])}\n💰 {giveaway.prize(g)}\n👥 Oldi: <b>{await giveaway.taken(g['id'])}</b> kishi\n"
                 f"⏳ Tugashiga: {game.left(max(60, g['until'] - game.now()))}\n\n<i>Olgan odamda xabar darrov o'chadi. Muddati tugaganda kanal, guruh va qolganlardagisi ham o'chadi.</i>",
@@ -37,40 +37,11 @@ async def view() -> tuple:
              *[[(("✅ " if k in d["chats"] else "▫️ ") + t, f"adm_gw:c:{k}")] for k, t in giveaway.WHERE.items()], [("📨 Yuborish", "adm_gw:ask")], more, [ADM]])
 
 
-async def twins_page(page=0) -> tuple:
-    """Har qurilma alohida blok: ichida shu telefondagi akkauntlar birga."""
-    all_, per = await device.groups(), 6
-    page = max(0, min(page, (len(all_) - 1) // per))
-    text, rows = [f"🕵️ <b>Bitta qurilmadagi akkauntlar</b>\nQurilmalar: <b>{len(all_)}</b> ta" if all_ else "🕵️ <b>Bitta qurilmadagi akkauntlar</b>\n\nHozircha yo'q."], []
-    for i, (sure, kind, users) in enumerate(all_[page * per:(page + 1) * per], page * per + 1):
-        text.append((await device.block(f"{'🔴' if sure else '🟡'} <b>{i}. 📱 {kind}</b> — {len(users)} ta akkaunt birga", users))[0])
-        rows.append((f"📱 {i}", f"adm_gw:d:{i}"))
-    if all_:
-        text.append("🔴 aynan bitta telefon\n🟡 juda o'xshash telefon, aniq dalil emas\n\n👇 Qurilmani tanlasangiz, akkauntlarining kartasi ochiladi.")
-    nav = ([("◀️", f"adm_gw:tw:{page - 1}")] if page else []) + ([("▶️", f"adm_gw:tw:{page + 1}")] if (page + 1) * per < len(all_) else [])
-    return "\n\n".join(text), [*(rows[i:i + 3] for i in range(0, len(rows), 3)), nav, [("🎮 O'yinli sovg'a", "adm_gw"), ("🎰 Kazino", "adm_cz"), ADM]]
-
-
-async def device_page(n) -> tuple:
-    all_ = await device.groups()
-    if not 1 <= n <= len(all_):
-        return await twins_page()
-    sure, kind, users = all_[n - 1]
-    text, btn = await device.block(f"{'🔴' if sure else '🟡'} <b>{n}. 📱 {kind}</b> — {len(users)} ta akkaunt birga", users)
-    return text + ("\n\nAynan bitta telefon." if sure else "\n\nJuda o'xshash telefon, aniq dalil emas."), [*([b] for b in btn), [("🕵️ Hamma qurilmalar", "adm_gw:tw"), ADM]]
-
-
-@router.callback_query(F.data.regexp(r"^adm_gw(:(name|sum|ask|go|force|stop|stop2|tw(:\d{1,4})?|d:\d{1,4}|h:\d{1,2}|c:\w+))?$"))
+@router.callback_query(F.data.regexp(r"^adm_gw(:(name|sum|ask|go|force|stop|stop2|h:\d{1,2}|c:\w+))?$"))
 async def cb_giveaway(cb: CallbackQuery, state: FSMContext):
     await state.clear()
     _, act, arg = (cb.data.split(":") + ["", ""])[:3]
     g, d = await giveaway.active(), await giveaway.draft()
-    if act == "tw":
-        await show(cb, *await twins_page(int(arg or 0)))
-        return
-    if act == "d":
-        await show(cb, *await device_page(int(arg)))
-        return
     if act == "stop" and g:
         await show(cb, f"⛔ <b>{esc(g['name'])}</b> hozir tugatilsinmi?\n\nHamma sovg'a xabari o'chadi, olmaganlar endi ololmaydi.", [[("✅ Ha, tugatish", "adm_gw:stop2"), ("❌ Yo'q", "adm_gw")]])
         return

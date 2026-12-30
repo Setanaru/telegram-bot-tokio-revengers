@@ -6,7 +6,7 @@ from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 
-from .. import acts, db, festival, game, staff
+from .. import acts, db, device, festival, game, staff
 from ..chats import CHATS
 from ..config import ADMIN_IDS
 from ..data import PROMO_HELPER, PROMO_HELPER_DAY
@@ -196,9 +196,10 @@ async def cb_acts(cb: CallbackQuery):
 async def cb_ban(cb: CallbackQuery, state: FSMContext):
     await state.set_state(Admin.staff_ban)
     rows = await db.all("SELECT user_id, gang, name FROM players WHERE banned=1 ORDER BY last_seen DESC LIMIT 12")
+    twins = len(await device.groups(viewer=cb.from_user.id))
     await show(cb, "🚫 <b>Bloklash</b>\n\nO'yinchining ID raqami, @username, ismi yoki to'da nomini yozing."
                + ("\n\n⛔ <b>Bloklanganlar:</b>\n" + "\n".join(f"{i}. {esc(p['gang'])} ({esc(p['name'])})" for i, p in enumerate(rows, 1)) if rows else ""),
-               grid([(cut(f"{i}. {p['gang']}"), f"st_ban:{p['user_id']}") for i, p in enumerate(rows, 1)]) + [[("🛠 Admin panel", "adm")]])
+               grid([(cut(f"{i}. {p['gang']}"), f"st_ban:{p['user_id']}") for i, p in enumerate(rows, 1)]) + [[(f"🕵️ Bir qurilmadagilar ({twins})", "adm_gw:tw")], [("🛠 Admin panel", "adm")]])
 
 
 async def ban_view(uid) -> tuple:
@@ -207,7 +208,7 @@ async def ban_view(uid) -> tuple:
         return "O'yinchi topilmadi.", [[("⬅️ Orqaga", "st_ban")]]
     return (f"👤 <b>{esc(p['gang'])}</b> ({esc(p['name'])})\n🆔 <code>{uid}</code>" + (f"  @{esc(p['username'])}" if p["username"] else "")
             + f"\n🕒 Oxirgi faollik: {game.left(game.now() - p['last_seen'])} oldin\n\n" + ("⛔ <b>Bloklangan</b>" if p["banned"] else "✅ Bloklanmagan"),
-            [[("✅ Blokdan chiqarish", f"st_ban:{uid}:0") if p["banned"] else ("🚫 Bloklash", f"st_ban:{uid}:1")], [("⬅️ Orqaga", "st_ban"), ("🛠 Admin panel", "adm")]])
+            [[("✅ Blokdan chiqarish", f"st_ban:{uid}:0") if p["banned"] else ("🚫 Bloklash", f"st_ban:{uid}:1")], [("🕵️ Qurilmalar", "adm_gw:tw"), ("⬅️ Orqaga", "st_ban"), ("🛠 Admin panel", "adm")]])
 
 
 @router.message(Can("ban"), Admin.staff_ban, F.text, ~F.text.startswith("/"))

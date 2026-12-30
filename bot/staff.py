@@ -9,7 +9,7 @@ from .config import ADMIN_IDS
 ROLES = {       # kalit: (tugmadagi nomi, nima qila oladi)
     "quiz": ("🧠 Quiz", "guruhda quiz boshlaydi, to'xtatadi va mavzusini tanlaydi"),
     "promo": ("🎟 Promokod", "promokod ochadi va kanalga e'lon qiladi (miqdori cheklangan)"),
-    "ban": ("🚫 Bloklash", "o'yinchini topib bloklaydi va blokdan chiqaradi"),
+    "ban": ("🚫 Bloklash", "o'yinchini bloklaydi, blokdan chiqaradi va bitta qurilmadagi akkauntlarni tekshiradi"),
     "inv": ("🚨 Bosqin", "bosqin tuzadi, boshlaydi va yo'ldagisini bekor qiladi"),
 }
 STAFF: dict[int, set] = {}

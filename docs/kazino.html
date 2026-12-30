@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Tokyo Revengers — kazino</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  html, body { height: 100%; overflow: hidden; background: #0c1a17; color: #f6efe4; font: 16px/1.4 system-ui, -apple-system, Roboto, sans-serif; }
+  #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  #top { position: fixed; top: 14px; left: 16px; right: 16px; text-align: center; pointer-events: none; }
+  h1 { font-size: 24px; line-height: 1.2; }
+  #bet { color: #e9c46a; font-weight: 600; font-variant-numeric: tabular-nums; }
+  #foot { position: fixed; left: 16px; right: 16px; bottom: max(18px, env(safe-area-inset-bottom)); text-align: center; display: flex; flex-direction: column; gap: 10px; align-items: center; pointer-events: none; }
+  #end { font-size: 26px; font-weight: 800; line-height: 1.2; min-height: 32px; font-variant-numeric: tabular-nums; }
+  #hint { color: #a9c2ba; min-height: 22px; }
+  button { pointer-events: auto; width: min(320px, 100%); padding: 15px 24px; border: 0; border-radius: 14px; background: #e9c46a; color: #2b1f06; font-family: inherit; font-size: 18px; font-weight: 700; }
+  button:active { background: #d4a93f; }
+  button[hidden] { display: none; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="top"><h1 id="name">Kazino</h1><p id="bet"></p></div>
+<div id="foot"><p id="end" role="status"></p><p id="hint"></p><button id="go">Boshlash</button></div>
+<script>
+"use strict";
+/* Natijani bot chiqaradi va hisoblaydi. Bu sahifa uni faqat ko'rsatadi: havolani o'zgartirgan odam pul ololmaydi. */
+const tg = window.Telegram && window.Telegram.WebApp, $ = id => document.getElementById(id), q = new URLSearchParams(location.search);
+if (tg) { tg.ready(); tg.expand(); try { tg.disableVerticalSwipes(); tg.setHeaderColor("#0c1a17"); tg.setBackgroundColor("#0c1a17"); } catch (e) {} }
+const key = q.get("g") || "", pick = q.get("p") || "0", stake = Math.max(0, parseInt(q.get("s")) || 0), win = Math.max(0, parseInt(q.get("w")) || 0), D = (q.get("d") || "0").split(".").map(x => parseInt(x) || 0);
+const cv = $("c"), g = cv.getContext("2d"), calm = matchMedia("(prefers-reduced-motion: reduce)").matches, TAU = Math.PI * 2, GOLD = "#e9c46a", INK = "#f6efe4";
+let W, H, S = {}, G, on = false, done = false, t = 0, last = 0, bits = [];
+const rnd = (a, b) => a + Math.random() * (b - a), pickOf = a => a[Math.floor(Math.random() * a.length)], money = n => String(n).replace(/\B(?=(\d{3})+$)/g, " ") + " ¥";
+const ease = x => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3), mid = () => H * .46;
+function buzz(k) { try { tg.HapticFeedback.impactOccurred(k); } catch (e) {} }
+function emoji(s, x, y, px, turn) { g.save(); g.translate(x, y); if (turn) g.rotate(turn); g.font = px + "px system-ui, 'Apple Color Emoji', 'Noto Color Emoji', sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#fff"; g.fillText(s, 0, 0); g.restore(); }
+function label(s, x, y, px, color) { g.font = "700 " + px + "px system-ui, Roboto, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = color || INK; g.fillText(s, x, y); }
+function box(x, y, w, h, r, color) { g.fillStyle = color; g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.fill(); }
+function disc(x, y, r, color) { g.fillStyle = color; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
+function boom(x, y, colors, n) { for (let i = 0; i < (calm ? 6 : n); i++) { const a = rnd(0, TAU), v = rnd(80, 420); bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120, t: rnd(.7, 1.6), color: pickOf(colors) }); } }
+function back() {
+  const f = g.createRadialGradient(W / 2, mid(), 20, W / 2, mid(), Math.max(W, H) * .7); f.addColorStop(0, "#1d4a3e"); f.addColorStop(1, "#0c1a17"); g.fillStyle = f; g.fillRect(0, 0, W, H);
+  g.strokeStyle = "#e9c46a1c"; g.lineWidth = 1.5; for (let i = 1; i < 5; i++) { g.beginPath(); g.arc(W / 2, H + 40, i * W * .28, Math.PI, TAU); g.stroke(); }
+}
+function finish() { if (done) return; done = true; on = false;
+  const e = $("end"); if (win > stake) { e.textContent = "Yutuq: " + money(win); e.style.color = GOLD; boom(W / 2, mid(), [GOLD, "#fff", "#f28482", "#84dcc6"], 90); $("hint").textContent = "Yutuq hisobingizga tushdi"; }
+  else if (win) { e.textContent = "Durang"; $("hint").textContent = money(win) + " qaytdi"; } else { e.textContent = "Bu safar omad kelmadi"; e.style.color = "#f2a49a"; $("hint").textContent = money(stake) + " kazinoda qoldi"; }
+  try { tg.HapticFeedback.notificationOccurred(win > stake ? "success" : win ? "warning" : "error"); } catch (x) {}
+  $("go").hidden = false; $("go").textContent = "Chatga qaytish"; $("go").onclick = () => { if (tg && tg.initData) tg.close(); else history.back(); };
+}
+
+const SLOT = ["👑", "🐉", "🏍", "🔥", "🍙", "🎭"], WHEEL = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26];
+const RED = [1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36], BIKE = [["Qizil", "#e63946"], ["Ko'k", "#4895ef"], ["Yashil", "#52b788"], ["Sariq", "#f4d35e"], ["Binafsha", "#b185db"]];
+const at = (list, i) => list[Math.max(0, Math.min(list.length - 1, i))];
+/* har o'yin: nomi, tanlov nomi, tugma yozuvi, init, step(dt) — tugasa true, draw, tap */
+const GAMES = {
+  slot: { name: "🎰 Uch belgi", go: "Dastani tortish", pick: () => "",
+    init() { S.pos = [0, 1, 2].map(i => i * 1.7); S.strip = [0, 1, 2].map(i => { const n = 18 + i * 9, a = Array.from({ length: n + 3 }, () => Math.floor(rnd(0, 6))); a[n] = Math.max(0, Math.min(5, D[i] || 0)); return a; }); S.hit = [0, 0, 0]; },
+    step() { let all = true; S.pos = S.strip.map((a, i) => { const n = a.length - 3, k = ease(t / (1.6 + i * .7)); if (k < 1) all = false; else if (!S.hit[i]) { S.hit[i] = 1; buzz("medium"); } return k * n; }); return all; },
+    draw() { const q = Math.min((W - 72) / 3, 120), x0 = W / 2 - q * 1.5 - 10, y = mid(); box(x0 - 14, y - q * .95, q * 3 + 48, q * 1.9, 24, "#7b1e2b"); box(x0 - 6, y - q * .83, q * 3 + 32, q * 1.66, 16, "#e9c46a");
+      for (let i = 0; i < 3; i++) { const x = x0 + i * (q + 10); g.save(); g.beginPath(); g.rect(x, y - q * .75, q, q * 1.5); g.clip(); g.fillStyle = "#fffaf0"; g.fillRect(x, y - q * .75, q, q * 1.5); const p = S.pos[i], b = Math.floor(p); for (let k = -1; k < 3; k++) { const v = S.strip[i][b + k]; if (v !== undefined) emoji(SLOT[v], x + q / 2, y + (p - b - k) * q * .95, q * .62); } g.restore(); }
+      g.fillStyle = "#7b1e2b88"; g.fillRect(x0 - 6, y - 1.5, q * 3 + 32, 3); } },
+  rul: { name: "🎡 Ruletka", go: "Sharchani tashlash", pick: () => ({ r: "🔴 Qizil", b: "⚫️ Qora", 1: "1–12", 2: "13–24", 3: "25–36" })[pick] || "",
+    init() { S.wheel = 0; S.i = Math.max(0, WHEEL.indexOf(D[0])); S.ball = 0; S.k = 0; },
+    step() { S.k = Math.min(1, t / 5); S.wheel = ease(S.k) * TAU * 2; S.ball = S.wheel + (S.i + .5) * TAU / 37 + (1 - ease(S.k)) * TAU * 9; return S.k >= 1; },
+    draw() { const r = Math.min(W * .43, H * .27), x = W / 2, y = mid(), a = TAU / 37; disc(x, y, r + 14, "#5a3417"); disc(x, y, r + 6, GOLD);
+      WHEEL.forEach((n, i) => { const s = S.wheel + i * a - Math.PI / 2; g.fillStyle = !n ? "#2a9d8f" : RED.includes(n) ? "#c1121f" : "#1b1b1e"; g.beginPath(); g.moveTo(x, y); g.arc(x, y, r, s, s + a); g.fill(); g.save(); g.translate(x, y); g.rotate(s + a / 2 + Math.PI / 2); label(n, 0, -r + 12, 11); g.restore(); });
+      disc(x, y, r * .6, "#5a3417"); disc(x, y, r * .54, "#0c1a17"); const b = S.ball - Math.PI / 2, d = r * (S.k < 1 ? .97 - .23 * ease(Math.max(0, S.k * 2 - 1)) : .74); if (S.k > 0) disc(x + Math.cos(b) * d, y + Math.sin(b) * d, 7, "#fff");
+      if (S.k >= 1) { const n = D[0]; label(n, x, y, r * .46, !n ? "#4fd1b8" : RED.includes(n) ? "#ff6b6b" : INK); } } },
+  coin: { name: "🪙 Tanga", go: "Tashlash", pick: () => pick === "0" ? "🐉 Ajdar" : "🏯 Qasr", init() { S.k = 0; },
+    step() { S.k = Math.min(1, t / 2.6); return S.k >= 1; },
+    draw() { const turns = 8 + (D[0] ? 1 : 0), a = ease(S.k) * turns * Math.PI, c = Math.cos(a), r = Math.min(W * .27, 110), y = mid() - Math.sin(Math.min(1, S.k * 1.25) * Math.PI) * H * .2; g.fillStyle = "#00000055"; g.beginPath(); g.ellipse(W / 2, mid() + r + 34, r * .8, 12, 0, 0, TAU); g.fill();
+      g.save(); g.translate(W / 2, y); g.scale(1, Math.max(.06, Math.abs(c))); disc(0, 6, r, "#9c7420"); disc(0, 0, r, GOLD); disc(0, 0, r * .84, "#f3d98b"); emoji(c > 0 ? "🐉" : "🏯", 0, 4, r); g.restore(); } },
+  dice: { name: "🎲 Ikki zar", go: "Zarlarni tashlash", pick: () => ({ s: "2–6 kichik", 7: "Roppa-rosa 7", b: "8–12 katta" })[pick] || "", init() { S.k = 0; S.v = [6, 1]; S.n = 0; },
+    step() { S.k = Math.min(1, t / 2.2); if (t > S.n) { S.n = t + .05 + S.k * .22; S.v = S.v.map(() => Math.floor(rnd(1, 7))); buzz("light"); } if (S.k >= 1) S.v = [D[0] || 1, D[1] || 1]; return S.k >= 1; },
+    draw() { const q = Math.min(W * .3, 120), P = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+      S.v.forEach((v, i) => { const o = 1 - ease(S.k), idle = t === 0; g.save(); g.translate(W / 2 + (i ? 1 : -1) * (q * .66 + (idle ? 0 : o * 40 * Math.sin(t * 9 + i))), mid() - (idle ? 0 : Math.abs(Math.sin(t * 7 + i)) * o * H * .2)); g.rotate(idle ? 0 : o * 9 * (i ? 1 : -1) + (i ? .08 : -.1)); box(-q / 2, -q / 2 + 6, q, q, q * .2, "#00000055"); box(-q / 2, -q / 2, q, q, q * .2, "#fffaf0"); (P[v] || []).forEach(k => disc((k % 3 - 1) * q * .27, (Math.floor(k / 3) - 1) * q * .27, q * .085, v === 1 ? "#c1121f" : "#1b1b1e")); g.restore(); });
+      if (S.k >= 1) label("= " + (S.v[0] + S.v[1]), W / 2, mid() + q * .95, 40, GOLD); } },
+  rocket: { name: "🚀 Raketa", go: "Uchirish", pick: () => "×" + pick / 10 + " gacha", init() { S.m = 1; S.goal = +pick / 10 || 1.5; S.stop = win ? S.goal : Math.max(1, Math.min(D[0] / 100, S.goal)); S.end = 0; },
+    step(dt) { S.m = Math.min(S.stop, Math.exp(t * .34)); if (S.m >= S.stop) { if (!S.end && !win) { boom(W / 2 + W * .22, H * .3, ["#ff6b35", "#ffd166", "#fff"], 50); buzz("heavy"); } S.end += dt; } return S.end > .9; },
+    draw() { const k = Math.min(1, Math.log(S.m) / Math.log(S.goal)), x0 = 34, y0 = H * .68, x = x0 + (W * .72 - x0) * k, y = y0 - (y0 - H * .3) * k * k; for (let i = 0; i < 40; i++) disc(i * 97 % W, (i * 61 + t * (20 + i % 5 * 14)) % (H * .7), 1.2, "#ffffff66");
+      g.strokeStyle = "#e9c46a55"; g.setLineDash([6, 8]); g.lineWidth = 2; g.beginPath(); g.moveTo(16, H * .3); g.lineTo(W - 16, H * .3); g.stroke(); g.setLineDash([]); label("×" + S.goal, W - 36, H * .3 - 16, 16, GOLD);
+      g.strokeStyle = "#ff9f5a"; g.lineWidth = 5; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo((x0 + x) / 2, y0, x, y); g.stroke(); const dead = !win && S.end > 0; emoji(dead ? "💥" : "🚀", x, y, dead ? 74 : 52, 0); label("×" + S.m.toFixed(2), W / 2, H * .2, 54, dead ? "#ff8a80" : win && S.end ? GOLD : INK); } },
+  mine: { name: "💣 Mina", go: "Boshlash", pick: () => pick + " ta katak", init() { S.open = {}; S.n = 0; S.need = +pick || 1; S.bad = D[0]; S.end = 0; S.live = false; },
+    start() { S.live = true; $("hint").textContent = S.need + " ta katak oching"; }, spot(i) { const q = Math.min((W - 64) / 5, H * .095); return [W / 2 + (i % 5 - 2) * (q + 7), mid() + (Math.floor(i / 5) - 2) * (q + 7), q]; },
+    tap(x, y) { if (!S.live || S.end) return; const i = Array.from({ length: 25 }, (_, i) => i).find(i => { const [a, b, q] = this.spot(i); return !S.open[i] && Math.abs(a - x) < q / 2 + 3 && Math.abs(b - y) < q / 2 + 3; }); if (i === undefined) return; S.n++; const bad = S.n === S.bad; S.open[i] = bad ? "💣" : "💎"; buzz(bad ? "heavy" : "light"); boom(this.spot(i)[0], this.spot(i)[1], bad ? ["#ff6b35", "#fff"] : ["#84dcc6"], bad ? 40 : 8);
+      if (bad || S.n >= S.need) { S.end = .01; const rest = Array.from({ length: 25 }, (_, i) => i).filter(i => !S.open[i]).sort(() => Math.random() - .5); for (let k = 0; k < 5 - (bad ? 1 : 0); k++) S.open[rest[k]] = "·"; } else $("hint").textContent = "Yana " + (S.need - S.n) + " ta"; },
+    step(dt) { if (S.end) S.end += dt; return S.end > 1.1; },
+    draw() { for (let i = 0; i < 25; i++) { const [x, y, q] = this.spot(i), o = S.open[i]; box(x - q / 2, y - q / 2, q, q, 12, o === "💣" ? "#9b2226" : o === "💎" ? "#2a9d8f" : "#2c5a4d"); if (o) { g.globalAlpha = o === "·" ? .45 : 1; emoji(o === "·" ? "💣" : o, x, y, q * .56); g.globalAlpha = 1; } } } },
+  race: { name: "🏍 Tungi poyga", go: "Start!", pick: () => "Siz tikdingiz: " + at(BIKE, +pick)[0], init() { S.w = D[0]; S.x = BIKE.map(() => 0); S.f = BIKE.map((_, i) => ({ a: rnd(0, TAU), b: rnd(.05, .13), e: i === D[0] ? 1 : rnd(.8, .95) })); },
+    step() { const k = Math.min(1, t / 6); S.x = S.f.map(f => Math.max(0, f.e * k + Math.sin(f.a + k * 9) * f.b * Math.sin(k * Math.PI))); return k >= 1; },
+    draw() { const h = Math.min(H * .1, 74), y0 = mid() - h * 2.5, x0 = 16, w = W - 32; BIKE.forEach(([n, c], i) => { const y = y0 + i * h; box(x0, y + 3, w, h - 6, 10, i === +pick ? "#3a6b5c" : "#17332c"); g.fillStyle = c; g.fillRect(x0, y + 10, 5, h - 20); label(n, x0 + 42, y + 16, 12, c); const x = x0 + 34 + S.x[i] * (w - 84); g.save(); g.translate(x, y + h * .6); g.scale(-1, 1); disc(0, 0, h * .3, c + "66"); emoji("🏍", 0, 0, h * .56); g.restore(); });
+      for (let y = y0; y < y0 + h * 5; y += 10) { g.fillStyle = Math.round((y - y0) / 10) % 2 ? "#fff" : "#111"; g.fillRect(W - 32, y, 6, 10); } } },
+  card: { name: "♠️ Katta karta", go: "Kartalarni ochish", pick: () => "", init() { S.a = 0; S.b = 0; },
+    step() { S.a = ease((t - .2) / .7); S.b = ease((t - 1.6) / .9); return t > 2.8; },
+    face(x, y, v, k, title) { const w = Math.min(W * .38, 150), h = w * 1.42, c = Math.max(.03, Math.abs(k * 2 - 1)); label(title, x, y - h / 2 - 24, 17, "#a9c2ba"); g.save(); g.translate(x, y); g.scale(c, 1); box(-w / 2, -h / 2 + 5, w, h, 14, "#00000055");
+      if (k > .5) { const r = ["2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"][Math.floor(v / 4) % 13], s = "♠♥♦♣"[v % 4], col = v % 4 === 1 || v % 4 === 2 ? "#c1121f" : "#1b1b1e"; box(-w / 2, -h / 2, w, h, 14, "#fffaf0"); label(r, -w * .32, -h * .37, w * .2, col); label(r, 0, -h * .08, w * .5, col); label(s, 0, h * .24, w * .36, col); }
+      else { box(-w / 2, -h / 2, w, h, 14, "#7b1e2b"); box(-w / 2 + 8, -h / 2 + 8, w - 16, h - 16, 9, "#9b2f3d"); label("東", 0, 0, w * .42, GOLD); } g.restore(); },
+    draw() { this.face(W * .27, mid(), D[0], S.a, "Siz"); this.face(W * .73, mid(), D[1], S.b, "Raqib"); } },
+};
+
+function size() { const d = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); if (!last) paint(); }
+function paint() { back(); if (G) G.draw(); for (const b of bits) { g.globalAlpha = Math.min(1, b.t); g.fillStyle = b.color; g.fillRect(b.x - 4, b.y - 3, 8, 6); } g.globalAlpha = 1; }
+function frame(now) {
+  const dt = Math.min(.05, Math.max(0, (now - last) / 1000)); last = now;
+  if (on) { t += dt; if (G.step(dt)) finish(); }
+  bits = bits.filter(b => (b.t -= dt) > 0); for (const b of bits) { b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 500 * dt; }
+  paint(); if (on || bits.length) requestAnimationFrame(frame); else last = 0;
+}
+function play() { $("go").hidden = true; $("hint").textContent = ""; if (G.start) G.start(); on = true; last = performance.now(); requestAnimationFrame(frame); }
+G = GAMES[key];
+if (G) { $("name").textContent = G.name; $("bet").textContent = [G.pick(), money(stake) + " tikildi"].filter(Boolean).join(", "); G.init(); $("go").textContent = G.go; $("go").onclick = play; cv.addEventListener("pointerdown", e => { e.preventDefault(); if (on && G.tap) G.tap(e.clientX, e.clientY); }); }
+else { $("hint").textContent = "Kazino botdagi tugma orqali ochiladi."; $("go").textContent = "Botni ochish"; $("go").onclick = () => { location.href = "https://t.me/TokiofightRPGbot"; }; }
+addEventListener("resize", size); size();
+</script>
+</body>
+</html>

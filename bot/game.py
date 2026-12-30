@@ -227,6 +227,7 @@ async def apply_pack(uid, key, again=False) -> str:
     yuan = pk["yuan"] + extra_yuan
     if yuan or pk["food"]:
         await db.run("UPDATE players SET yuan=yuan+?, food=food+? WHERE user_id=?", yuan, pk["food"], uid)
+        await db.run("UPDATE players SET paid_yuan=paid_yuan+? WHERE user_id=?", yuan, uid)
         if pk["food"]:
             lines.insert(1, f"🍙 +{food_str(pk['food'])}")
         if yuan:

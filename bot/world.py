@@ -2,7 +2,7 @@
 import logging
 import random
 
-from . import bank, book, db, don, festival, game, giveaway, heroes, invasion, kisaki, msg, news, nights, premium, quiz, raiders, season, stroll, trouble, twist, warplan, watch
+from . import bank, book, casino, db, don, festival, game, giveaway, heroes, invasion, kisaki, msg, news, nights, premium, quiz, raiders, season, stroll, trouble, twist, warplan, watch
 from .data import *  # noqa: F401,F403
 from .progress import day_key, local, reward, today, track, week_key
 
@@ -236,6 +236,7 @@ async def new_day(bot):
         await db.run("DELETE FROM invites WHERE at<?", now() - INVITE_DAYS * 86400)
         if await game.war_enabled():
             await db.set_setting("war_day", day)
+        await db.run("DELETE FROM casino WHERE day<?", day_key(now() - 60 * 86400))
         old = f"d:{day_key(now() - 3 * 86400)}"
         await db.run("DELETE FROM counters WHERE period LIKE 'd:%' AND period<?", old)
         await db.run("DELETE FROM claims WHERE key LIKE 'd:%' AND key<?", old)
@@ -301,7 +302,7 @@ async def jobs(bot, *todo):
 
 async def tick(bot):
     await jobs(bot, invasion.tick, finish_missions, raiders.tick, heroes.tick, war_schedule, twist.tick, don.tick, kisaki.tick, stroll.tick, nights.tick, trouble.tick,
-               rollover, comeback, rescue_stuck, season.tick, news.tick, festival.tick, giveaway.tick, bank.tick, watch.tick, daily_backup)
+               rollover, comeback, rescue_stuck, season.tick, news.tick, festival.tick, giveaway.tick, casino.tick, bank.tick, watch.tick, daily_backup)
 
 
 async def startup(bot):

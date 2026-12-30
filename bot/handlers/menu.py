@@ -10,7 +10,7 @@ from aiogram.filters import Command, CommandStart
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 
-from .. import bank, book, db, discount, festival, game, giveaway, invasion, kisaki, news, nights, premium, progress, staff, trouble
+from .. import bank, book, casino, db, discount, festival, game, giveaway, invasion, kisaki, news, nights, premium, progress, staff, trouble
 from .. import don as don_
 from ..config import ADMIN_IDS
 from ..data import *  # noqa: F401,F403
@@ -144,7 +144,7 @@ async def cb_earn(cb: CallbackQuery, player):
     text = (f"💰 <b>Pul topish</b>\n\n💴 Pulingiz: {money(p['yuan'])}\n🗺 Hududlarda yig'ilgan: <b>{money(pend)}</b> va <b>{game.food_str(food)}</b>\n"
             f"📋 Tayyor mukofotlar: {ready} ta\n🎁 Kunlik sovg'a: {'<b>sizni kutyapti!</b>' if gift else 'bugun olingan ✅'}")
     await show(cb, text, [[("💴 Daromad", "income"), (f"📋 Vazifa 🎁{ready if ready < 10 else ''}" if ready else "📋 Vazifalar", "quests"), ("🎁 Sovg'a ❗" if gift else "🎁 Sovg'a", "gift")],
-                          [("💼 Ishlar", "miss"), ("🥊 Arena", "arena")], [("🌃 Tungi ko'cha", "street"), BACK]])
+                          [("💼 Ishlar", "miss"), ("🥊 Arena", "arena")], [("🌃 Tungi ko'cha", "street")] + ([("🎰 Kazino", "cz")] if await casino.enabled() else []), [BACK]])
 
 
 @router.callback_query(F.data == "trade")

@@ -54,6 +54,7 @@ GAINS = {
     "loan":    ("💳 Kredit", "move", None, None, None),
     "dep":     ("📈 Omonat", "move", None, None, None),
     "promo":   ("🎟 Promokod", "move", None, None, None),
+    "casino":  ("🎰 Kazino", "move", CASINO_DAILY, 10 * CASINO_STAKES[-1], 0),
     "giveaway": ("🎮 O'yinli sovg'a", "move", None, None, None),
     "pack":    ("💎 VIP pack", "move", None, None, None),
     "admin":   ("🛠 Admin", "move", None, None, None),
@@ -70,7 +71,7 @@ BUTTONS = {
     "collect": "income", "income": "income", "tay": "income", "qclaim": "quest", "quests": "quest", "gift": "gift",
     "ms": "mission", "miss": "mission", "arena": "arena", "arenago": "arena", "work": "work", "st": "street", "street": "street",
     "race": "race", "rc": "race", "fest": "fest", "vd": "vipday", "promo": "promo", "food": "food", "fs": "food", "fb": "food", "fq": "food", "uq": "recruit", "bq": "bike",
-    "mk": "market", "mb": "market", "mv": "market", "ts": "market", "tp": "market", "bank": "bank", "bk": "bank",
+    "mk": "market", "mb": "market", "mv": "market", "ts": "market", "tp": "market", "bank": "bank", "bk": "bank", "cz": "casino",
     "buyu": "recruit", "shop_u": "recruit", "buyb": "bike", "shop_b": "bike", "bed": "bed", "heal": "heal", "bail": "bail",
     "tup": "build", "trp": "build", "bar": "build", "barr": "build", "tr": "train", "train": "train",
     "sp": "spy", "spg": "spy", "spl": "spy", "spv": "spy", "spr": "spy", "spf": "spy", "rn": "rename", "rename": "rename",
@@ -79,7 +80,7 @@ BUTTONS = {
 }
 STATES = {"Player:promo": "promo", "Player:bank": "bank", "Player:price": "market", "Player:spy": "spy", "Player:rename": "rename"}
 LOCK_OF = {"loan": "bank", "dep": "bank", "safe": "bank", "tax": "income"}      # manba -> yopiladigan bo'lim
-LOCKABLE = ["income", "quest", "gift", "mission", "arena", "street", "race", "fest", "vipday", "promo", "food", "market", "bank",
+LOCKABLE = ["income", "quest", "gift", "mission", "arena", "street", "race", "fest", "vipday", "promo", "food", "market", "bank", "casino",
             "recruit", "bike", "bed", "heal", "bail", "build", "train", "spy", "attack", "inv", "work", "rename"]
 FIELDS = ("yin", "yout", "fin", "fout", "xp", "goods", "n")
 CHECKED = ("limit", "income", "goods")

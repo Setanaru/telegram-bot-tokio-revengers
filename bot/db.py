@@ -599,6 +599,20 @@ CREATE TABLE IF NOT EXISTS invites(
     at INTEGER NOT NULL,
     PRIMARY KEY(inviter, user_id)
 );
+CREATE TABLE IF NOT EXISTS casino(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    day TEXT NOT NULL,
+    n INTEGER NOT NULL,              -- shu kungi nechanchi o'yini
+    game TEXT NOT NULL,
+    pick TEXT NOT NULL,
+    stake INTEGER NOT NULL,
+    win INTEGER NOT NULL,
+    data TEXT NOT NULL,              -- mini ilova ko'rsatadigan holat
+    at INTEGER NOT NULL,
+    UNIQUE(user_id, day, n)
+);
+CREATE INDEX IF NOT EXISTS ix_casino_day ON casino(day);
 CREATE TABLE IF NOT EXISTS gifts(             -- o'yinli sovg'alar
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
@@ -752,6 +766,7 @@ MIGRATIONS = [
     ("heroes", "weak_until", "INTEGER NOT NULL DEFAULT 0"),
     ("players", "nerf", "TEXT NOT NULL DEFAULT ''"), ("players", "nerf_until", "INTEGER NOT NULL DEFAULT 0"),
     ("attacks", "alias", "TEXT NOT NULL DEFAULT ''"),         # Kisaki sherigi: jangda ko'rinadigan soxta to'da nomi
+    ("players", "paid_yuan", "INTEGER NOT NULL DEFAULT 0"),       # packdan kelib hali sarflanmagan yuan: kazinoda tikilmaydi
     ("gift_wins", "model", "TEXT NOT NULL DEFAULT ''"),
     ("attacks", "kis", "INTEGER NOT NULL DEFAULT 0"),            # Kisaki hujumi (sherik nishonni jangdan keyin biladi): 1 — egasiga odatdagi xabar, 2 — egasi bilmaydi, 3 — aldoq (odam soni oshirib aytiladi)
     ("kisaki_deals", "alias", "TEXT NOT NULL DEFAULT ''"),

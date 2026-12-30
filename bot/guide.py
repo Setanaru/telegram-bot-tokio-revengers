@@ -117,6 +117,13 @@ TOPICS = {
         + f"\n\n• 📅 Har bir ishga kuniga {MISSION_DAILY} marta borish mumkin, 00:00 da yangilanadi. Tugasa, boshqa ishni tanlang.\n• Omad {pct(MISSION_SUCCESS)}. Omadsiz bo'lsa haqning 40% i beriladi, odam yo'qolmaydi.\n• Eng arzon yigitlar birinchi ketadi, kuchlilar jangga qoladi.\n"
         "• 🌙 Tungi smenani uxlashdan oldin yuboring.\n• Qaytgach «🔁 Yana jo'natish» tugmasi keladi.",
         [("💼 Ishlar", "miss")]),
+    "casino": ("🎰 Kazino",
+        f"💰 Pul topish → 🎰 Kazino. Kuniga {CASINO_DAILY} marta, har safar {CASINO_STAKES[0]}–{CASINO_STAKES[-1]} ¥ tikish mumkin, 00:00 da yangilanadi.\n\n"
+        "<b>O'yinlar</b>\n🎰 Uch belgi, 🎡 Ruletka, 🪙 Tanga, 🎲 Ikki zar, 🚀 Raketa, 💣 Mina, 🏍 Tungi poyga, ♠️ Katta karta\n\n"
+        "<b>Qanday o'ynaladi</b>\n1. O'yinni va nimaga tikishni tanlang, yutish ehtimoli yozilgan bo'ladi\n2. Pulni bosing: u darrov yechiladi\n3. «🎮 O'yinni ochish» natijani ko'rsatadi, yutuq o'zi hisobingizga tushadi\n\n"
+        "• 🎲 Natija tasodifiy, uni bot chiqaradi: ilovani yopib yoki qayta ochib o'zgartirib bo'lmaydi.\n• 💎 Packdan kelgan yuan tikilmaydi.\n"
+        "• ⚠️ Tikilgan pulning o'rtacha 95% i qaytadi, ya'ni uzoq o'ynagan odam yutqazadi. Faqat yo'qotishga tayyor pulingizni tiking.",
+        [("🎰 Kazino", "cz")]),
     "land": ("🗺 Hududlar va daromad",
         f"Ko'cha har soat pul va {FOOD_INCOME} 🍙 oziq beradi. Bir sardorda ko'pi bilan {MAX_TERRITORIES} ta bo'ladi (Don hududi ham kiradi).\n\n"
         "<b>Daraja</b> (3-toifa, soatiga / kuniga)\n" + "\n".join(f"⭐{lv}: {LEVEL_INCOME[lv]} ¥ / {land_day(lv)} ¥" + (f" — ko'tarish {UPGRADE_COST[lv]} ¥" if lv in UPGRADE_COST else "") for lv in LEVEL_INCOME)
@@ -290,7 +297,7 @@ if not ALLIANCE_ON:
 
 
 # mavzuning tugmadagi qisqa nomi: uchtasi yonma-yon sig'adi
-BTN = {"start": "🚀 Boshlash", "money": "💰 Kunlik pul", "land": "🗺 Hududlar", "market": "🏪 Bozor", "gang": "👥 To'da", "guard": "🛡 Himoya", "raid": "😡 Bezorilar",
+BTN = {"start": "🚀 Boshlash", "money": "💰 Kunlik pul", "casino": "🎰 Kazino", "land": "🗺 Hududlar", "market": "🏪 Bozor", "gang": "👥 To'da", "guard": "🛡 Himoya", "raid": "😡 Bezorilar",
        "hosp": "🏥 Kasalxona", "night": "🌃 Tunda", "quest": "📋 Vazifalar", "bank": "🏦 Bank", "don": "🎩 Tokio Doni", "top": "🏆 Reyting", "vip": "💎 VIP", "prof": "👤 Profil", "bonus": "🎟 Bonuslar"}
 
 

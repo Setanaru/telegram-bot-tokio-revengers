@@ -1,0 +1,149 @@
+"""🎰 Kazino: o'yinchi yuan tikadi, natijani bot tasodifiy chiqaradi va hisoblab qo'yadi. Mini ilova (docs/kazino.html) tayyor natijani faqat ko'rsatadi:
+sahifani buzib kirgan odam ham hech narsa yutolmaydi. Har bir o'yinda tikilgan pulning o'rtacha 95% i qaytadi (test tekshiradi)."""
+import secrets
+from urllib.parse import urlencode, urljoin
+
+from . import db, game
+from .config import GIFT_URL
+from .data import *  # noqa: F401,F403
+from .progress import day_key
+
+now, money = game.now, game.money
+RND = secrets.SystemRandom()
+RED = {1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36}
+SLOT = ("👑", "🐉", "🏍", "🔥", "🍙", "🎭")
+# nechta uchlik chiqishi (100 dan) va yutuq: 👑👑👑, 🐉🐉🐉, 🏍🏍🏍, 🔥🔥🔥, istalgan ikkitasi bir xil, hech narsa
+SLOT_ODDS = ((1, 10), (2, 6), (4, 4), (8, 2.5), (25, 1.5), (60, 0))
+MINE_BOMBS, MINE_CELLS = 5, 25
+RACERS = ("🔴 Qizil", "🔵 Ko'k", "🟢 Yashil", "🟡 Sariq", "🟣 Binafsha")
+# o'yin: (belgisi, nomi, qoidasi, tanlovlar: kalit -> (tugmadagi nomi, necha barobar))
+GAMES = {
+    "slot": ("🎰", "Uch belgi", "Uchta bir xil belgi chiqsa katta yutuq, ikkitasi bir xil bo'lsa ×1.5.\n👑👑👑 ×10, 🐉🐉🐉 ×6, 🏍🏍🏍 ×4, 🔥🔥🔥 ×2.5", {"0": ("🎰 Aylantirish", 10)}),
+    "rul": ("🎡", "Ruletka", "G'ildirakda 0 dan 36 gacha son bor. Sharcha qayerda to'xtashini toping. 0 chiqsa, hamma yutqazadi.",
+            {"r": ("🔴 Qizil", 1.95), "b": ("⚫️ Qora", 1.95), "1": ("1–12", 2.9), "2": ("13–24", 2.9), "3": ("25–36", 2.9)}),
+    "coin": ("🪙", "Tanga", "Tanga qaysi tomoni bilan tushadi?", {"0": ("🐉 Ajdar", 1.9), "1": ("🏯 Qasr", 1.9)}),
+    "dice": ("🎲", "Ikki zar", "Ikkita zar tashlanadi. Yig'indisi qancha bo'ladi?", {"s": ("2–6 kichik", 2.3), "7": ("Roppa-rosa 7", 5.7), "b": ("8–12 katta", 2.3)}),
+    "rocket": ("🚀", "Raketa", "Raketa ko'tarilgani sari yutuq oshadi. Tanlagan balandligingizga yetguncha portlamasa, yutasiz.",
+               {"15": ("×1.5 gacha", 1.5), "20": ("×2 gacha", 2), "30": ("×3 gacha", 3), "50": ("×5 gacha", 5)}),
+    "mine": ("💣", "Mina", f"{MINE_CELLS} ta katakda {MINE_BOMBS} ta bomba yashiringan. Nechta katakni bombasiz ochasiz?",
+             {"1": ("1 ta katak", 1.18), "3": ("3 ta katak", 1.9), "5": ("5 ta katak", 3.25), "8": ("8 ta katak", 8.1)}),
+    "race": ("🏍", "Tungi poyga", "5 ta mototsiklchi poygada. Kim birinchi keladi?", {str(i): (n, 4.75) for i, n in enumerate(RACERS)}),
+    "card": ("♠️", "Katta karta", "Sizga ham, raqibga ham bittadan karta tushadi. Kimniki katta bo'lsa, o'sha yutadi. Teng chiqsa, pulingiz qaytadi.", {"0": ("♠️ Karta olish", 1.9)}),
+}
+
+
+def draw(key, pick) -> tuple:
+    """Bitta o'yin natijasi: (necha barobar yutdi, sahifa ko'rsatadigan holat)."""
+    x = GAMES[key][3][pick][1]
+    if key == "slot":
+        n, k = RND.randrange(100), 0
+        while n >= SLOT_ODDS[k][0]:
+            n, k = n - SLOT_ODDS[k][0], k + 1
+        if k < 4:
+            s = [k] * 3
+        elif k == 4:
+            a, b = RND.sample(range(len(SLOT)), 2)
+            s = [a, a, b]
+            RND.shuffle(s)
+        else:
+            s = RND.sample(range(len(SLOT)), 3)
+        return SLOT_ODDS[k][1], ".".join(map(str, s))
+    if key == "rul":
+        n = RND.randrange(37)
+        ok = n and (n in RED if pick == "r" else n not in RED if pick == "b" else (n - 1) // 12 + 1 == int(pick))
+        return x if ok else 0, str(n)
+    if key == "dice":
+        a, b = RND.randint(1, 6), RND.randint(1, 6)
+        return x if {"s": a + b < 7, "7": a + b == 7, "b": a + b > 7}[pick] else 0, f"{a}.{b}"
+    if key == "rocket":         # x barobargacha yetish ehtimoli — 95/x foiz
+        top = min(3000, 950000 // RND.randint(1, 10000))
+        return x if top >= x * 100 else 0, str(max(100, top))
+    if key == "mine":           # nechanchi ochilgan katak bomba (0 — hech qaysi)
+        cells = [1] * MINE_BOMBS + [0] * (MINE_CELLS - MINE_BOMBS)
+        got = RND.sample(cells, int(pick))
+        return 0 if 1 in got else x, str(got.index(1) + 1 if 1 in got else 0)
+    if key == "card":
+        me, he = RND.sample(range(52), 2)
+        return (x if me // 4 > he // 4 else 1 if me // 4 == he // 4 else 0), f"{me}.{he}"
+    n = RND.randrange(len(GAMES[key][3]))       # tanga va poyga
+    return x if n == int(pick) else 0, str(n)
+
+
+CHANCE = {"rul": {"r": 18 / 37, "b": 18 / 37, "1": 12 / 37, "2": 12 / 37, "3": 12 / 37}, "coin": {"0": .5, "1": .5}, "dice": {"s": 15 / 36, "7": 6 / 36, "b": 15 / 36},
+          "rocket": {"15": .95 / 1.5, "20": .95 / 2, "30": .95 / 3, "50": .95 / 5}, "mine": {"1": .8, "3": .4957, "5": .2918, "8": .1165}, "race": dict.fromkeys("01234", .2),
+          "slot": {"0": .4}, "card": {"0": .4706}}
+
+
+async def enabled() -> bool:
+    return await db.get_setting("casino", "1") == "1"
+
+
+async def used(uid) -> int:
+    return await db.val("SELECT COUNT(*) FROM casino WHERE user_id=? AND day=?", uid, day_key())
+
+
+async def free_yuan(p) -> int:
+    """Tiksa bo'ladigan pul: packdan kelgan (haqiqiy pulga olingan) yuan tikilmaydi, u o'yinning boshqa hamma joyida ishlayveradi."""
+    return max(0, int(p["yuan"] - min(p["paid_yuan"], p["yuan"])))
+
+
+@db.tagged("casino")
+@db.whole
+async def bet(uid, key, pick, stake, n) -> tuple:
+    """Pulni yechadi, natijani chiqaradi, yutuqni qo'shadi. (yozuv, xato matni). n — tugma chiqqandagi o'yinlar soni: ikki marta bosilsa, ikki marta tikilmaydi."""
+    if not await enabled():
+        return None, "🎰 Kazino hozir yopiq."
+    if key not in GAMES or pick not in GAMES[key][3] or stake not in CASINO_STAKES:
+        return None, "Bu tugma eskirgan."
+    done = await used(uid)
+    if done >= CASINO_DAILY:
+        return None, f"🎟 Bugungi {CASINO_DAILY} ta o'yin tugadi. 00:00 dan keyin yana keling."
+    if done != n:
+        return None, "Bu tugma eskirgan, qaytadan tanlang."
+    p = await game.get_player(uid)
+    if stake > await free_yuan(p):
+        return None, ("💴 Pulingiz yetmaydi." if stake > p["yuan"] else "💎 Packdan kelgan yuan kazinoda tikilmaydi. Tiksa bo'ladigani: " + money(await free_yuan(p)))
+    if not await db.change("UPDATE players SET yuan=yuan-? WHERE user_id=? AND yuan>=?", stake, uid, stake):
+        return None, "💴 Pulingiz yetmaydi."
+    mult, data = draw(key, pick)
+    win = int(round(stake * mult))
+    rid = await db.run("INSERT INTO casino(user_id, day, n, game, pick, stake, win, data, at) VALUES(?,?,?,?,?,?,?,?,?)", uid, day_key(), done + 1, key, pick, stake, win, data, now())
+    if win:
+        await db.run("UPDATE players SET yuan=yuan+? WHERE user_id=?", win, uid)
+    return await db.one("SELECT * FROM casino WHERE id=?", rid), ""
+
+
+def app(r) -> str:
+    """Natijani ko'rsatadigan mini ilova havolasi."""
+    return "app:" + urljoin(GIFT_URL, "kazino.html") + "?" + urlencode({"g": r["game"], "p": r["pick"], "s": r["stake"], "w": r["win"], "d": r["data"]})
+
+
+def result(r) -> str:
+    """Natija so'z bilan (sahifa ochilmasa ham ko'rsa bo'ladi)."""
+    d = r["data"].split(".")
+    k = r["game"]
+    if k == "slot":
+        s = " ".join(SLOT[int(i)] for i in d)
+    elif k == "rul":
+        n = int(d[0])
+        s = f"{'🟢' if not n else '🔴' if n in RED else '⚫️'} {n}"
+    elif k == "coin":
+        s = GAMES[k][3][d[0]][0]
+    elif k == "dice":
+        s = f"{d[0]} + {d[1]} = {int(d[0]) + int(d[1])}"
+    elif k == "rocket":
+        s = f"×{int(d[0]) / 100:.2f} da portladi"
+    elif k == "mine":
+        s = f"{d[0]}-katakda bomba" if int(d[0]) else f"{r['pick']} ta katak bombasiz ochildi"
+    elif k == "race":
+        s = f"{RACERS[int(d[0])]} birinchi keldi"
+    else:
+        s = "siz {} — raqib {}".format(*(("2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A")[int(i) // 4] + "♠♥♦♣"[int(i) % 4] for i in d))
+    icon, name, _, picks = GAMES[k]
+    end = f"✅ Yutuq: <b>{money(r['win'])}</b>" if r["win"] > r["stake"] else f"🤝 Durang, {money(r['win'])} qaytdi" if r["win"] else "❌ Yutqazdingiz"
+    return f"{icon} <b>{name}</b>" + (f" — {picks[r['pick']][0]}" if len(picks) > 1 else "") + f"\nTikildi: {money(r['stake'])}\nNatija: {s}\n{end}"
+
+
+async def tick(bot):
+    """Packdan kelgan pul sarflangan bo'lsa, u boshqa hisobda turmaydi."""
+    await db.run("UPDATE players SET paid_yuan=MAX(0, yuan) WHERE paid_yuan>MAX(0, yuan)")

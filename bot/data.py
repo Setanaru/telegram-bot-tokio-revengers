@@ -366,6 +366,9 @@ INV_DAMAGE = (20, 40)             # mag'lubiyatda ko'chalar zarari: (yordam berg
 INV_GARRISON = 0.30               # yengilsak, bosqinchi Don Shibuya chorrahasiga shahardagi hamma odamning shuncha qismicha qo'riqchi qo'yadi
 INV_STREETS = 0.50                # mag'lubiyatda hujum qilinadigan ko'chalarning eng kam ulushi (bitta ko'chasi borlarga tegilmaydi)
 
+# --- kazino (casino.py)
+CASINO_DAILY = 5                 # kuniga necha marta tikish mumkin
+CASINO_STAKES = (100, 200, 300, 500, 700, 1000)
 # --- o'yinli sovg'a (giveaway.py)
 GIFT_HOURS = (6, 12, 24, 46)      # muddati; 47 soatdan oshsa, Telegram xabarni o'chirishga ruxsat bermaydi
 GIFT_ALIKE_MAX = 3               # ko'rinishi bir xil telefon shundan ko'p odamda bo'lsa, shubha qilinmaydi: keng tarqalgan model

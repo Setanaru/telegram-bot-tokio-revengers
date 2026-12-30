@@ -2,6 +2,7 @@
 import html
 import json
 import logging
+import math
 import random
 import time
 from contextvars import ContextVar
@@ -198,6 +199,16 @@ async def remove_vip(uid):
     premium.forget(uid)
 
 
+def less(p, cost):
+    """Support girl chegirmasi bilan narx (narxsizga None qaytadi)."""
+    return cost and math.ceil(cost * (100 - p["save"]) / 100)
+
+
+def saved(p) -> str:
+    """Narxlar sahifasiga chegirma haqida bir satr."""
+    return f"🎀 Support girl: narxlar −{p['save']}%\n" if p["save"] else ""
+
+
 async def pay(uid, cost, also="", *args) -> bool:
     """Pulni yechadi (also — shu so'rovning o'zida o'zgaradigan boshqa ustunlar). Pul yetmasa, hech narsa o'zgarmaydi."""
     return bool(await db.change(f"UPDATE players SET yuan=yuan-?{also} WHERE user_id=? AND yuan>=?", cost, *args, uid, cost))
@@ -255,6 +266,9 @@ async def apply_pack(uid, key, again=False) -> str:
     if pk.get("heroes"):
         await db.run("UPDATE players SET hero_rolls=hero_rolls+? WHERE user_id=?", pk["heroes"], uid)
         lines.append(f"🎴 +{pk['heroes']} ta premium personaj aylantirish\n👉 🦸 Personajlar bo'limida «🎴 Premium random»ni bosing")
+    if pk.get("girls"):
+        await db.run("UPDATE players SET girl_rolls=girl_rolls+? WHERE user_id=?", pk["girls"], uid)
+        lines.append(f"🎀 +{pk['girls']} ta support girl aylantirish\n👉 🦸 Personajlar → «🎀 Support girl» bo'limida oching")
     if pk["media"] and not again:
         if not pk["vip_days"]:
             await add_media(uid, pk["media_days"], pk["media"])
@@ -285,6 +299,7 @@ async def x2_left() -> int:
 async def settle(t):
     """Hudud daromadini hozirgi vaqtgacha hisoblab qo'yadi. Asosiy qismi ham, x2 qo'shimchasi ham alohida-alohida 12 soatgacha to'planadi:
     qo'shimcha asosiy qism chegarasini to'ldirib qo'ysa, x2 paytida daromad 1.5 barobarga tushib qolardi. pending yig'ilsa yoki yo'qolsa, qo'shimcha ham u bilan kamayadi."""
+    from . import girls
     for _ in range(3):
         ts = now()
         if t["owner_id"] is None:
@@ -293,7 +308,7 @@ async def settle(t):
             return 0.0
         hours = max(0, ts - t["last_tick"]) / 3600
         vip = is_vip(await get_player(t["owner_id"]))
-        mult = 1 + VIP_INCOME_BONUS if vip else 1
+        mult = (1 + VIP_INCOME_BONUS if vip else 1) * (1 + await girls.boost(t["owner_id"], t["id"]))
         cap = VIP_CAP_HOURS if vip else INCOME_CAP_HOURS
         r, fr = rate(t) * mult, food_rate(t) * mult
         extra = min(cap, await x2_overlap(t["last_tick"], ts)) if hours else 0

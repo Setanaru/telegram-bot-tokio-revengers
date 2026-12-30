@@ -10,7 +10,7 @@ from aiogram.filters import Command, CommandStart
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 
-from .. import acts, bank, book, casino, db, discount, festival, game, giveaway, heroes, invasion, kisaki, news, nights, premium, progress, staff, trouble
+from .. import acts, bank, book, casino, db, discount, festival, game, girls, giveaway, heroes, invasion, kisaki, news, nights, premium, progress, staff, trouble
 from .. import don as don_
 from ..config import ADMIN_IDS
 from ..data import *  # noqa: F401,F403
@@ -431,10 +431,13 @@ async def cb_income(cb: CallbackQuery, player):
     x2 = await game.x2_left()
     lines = ["💴 <b>Daromad</b>\n"] + ([f"💥 <b>x2 DAROMAD yoniq</b>, {game.left(x2)} qoldi. Pastdagi sonlar ikki barobar hisoblangan.\n"] if x2 else [])
     mult *= 2 if x2 else 1
+    her = await girls.posts(uid)
     for t in ts:
         pend += await game.settle(t)
         food += t["food_pending"]
-        lines.append(f"{game.ticon(t)} {esc(game.tname(t))} ⭐{t['level']} — {int(game.rate(t) * mult)} ¥ va {int(game.food_rate(t) * mult)} 🍙 /soat"
+        k = mult * (1 + GIRLS[her[t["id"]]]["pct"] / 100) if t["id"] in her else mult
+        lines.append(f"{game.ticon(t)} {esc(game.tname(t))} ⭐{t['level']} — {int(game.rate(t) * k)} ¥ va {int(game.food_rate(t) * k)} 🍙 /soat"
+                     + (f" ({GIRLS[her[t['id']]]['emoji']} +{GIRLS[her[t['id']]]['pct']}%)" if t["id"] in her else "")
                      + (f" (🔧 {t['damage']}% zarar)" if t["damage"] else ""))
     if not ts:
         lines.append("Sizda hudud yo'q, daromad kelmaydi.")
@@ -518,11 +521,11 @@ async def cb_gang(cb: CallbackQuery, player):
                  f"yurganlar to'liq, uydagilar {int(HOME_FOOD * 100)}% oziq yeydi. Oziq tugasa, odamlar ketadi! {GUARD_HOURS} soatdan keyin qo'riqchilar dam olishga uyiga ketadi.")
     btn = [("🛡 Qo'riqchilar", "terr"), ("🛒 Yollash", "shop_u")]
     if hosp:
-        btn.append((f"🏥 Davolatish {money(hosp * HEAL_COST)}", "heal"))
+        btn.append((f"🏥 Davolatish {money(hosp * game.less(p, HEAL_COST))}", "heal"))
     if p["beds"] < MAX_BEDS:
-        btn.append((f"🛏 Palata +1: {money(game.bed_price(p['beds']))}", "bed"))
+        btn.append((f"🛏 Palata +1: {money(game.less(p, game.bed_price(p['beds'])))}", "bed"))
     if jail:
-        btn.append((f"💸 Garov {money(jail * BAIL_PRICE)}", "bail"))
+        btn.append((f"💸 Garov {money(jail * game.less(p, BAIL_PRICE))}", "bail"))
     await show(cb, "\n".join(lines), grid(btn + [BACK]))
 
 
@@ -532,7 +535,7 @@ async def cb_bed(cb: CallbackQuery, player):
     if p["beds"] >= MAX_BEDS:
         await alert(cb, f"Ko'pi bilan {MAX_BEDS} ta palata.")
         return
-    price = game.bed_price(p["beds"])
+    price = game.less(p, game.bed_price(p["beds"]))
     if not await game.pay(p["user_id"], price, ", beds=beds+1"):
         await alert(cb, f"Pul yetmaydi: {money(price)} kerak.")
         return
@@ -546,7 +549,7 @@ async def cb_bail(cb: CallbackQuery, player):
     uid = player["user_id"]
     n = await db.val("SELECT COUNT(*) FROM members WHERE owner_id=? AND status='jail'", uid)
     p = await game.get_player(uid)
-    cost = n * BAIL_PRICE
+    cost = n * game.less(p, BAIL_PRICE)
     if not n:
         await alert(cb, "Qamoqda hech kim yo'q.")
         return
@@ -562,8 +565,8 @@ async def cb_bail(cb: CallbackQuery, player):
 async def cb_heal(cb: CallbackQuery, player):
     uid = player["user_id"]
     n = await db.val("SELECT COUNT(*) FROM members WHERE owner_id=? AND status='hospital'", uid)
-    cost = n * HEAL_COST
     p = await game.get_player(uid)
+    cost = n * game.less(p, HEAL_COST)
     if not n:
         await alert(cb, "Kasalxonada hech kim yo'q.")
         return
@@ -585,7 +588,7 @@ async def cb_shop(cb: CallbackQuery, player):
 
 def unit_price(u, p) -> int:
     """Odam yollash narxi: tajribali sardorga (UNIT_HI_LEVEL dan baland) qimmatroq."""
-    return UNITS[u]["price_hi" if progress.level_of(p["xp"]) > UNIT_HI_LEVEL else "price"]
+    return game.less(p, UNITS[u]["price_hi" if progress.level_of(p["xp"]) > UNIT_HI_LEVEL else "price"])
 
 
 def unit_line(u, p):
@@ -600,7 +603,7 @@ async def cb_shop_units(cb: CallbackQuery, player, state: FSMContext):
     await state.clear()
     p = await game.get_player(player["user_id"])
     lines = [f"👥 <b>Odam yollash</b>\n💴 Pulingiz: {money(p['yuan'])}   "
-             f"👥 {await game.member_total(p['user_id'])} kishi\n"]
+             f"👥 {await game.member_total(p['user_id'])} kishi\n{game.saved(p)}"]
     lines += [unit_line(u, p) for u in UNIT_ORDER]
     lines.append("\n✍️ — istagan sonni o'zingiz yozasiz")
     lines.append("🔄 Aylanma ustunlik: 🎒 → 🏏 → 🛵 → 👊 → 🎒 (ustun tur +50% zarba beradi)\n"
@@ -633,12 +636,12 @@ async def cb_buy_unit(cb: CallbackQuery, player, state: FSMContext):
 async def cb_shop_bikes(cb: CallbackQuery, player, state: FSMContext):
     await state.clear()
     p = await game.get_player(player["user_id"])
-    lines = [f"🏍 <b>Mototsikllar</b>\n💴 Pulingiz: {money(p['yuan'])}\n",
+    lines = [f"🏍 <b>Mototsikllar</b>\n💴 Pulingiz: {money(p['yuan'])}\n{game.saved(p)}",
              "Hujumga faqat mototsikli bor a'zolar chiqadi (🛵 Mopedchining o'z mopedi bor).\n"]
     for k in BIKE_ORDER:
         b = BIKES[k]
         bonus = int(round((b["bonus"] - 1) * 100))
-        lines.append(f"{b['emoji']} <b>{b['name']}</b> — {money(b['price'])}"
+        lines.append(f"{b['emoji']} <b>{b['name']}</b> — {money(game.less(p, b['price']))}"
                      f"{f' (+{bonus}% zarba)' if bonus else ''} — sizda: {p['bikes_' + k]}")
     rows = [[((BIKES[k]["name"].split()[0] + " " if n == 1 else "") + f"+{n}", f"buyb:{k}:{n}") for n in (1, 10, 50)] + [("✍️", f"bq:{k}")] for k in BIKE_ORDER]
     rows.append([("⬅️ Do'kon", "shop"), BACK])
@@ -652,7 +655,7 @@ async def cb_buy_bike(cb: CallbackQuery, player, state: FSMContext):
     if k not in BIKES or n not in (1, 10, 50):
         return
     p = await game.get_player(player["user_id"])
-    cost = BIKES[k]["price"] * n
+    cost = game.less(p, BIKES[k]["price"]) * n
     if not await game.pay(p["user_id"], cost, f", bikes_{k}=bikes_{k}+?", n):
         await alert(cb, f"Pul yetmaydi: {money(cost)} kerak.")
         return
@@ -718,7 +721,7 @@ def qty_sum(op, n, p) -> int:
     head, what = op.split(":")
     if head == "fq":
         return n * FOOD_SELL_PRICE // FOOD_LOT if what == "s" else -(-n * FOOD_BUY_PRICE // FOOD_LOT)
-    return n * (unit_price(what, p) if head == "uq" else BIKES[what]["price"])
+    return n * (unit_price(what, p) if head == "uq" else game.less(p, BIKES[what]["price"]))
 
 
 def qty_range(op, p) -> tuple:

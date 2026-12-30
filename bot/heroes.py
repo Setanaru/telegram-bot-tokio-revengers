@@ -126,7 +126,7 @@ async def pic(key) -> str:
 
 async def pics() -> set:
     """Rasmi bor personajlar kalitlari."""
-    return {k for k in HEROES if await pic(k)}
+    return {k for k in HEROES | GIRLS if await pic(k)}
 
 
 async def set_pic(key, file_id) -> None:
@@ -268,8 +268,8 @@ async def room(uid) -> int:
 
 
 # ------------------------------------------------------------------ kuchaytirish
-def cost(h, stat) -> int:
-    return (HERO_COST_RARE if info(h)["rare"] else HERO_COST_PRO if info(h)["pro"] else HERO_COST) * (h[stat] + 1)
+def cost(h, stat, p) -> int:
+    return game.less(p, (HERO_COST_RARE if info(h)["rare"] else HERO_COST_PRO if info(h)["pro"] else HERO_COST) * (h[stat] + 1))
 
 
 def feed_cost(h) -> int:
@@ -281,7 +281,7 @@ async def upgrade(uid, h, stat) -> str:
     """Kuchaytiradi. Xato yoki skill ochilgani haqida xabar qaytaradi."""
     if h[stat] >= HERO_STAT_MAX:
         return "Bu ko'rsatkich eng yuqori darajada."
-    c = cost(h, stat)
+    c = cost(h, stat, await game.get_player(uid))
     if not await game.pay(uid, c):
         return f"Pul yetmaydi: {game.money(c)} kerak."
     await db.run(f"UPDATE heroes SET {stat}={stat}+1 WHERE id=?", h["id"])
@@ -316,8 +316,9 @@ async def equip(uid, h, key) -> str:
     a = ARTIFACTS[key]
     if h[a["slot"]] == key:
         return "Bu allaqachon taqilgan."
-    if not await db.change("UPDATE hero_items SET n=n-1 WHERE user_id=? AND key=? AND n>0", uid, key) and not await game.pay(uid, a["price"]):
-        return f"Pul yetmaydi: {game.money(a['price'])} kerak."
+    price = game.less(await game.get_player(uid), a["price"])
+    if not await db.change("UPDATE hero_items SET n=n-1 WHERE user_id=? AND key=? AND n>0", uid, key) and not await game.pay(uid, price):
+        return f"Pul yetmaydi: {game.money(price)} kerak."
     if h[a["slot"]]:
         await put(uid, h[a["slot"]], 1)
     await db.run(f"UPDATE heroes SET {a['slot']}=? WHERE id=?", key, h["id"])

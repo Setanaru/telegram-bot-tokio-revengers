@@ -83,11 +83,11 @@ async def menu(cb, uid):
         top.append(("🎲 Random (bepul)", "hx:free"))
     lines.append(f"\nPersonaj hujumga yetakchilik qiladi yoki ko'changizni qo'riqlaydi: yigitlarni kuchaytiradi va o'zi ham jang qiladi. "
                  "Har hujumga va har ko'chaga bittadan.")
-    await show(cb, "\n".join(lines), grid(top) + grid(btn) + [[("📖 Hammasi", "hx:all")] + ([("💎 Premium", "vip")] if left else []) + [BACK]])
+    await show(cb, "\n".join(lines), grid(top) + grid(btn) + [[("🎀 Support girl" + (f" ({p['girl_rolls']} ta)" if p["girl_rolls"] else ""), "sg")], [("📖 Hammasi", "hx:all")] + ([("💎 Premium", "vip")] if left else []) + [BACK]])
 
 
 async def view(cb, uid, h):
-    (a, d), chance = heroes.aura(h), heroes.wits(h)
+    (a, d), chance, p = heroes.aura(h), heroes.wits(h), await game.get_player(uid)
     food = heroes.satiety(h)
     lines = [f"<b>{heroes.name(h)}</b>{mark(heroes.info(h))}\n<i>{heroes.info(h)['line']}</i>\n",
              f"🎖 {heroes.level(h)}-daraja — {await state(h)}",
@@ -100,9 +100,9 @@ async def view(cb, uid, h):
              f"<b>Yetakchiligi</b>\n{whom(heroes.info(h))}: zarba +{pc(a)}, jon +{pc(d)}\n",
              *filter(None, [heroes.skill_line(h)]),
              "<b>Artefaktlar</b>\n" + "\n".join(f"{t}: " + (ARTIFACTS[h[k]]["name"] if h[k] else "yo'q") for k, t in HERO_SLOTS.items()),
-             f"\n💴 Pulingiz: {money((await game.get_player(uid))['yuan'])}"]
+             f"\n{game.saved(p)}💴 Pulingiz: {money(p['yuan'])}"]
     stat = {k: t.replace("Yetakchilik", "Yetakchi").replace("Chidamlilik", "Chidam") for k, t in HERO_STATS.items()}
-    rows = grid([(f"{t} ⬆️ {heroes.cost(h, k)}¥" if h[k] < HERO_STAT_MAX else f"{t} ✅", f"hx:u:{h['id']}:{k}") for k, t in stat.items()], 2)
+    rows = grid([(f"{t} ⬆️ {heroes.cost(h, k, p)}¥" if h[k] < HERO_STAT_MAX else f"{t} ✅", f"hx:u:{h['id']}:{k}") for k, t in stat.items()], 2)
     if food < 100:
         rows.append([(f"🍙 To'ydirish ({heroes.feed_cost(h)} 🍙)", f"hx:e:{h['id']}")])
     act = {"guard": [("🏠 Uyga", f"hx:h:{h['id']}"), ("🛡 Ko'chirish", f"hx:g:{h['id']}")],
@@ -113,7 +113,7 @@ async def view(cb, uid, h):
 
 
 async def shop(cb, uid, h):
-    have = await heroes.bag(uid)
+    have, p = await heroes.bag(uid), await game.get_player(uid)
     grow = max(hi - lo for lo, hi in HERO_BUFF[heroes.info(h)["base"]]) / 100       # tumor shu personajning buffini qanchaga oshiradi
     lines = [f"💍 <b>Artefaktlar — {heroes.name(h)}</b>\n", "Har turidan bittasi taqiladi. Yechilgani sumkada saqlanadi va boshqa personajga ham bo'ladi.\n"]
     rows = []
@@ -124,10 +124,10 @@ async def shop(cb, uid, h):
             if a["slot"] != slot:
                 continue
             on = h[slot] == k
-            lines.append(f"    {a['name']}: +{pc(a['bonus'] * grow if slot == 'charm' else a['bonus'])}, {money(a['price'])}" + (" ✅" if on else "") + (f" (sumkada {have[k]})" if have.get(k) else ""))
+            lines.append(f"    {a['name']}: +{pc(a['bonus'] * grow if slot == 'charm' else a['bonus'])}, {money(game.less(p, a['price']))}" + (" ✅" if on else "") + (f" (sumkada {have[k]})" if have.get(k) else ""))
             rows[-1].append((f"✅ {a['btn']}", f"hx:o:{h['id']}:{slot}") if on else
-                            (f"🎒 {a['btn']}" if have.get(k) else f"{a['btn']} {a['price']}", f"hx:b:{h['id']}:{k}"))
-    lines.append(f"\n👇 Narxi yozilgani — sotib olib taqish, 🎒 — sumkadagini taqish, ✅ — yechish\n💴 Pulingiz: {money((await game.get_player(uid))['yuan'])}")
+                            (f"🎒 {a['btn']}" if have.get(k) else f"{a['btn']} {game.less(p, a['price'])}", f"hx:b:{h['id']}:{k}"))
+    lines.append(f"\n👇 Narxi yozilgani — sotib olib taqish, 🎒 — sumkadagini taqish, ✅ — yechish\n{game.saved(p)}💴 Pulingiz: {money(p['yuan'])}")
     rows.append([("⬅️ Personaj", f"hx:v:{h['id']}"), BACK])
     await show(cb, "\n".join(lines), rows)
 
@@ -232,10 +232,13 @@ async def pick(cb, tid, tail, hs):
 
 
 # ------------------------------------------------------------------ admin: personaj rasmlari
+FACES = HEROES | GIRLS
+
+
 async def pic_list():
     have = await heroes.pics()
-    btn = [(f"{'✅' if k in have else x['emoji']} {x['name']}", f"adm_hp:{k}") for k, x in HEROES.items()]
-    return (f"🖼 <b>Personaj rasmlari</b>\n\nRasmi bor: {len(have)}/{len(HEROES)}\n\nPersonajni tanlang va rasmini yuboring. "
+    btn = [(f"{'✅' if k in have else x['emoji']} {x['name']}", f"adm_hp:{k}") for k, x in FACES.items()]
+    return (f"🖼 <b>Personaj rasmlari</b>\n\nRasmi bor: {len(have)}/{len(FACES)}\n\nPersonajni tanlang va rasmini yuboring. "
             "Rasm uning sahifasida, random chiqqanda va «📖 Hammasi»da ko'rinadi. ✅ — rasmi bor.",
             grid(btn) + [[("🛠 Admin panel", "adm")]])
 
@@ -249,7 +252,7 @@ async def cb_pics(cb: CallbackQuery, state: FSMContext):
 @router.callback_query(is_admin, F.data.regexp(r"^adm_hpx?:\w+$"))
 async def cb_pic_edit(cb: CallbackQuery, state: FSMContext):
     act, key = cb.data.split(":")
-    if key not in HEROES:
+    if key not in FACES:
         await alert(cb, "Bunday personaj yo'q.")
         return
     if act == "adm_hpx":
@@ -260,7 +263,7 @@ async def cb_pic_edit(cb: CallbackQuery, state: FSMContext):
         return
     await state.set_state(Admin.hero_pic)
     await state.update_data(hero=key)
-    old, x = await heroes.pic(key), HEROES[key]
+    old, x = await heroes.pic(key), FACES[key]
     await show_photo(cb, old, f"🖼 <b>{x['emoji']} {x['name']}</b>\n\n" + ("Hozirgi rasmi shu. Almashtirish uchun yangisini yuboring." if old else "Rasmini yuboring (fayl emas, oddiy rasm qilib)."),
                      ([[("🗑 Rasmni olib tashlash", f"adm_hpx:{key}")]] if old else []) + [[("⬅️ Rasmlar", "adm_hp")]])
 
@@ -269,14 +272,14 @@ async def cb_pic_edit(cb: CallbackQuery, state: FSMContext):
 async def msg_pic(msg: Message, state: FSMContext):
     key = (await state.get_data()).get("hero")
     await state.clear()
-    if key not in HEROES:
+    if key not in FACES:
         return
     await heroes.set_pic(key, msg.photo[-1].file_id)
     have = await heroes.pics()
-    left = next((k for k in HEROES if k not in have), None)
-    await msg.answer(f"✅ {HEROES[key]['emoji']} <b>{HEROES[key]['name']}</b> rasmi saqlandi. Rasmi bor: {len(have)}/{len(HEROES)}",
-                     reply_markup=kb(([[(f"➡️ Keyingisi: {HEROES[left]['emoji']} {HEROES[left]['name']}", f"adm_hp:{left}")]] if left else [])
-                                     + [[("👁 Ko'rish", f"hx:pic:{key}"), ("⬅️ Rasmlar", "adm_hp")]]))
+    left = next((k for k in FACES if k not in have), None)
+    await msg.answer(f"✅ {FACES[key]['emoji']} <b>{FACES[key]['name']}</b> rasmi saqlandi. Rasmi bor: {len(have)}/{len(FACES)}",
+                     reply_markup=kb(([[(f"➡️ Keyingisi: {FACES[left]['emoji']} {FACES[left]['name']}", f"adm_hp:{left}")]] if left else [])
+                                     + [[("👁 Ko'rish", f"hx:pic:{key}" if key in HEROES else f"adm_hp:{key}"), ("⬅️ Rasmlar", "adm_hp")]]))
 
 
 @router.message(is_admin, Admin.hero_pic, ~F.text.startswith("/"))

@@ -2,7 +2,7 @@
 import logging
 import time
 
-from . import bank, book, db, game, heroes, msg, twist, watch
+from . import bank, book, db, game, girls, heroes, msg, twist, watch
 from .config import ADMIN_IDS
 from .data import *  # noqa: F401,F403
 
@@ -151,6 +151,7 @@ async def reset() -> tuple:
     await bank.wipe()
     await db.after(twist.remember, {})
     await heroes.wipe()
+    await girls.wipe()
     await db.run("DELETE FROM claims WHERE key NOT LIKE 'promo:%'")
     await db.run("UPDATE staff_acts SET undone=3")          # yangi mavsumda eski mukofot qaytarib olinmaydi, bosqin raqamlari ham boshidan boshlanadi
     await db.run("UPDATE territories SET owner_id=NULL, level=CASE special WHEN 1 THEN 5 ELSE 1 END, damage=0, pending=0, "

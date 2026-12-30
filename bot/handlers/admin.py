@@ -9,7 +9,7 @@ from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, FSInputFile, Message
 
-from .. import bank, clash, db, demote, discount, festival, flash, game, heroes, news, progress, raiders, season, staff, stroll, warplan, world
+from .. import bank, clash, db, demote, discount, festival, flash, game, girls, heroes, news, progress, raiders, season, staff, stroll, warplan, world
 from .. import msg as msg_
 from ..config import ADMIN_IDS
 from ..data import *  # noqa: F401,F403
@@ -685,6 +685,7 @@ async def reset_player(uid) -> str:
                 rec[k].pop(uid, None)
             await invasion.save(inv["id"], rec)
     await heroes.wipe(uid)
+    await girls.wipe(uid)
     await db.run("UPDATE players SET yuan=?, food=?, food_tick=?, xp=0, week_xp=0, arena=1000, tr_atk=0, tr_def=0, "
                  "bikes_eski=0, bikes_kocha=0, bikes_kuchli=0, beds=?, commander_id=NULL, role='sardor', "
                  "shield_until=?, homeless_since=0 WHERE user_id=?",

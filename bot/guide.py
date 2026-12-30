@@ -81,7 +81,7 @@ def pack_text() -> str:
             + ([f"+{p['beds']} palata"] if p["beds"] else []) + ([f"{p['vip_days']} kun VIP"] if p["vip_days"] else []) \
             + ([f"{p['renames']} marta nom almashtirish"] if p["renames"] else []) \
             + ({"photo": ["profilga rasm (30 kun)"], "video": ["profilga rasm va video (30 kun)"]}.get(p["media"], [])) \
-            + ([f"{p['spies']} ta maxsus josus"] if p.get("spies") else []) + ([f"{p['heroes']} ta premium personaj (random)"] if p.get("heroes") else [])
+            + ([f"{p['spies']} ta maxsus josus"] if p.get("spies") else []) + ([f"{p['heroes']} ta premium personaj (random)"] if p.get("heroes") else []) + ([f"{p['girls']} ta support girl (random)"] if p.get("girls") else [])
         out.append(f"{p['title']} — {game.num(p['price'])} {PAY_CURRENCY}" + (" (1 marta)" if p.get("once") else "") + "\n    " + ", ".join(has))
     return "\n".join(out)
 
@@ -148,6 +148,12 @@ TOPICS = {
         f"<b>Qorni</b>\n• 0% dan 100% gacha to'ydirish {HERO_FOOD} 🍙, yarmi bo'sh bo'lsa yarmicha. To'la qorin 24 soatda 0% ga tushadi\n• Qorni {HERO_MIN_FOOD}% dan kam bo'lsa, hujumga ham, himoyaga ham chiqolmaydi\n• 🤕 Jangda yiqilsa o'lmaydi, {HERO_REST_H} soat dam oladi\n\n"
         "Arenada personaj qatnashmaydi. 🚨 Bosqinda chegaraga har to'dadan bitta personaj borishi mumkin. ♻️ Yangi mavsumda hamma personaj va artefaktlar o'chadi, premiumlar ham.",
         [("🦸 Personajlar", "hx")]),
+    "girl": ("🎀 Support girl",
+        "Support girl'lar jang qilmaydi, to'dangizga yordam beradi.\n\n<b>Kim nima qiladi</b>\n" + "\n".join(f"• {x['emoji']} {x['name']}: " + (f"turgan hududi {x['pct']}% ko'proq yuan va oziq beradi" if x["kind"] == "income" else f"to'da xarajatlarini {x['pct']}% kamaytiradi") for x in GIRLS.values())
+        + f"\n\n<b>Olish</b>\n• {VIP_PACKS['support']['title']} — {game.num(VIP_PACKS['support']['price'])} {PAY_CURRENCY}: bittasi random chiqadi, takrorlanmaydi. Kuchlisi kamroq tushadi, ehtimoli bo'limda yozilgan\n\n"
+        f"<b>Ishlatish</b>\n• Daromad oshiradiganini hududga qo'yasiz, har hududga bittadan. Eng daromadlisiga qo'ygan foydali, istalgan payt ko'chirish mumkin\n• Hudud qo'ldan ketsa, qiz uyga qaytadi: boshqa hududga qo'ying\n"
+        f"• Xarajat kamaytiradigani o'zi ishlaydi, ikkalasi bo'lsa chegirma qo'shiladi. {GIRL_SAVES}\n\n♻️ Yangi mavsumda o'chadi.",
+        [("🎀 Support girl", "sg")]),
     "market": ("🏪 Hudud bozori",
         "Ko'chani boshqa sardorga sotish yoki undan sotib olish mumkin.\n\n<b>Sotish</b>\n1. 🗺 Hududlar → ko'chani tanlang → 🏷 Sotuvga qo'yish\n"
         f"2. Narxni o'zingiz qo'yasiz: {money(MARKET_MIN)} dan ko'cha qiymatining {MARKET_MAX_RATIO} barobarigacha\n3. Kimdir olguncha turadi, pul darrov hisobingizga tushadi\n\n"

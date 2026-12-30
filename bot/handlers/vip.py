@@ -8,7 +8,7 @@ from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 
-from .. import db, discount, game, heroes, premium
+from .. import db, discount, game, girls, heroes, premium
 from .. import msg as msg_
 from ..config import ADMIN_IDS, PAY_CARD, PAY_CARD_OWNER
 from ..data import *  # noqa: F401,F403
@@ -50,6 +50,8 @@ def pack_lines(key, again=False, shield=True) -> str:
         parts.append(f"🥷 maxsus ko'cha josusi {pk['spies']} marta ({game.money(pk['spies'] * SPIES['pro']['price'])}lik)")
     if pk.get("heroes"):
         parts.append(f"🦸 {pk['heroes']} ta premium personaj (random, takrorlanmaydi, mavsum oxirigacha)")
+    if pk.get("girls"):
+        parts.append(f"🎀 {pk['girls']} ta support girl (random, takrorlanmaydi, mavsum oxirigacha): " + ", ".join(f"{girls.name(k)} {'daromad +' if x['kind'] == 'income' else 'xarajat −'}{x['pct']}%" for k, x in GIRLS.items()))
     if pk["vip_days"] and not again:
         parts.append(f"👑 VIP {pk['vip_days']} kun")
     if pk["media"] and not again:
@@ -134,6 +136,9 @@ async def can_order(cb, uid, key) -> bool:
         return False
     if pk.get("once") and await game.pack_bought(uid, key):
         await alert(cb, "Bu pack bir martalik — siz uni allaqachon olgansiz.")
+        return False
+    if pk.get("girls") and await girls.room(uid) < pk["girls"]:
+        await alert(cb, "Sizda hamma support girl bor yoki ochilmagan aylantirishingiz turibdi.")
         return False
     if pk.get("heroes") and await heroes.room(uid) < pk["heroes"]:
         await alert(cb, "Sizda premium personajlar deyarli to'la: bu pack ortiqcha bo'ladi.")
@@ -355,7 +360,7 @@ async def cb_approve(cb: CallbackQuery):
         await close_order_message(cb, oid, "ℹ️ Allaqachon ko'rib chiqilgan.")
         return
     await game.notify(cb.bot, o["user_id"], f"✅ To'lovingiz tasdiqlandi! (buyurtma №{oid})\n\n{text}\n\nRahmat! 🙏",
-                      kb(([[("🎴 Personaj ochish", "hx")]] if ALL_PACKS[o["pack"]].get("heroes") else []) + [[("💎 VIP", "vip"), ("⬅️ Bosh menyu", "menu")]]))
+                      kb(([[("🎴 Personaj ochish", "hx")]] if ALL_PACKS[o["pack"]].get("heroes") else [[("🎀 Support girl ochish", "sg")]] if ALL_PACKS[o["pack"]].get("girls") else []) + [[("💎 VIP", "vip"), ("⬅️ Bosh menyu", "menu")]]))
     await toast(cb, "✅ Tasdiqlandi, pack berildi.")
     await close_order_message(cb, oid, f"✅ TASDIQLANDI — {esc(cb.from_user.full_name)}")
 

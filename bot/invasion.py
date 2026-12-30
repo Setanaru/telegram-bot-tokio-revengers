@@ -4,7 +4,7 @@ import logging
 import math
 import random
 
-from . import book, db, game, heroes, msg, progress, saga
+from . import book, db, game, girls, heroes, msg, progress, saga
 from .data import *  # noqa: F401,F403
 from .progress import reward, track
 
@@ -927,7 +927,7 @@ async def worth(uid, s, hours) -> tuple:
     """Ko'cha shuncha soatda egasiga keltiradigan (yuan, oziq)."""
     p = await game.get_player(uid)
     t = await game.get_territory(s["tid"]) | {"level": s["level"], "damage": s["damage"]}
-    k = hours * (1 + VIP_INCOME_BONUS if game.is_vip(p) else 1)
+    k = hours * (1 + VIP_INCOME_BONUS if game.is_vip(p) else 1) * (1 + await girls.boost(uid, s["tid"]))
     return game.rate(t) * k, game.food_rate(t) * k
 
 
@@ -1084,7 +1084,7 @@ async def plan(rec, take=False) -> dict:
             continue
         left_ = min(d, t["damage"])
         until = min(t["last_tick"], fixed.get(t["owner_id"], 0) * 3600 + 1800)       # ta'mirlanguncha ham kam bergan
-        k = (1 + VIP_INCOME_BONUS if game.is_vip(await game.get_player(t["owner_id"])) else 1) / 100 * (
+        k = (1 + VIP_INCOME_BONUS if game.is_vip(await game.get_player(t["owner_id"])) else 1) * (1 + await girls.boost(t["owner_id"], tid)) / 100 * (
             left_ * max(0, t["last_tick"] - at) + (d - left_) * max(0, until - at)) / 3600
         full = t | {"damage": 0}                # hisoblab bo'lingan soatlar: zarar sabab kam tushgan qismi
         add("income", t["owner_id"], game.rate(full) * k, game.food_rate(full) * k)

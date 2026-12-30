@@ -149,7 +149,7 @@ async def cb_arena_go(cb: CallbackQuery, player):
 @router.callback_query(F.data == "train")
 async def cb_train(cb: CallbackQuery, player):
     p = await game.get_player(player["user_id"])
-    lines = [f"🏋️ <b>Mashg'ulot zali</b>\n💴 Pulingiz: {money(p['yuan'])}\n",
+    lines = [f"🏋️ <b>Mashg'ulot zali</b>\n💴 Pulingiz: {money(p['yuan'])}\n{game.saved(p)}",
              "Butun to'dangizni doimiy kuchaytiradi — urushda, arenada va bosqinda ishlaydi.\n"]
     btn = []
     for k, (name, what) in TRAINS.items():
@@ -157,7 +157,7 @@ async def cb_train(cb: CallbackQuery, player):
         lines.append(f"{name}: {lvl}/{len(TRAIN_COST)} — {what} <b>+{TRAIN_BONUS[lvl]}%</b>"
                      + (f" (keyingi daraja: +{TRAIN_BONUS[lvl + 1]}%)" if lvl < len(TRAIN_COST) else " ✅ eng yuqori"))
         if lvl < len(TRAIN_COST):
-            btn.append((f"{name} ⬆️ {money(TRAIN_COST[lvl + 1])}", f"tr:{k}:{lvl + 1}"))
+            btn.append((f"{name} ⬆️ {money(game.less(p, TRAIN_COST[lvl + 1]))}", f"tr:{k}:{lvl + 1}"))
     await show(cb, "\n".join(lines), grid(btn) + [[BACK]])
 
 
@@ -170,7 +170,7 @@ async def cb_train_buy(cb: CallbackQuery, player):
     if want and want != str(p["tr_" + k] + 1):      # eski tugma yoki ikki marta bosish: bilmasdan qimmat keyingi daraja olinmasin
         await cb_train(cb, player)
         return
-    cost = TRAIN_COST.get(p["tr_" + k] + 1)
+    cost = game.less(p, TRAIN_COST.get(p["tr_" + k] + 1))
     if not cost:
         await alert(cb, "Bu mashg'ulot eng yuqori darajada.")
         return

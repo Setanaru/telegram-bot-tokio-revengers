@@ -6,7 +6,7 @@ from aiogram import F, Router
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery
 
-from .. import db, game, heroes, progress, raiders
+from .. import db, game, girls, heroes, progress, raiders
 from ..data import *  # noqa: F401,F403
 from ..ui import BACK, alert, cut, grid, show, toast
 
@@ -23,11 +23,16 @@ async def own_territory(cb, player, tid):
     return t
 
 
+def plus(her, t) -> float:
+    """Ko'chada turgan support girl daromadni necha barobar qiladi."""
+    return 1 + GIRLS[her[t["id"]]]["pct"] / 100 if t["id"] in her else 1
+
+
 @router.callback_query(F.data == "terr")
 async def cb_terr(cb: CallbackQuery, player):
     uid = player["user_id"]
     ts = await game.territories_of(uid)
-    x2 = await game.x2_left()
+    x2, her = await game.x2_left(), await girls.posts(uid)
     lines = [f"🗺 <b>Hududlaringiz</b> ({len(ts)}/{MAX_TERRITORIES})\n"] + ([f"💥 x2 daromad yoniq: {game.left(x2)} qoldi\n"] if x2 else [])
     rows, btn = [], []
     for t in ts:
@@ -35,7 +40,7 @@ async def cb_terr(cb: CallbackQuery, player):
         g, ally = len(gs), sum(m["owner_id"] != uid for m in gs)
         warn = " ⚠️" if not g else ""
         bar = f", 🚧{t['barricade_level']} ({int(t['barricade_hp'])} HP)" if t["barricade_level"] else ""
-        lines.append(f"{game.ticon(t)} <b>{esc(game.tname(t))}</b> ⭐{t['level']} — {int(game.rate(t) * (2 if x2 else 1))} ¥/soat, "
+        lines.append(f"{game.ticon(t)} <b>{esc(game.tname(t))}</b> ⭐{t['level']} — {int(game.rate(t) * (2 if x2 else 1) * plus(her, t))} ¥/soat{' ' + GIRLS[her[t['id']]]['emoji'] if t['id'] in her else ''}, "
                      f"🛡 {g} qo'riqchi{f' ({ally} tasi ittifoqdan)' if ally else ''}{warn}{bar}" + (f", 🔧 {t['damage']}%" if t["damage"] else ""))
         btn.append((cut(game.tbtn(t) if g else "⚠️ " + game.tshort(t)), f"t:{t['id']}"))
     if not ts:
@@ -105,14 +110,15 @@ async def cb_all_names(cb: CallbackQuery):
 
 async def terr_view(cb, player, t):
     await game.settle(t)
-    x2 = await game.x2_left()
+    x2, her = await game.x2_left(), await girls.posts(player["user_id"])
+    p = await game.get_player(player["user_id"])
     guards = await game.guards_at(t["id"])
     mine = [m for m in guards if m["owner_id"] == player["user_id"]]
     ally = len(guards) - len(mine)
     lines = [f"📍 <b>{esc(game.tfull(t))}</b>\n",
              "🎩 Don hududi — kim olsa, o'sha Don!" if t["special"] else f"{TIERS[t['tier']]['emoji']} {TIERS[t['tier']]['name']}: {TIERS[t['tier']]['about']} (daromad ×{TIERS[t['tier']]['mult']})",
              f"⭐ Daraja: {t['level']}/{MAX_LEVEL}",
-             f"💴 Daromad: {int(game.rate(t) * (2 if x2 else 1))} ¥/soat{' (💥 x2 bilan)' if x2 else ''} (to'plangan: {money(t['pending'])})",
+             f"💴 Daromad: {int(game.rate(t) * (2 if x2 else 1) * plus(her, t))} ¥/soat{' (💥 x2 bilan)' if x2 else ''} (to'plangan: {money(t['pending'])})",
              (f"🔧 Zarar: {t['damage']}% — har soatda {int(game.rate(dict(t, damage=0)) - game.rate(t))} ¥ yo'qotyapsiz, ta'mirlang!"
               if t["damage"] else "🔧 Shikastlanmagan, yaxshi holatda"),
              f"🛡 Qo'riqchilar: {game.count_str(game.count_members(mine))}" + (f" + ittifoqdan {ally}: " + await helpers_text(guards, player["user_id"]) if ally else ""),
@@ -123,6 +129,8 @@ async def terr_view(cb, player, t):
     boss = await heroes.guard_of(t, hungry=True)
     if boss:
         lines.append(f"Yetakchi: <b>{heroes.name(boss)}</b>, {heroes.level(boss)}-daraja" + ("" if heroes.fit(boss) else " — ⚠️ och, jang qilmaydi!"))
+    if t["id"] in her:
+        lines.append(f"🎀 Support girl: <b>{girls.name(her[t['id']])}</b>, daromad +{GIRLS[her[t['id']]]['pct']}%")
     if game.weakness(t):
         lines.append(f"🧨 Razvedka himoyangizni {t['weak_pct']}% zaiflashtirdi: {game.left(t['weak_until'] - game.now() + 59)} qoldi")
     if t["shield_until"] > game.now():
@@ -137,16 +145,16 @@ async def terr_view(cb, player, t):
                      else f"\n🥷 <b>Bezorilar</b> bilan jang: {who}! ⏱ {game.left(max(0, r['until'] - ts_) + 59)}" if r["stage"] == "clash"
                      else f"\n😡 <b>Bezorilar</b> kelyapti: {who}! ⏱ {game.left(max(0, r['arrive_at'] - ts_) + 59)}")
     btn = [("🛡 Qo'riqchilar", f"g:{t['id']}")]
-    cost = game.upgrade_cost(t)
+    cost = game.less(p, game.upgrade_cost(t))
     if cost:
         btn.append((f"⭐ {t['level'] + 1}-daraja: {money(cost)}", f"tup:{t['id']}"))
     if t["damage"]:
-        btn.append((f"🔧 Ta'mirlash: {money(game.repair_cost(t))}", f"trp:{t['id']}"))
+        btn.append((f"🔧 Ta'mirlash: {money(game.less(p, game.repair_cost(t)))}", f"trp:{t['id']}"))
     nxt = BARRICADE.get(t["barricade_level"] + 1)
     if nxt:
-        btn.append((f"🚧 {t['barricade_level'] + 1}-to'siq: {money(nxt['cost'])}", f"bar:{t['id']}"))
+        btn.append((f"🚧 {t['barricade_level'] + 1}-to'siq: {money(game.less(p, nxt['cost']))}", f"bar:{t['id']}"))
     if t["barricade_level"] and t["barricade_hp"] < BARRICADE[t["barricade_level"]]["hp"]:
-        btn.append((f"🔨 Tiklash: {money(barricade_repair_cost(t))}", f"barr:{t['id']}"))
+        btn.append((f"🔨 Tiklash: {money(game.less(p, barricade_repair_cost(t)))}", f"barr:{t['id']}"))
     rows = grid(btn)
     listed = await db.val("SELECT price FROM market WHERE territory_id=?", t["id"])
     if listed:
@@ -171,8 +179,8 @@ async def cb_upgrade(cb: CallbackQuery, player):
     t = await own_territory(cb, player, int(cb.data[4:]))
     if not t:
         return
-    cost = game.upgrade_cost(t)
     p = await game.get_player(player["user_id"])
+    cost = game.less(p, game.upgrade_cost(t))
     if not cost:
         await alert(cb, "Hudud allaqachon maksimal darajada.")
         return
@@ -191,8 +199,8 @@ async def cb_repair(cb: CallbackQuery, player):
     t = await own_territory(cb, player, int(cb.data[4:]))
     if not t or not t["damage"]:
         return
-    cost = game.repair_cost(t)
     p = await game.get_player(player["user_id"])
+    cost = game.less(p, game.repair_cost(t))
     await game.settle(t)
     if not await game.pay(p["user_id"], cost):
         await alert(cb, f"Pul yetmaydi: {money(cost)} kerak.")
@@ -220,8 +228,9 @@ async def cb_barricade(cb: CallbackQuery, player):
         await alert(cb, "Dushman yo'lda — hozir qurilish qilib bo'lmaydi!")
         return
     p = await game.get_player(player["user_id"])
-    if not await game.pay(p["user_id"], nxt["cost"]):
-        await alert(cb, f"Pul yetmaydi: {money(nxt['cost'])} kerak.")
+    cost = game.less(p, nxt["cost"])
+    if not await game.pay(p["user_id"], cost):
+        await alert(cb, f"Pul yetmaydi: {money(cost)} kerak.")
         return
     await db.run("UPDATE territories SET barricade_level=barricade_level+1, barricade_hp=? WHERE id=?", nxt["hp"], t["id"])
     await progress.track(player["user_id"], "build")
@@ -237,8 +246,8 @@ async def cb_barricade_repair(cb: CallbackQuery, player):
     if await game.seen_attack_on(t["id"]):
         await alert(cb, "Dushman yo'lda — hozir ta'mirlab bo'lmaydi!")
         return
-    cost = barricade_repair_cost(t)
     p = await game.get_player(player["user_id"])
+    cost = game.less(p, barricade_repair_cost(t))
     if not await game.pay(p["user_id"], cost):
         await alert(cb, f"Pul yetmaydi: {money(cost)} kerak.")
         return

@@ -554,6 +554,9 @@ VIP_PACKS = {
     "qahramon": {"title": "🎴 Personaj pack", "btn": "🎴 Personaj", "price": 20000,
                  "yuan": 0, "food": 2000, "units": {}, "bikes": {}, "beds": 0, "vip_days": 0,
                  "media": None, "renames": 0, "heroes": 1},     # premium personajni shuncha marta aylantirish
+    "support": {"title": "🎀 Support girl pack", "btn": "🎀 Support girl", "price": 18000,
+                "yuan": 0, "food": 0, "units": {}, "bikes": {}, "beds": 0, "vip_days": 0,
+                "media": None, "renames": 0, "girls": 1},      # support girl'ni shuncha marta aylantirish
 }
 # sotuvdan olingan, lekin to'lovi hali tasdiqlanmagan buyurtma bo'lishi mumkin
 OLD_PACKS = {
@@ -581,6 +584,16 @@ HEROES = {
     "mikey": {"name": "Mikey", "emoji": "🦁", "pro": True, "rare": True, "base": "rare", "unit": "kaltakchi", "line": "Yengilmas. Bitta tepkisi jangni tugatadi."},
     "draken": {"name": "Draken", "emoji": "🐲", "pro": True, "rare": True, "base": "rare", "unit": "kaltakchi", "line": "To'daning yuragi. Uni yiqitish deyarli imkonsiz."},
 }
+# 🎀 Support girl'lar (girls.py): jang qilmaydi. income — turgan ko'chasining daromadi +pct%, save — to'da xarajatlari −pct%.
+# w — tushish ulushi (kuchlisi kamroq tushadi). Emojisi botda boshqa hech qayerda ishlatilmaydi: premium emoji qo'yish uchun (em_t tekshiradi)
+GIRLS = {
+    "hinata": {"name": "Hinata", "emoji": "🌻", "kind": "income", "pct": 5, "w": 30, "line": "Kulib tursa, butun ko'cha jonlanadi."},
+    "yuzuha": {"name": "Yuzuha", "emoji": "🍊", "kind": "income", "pct": 10, "w": 20, "line": "Qarzdorlar uni ko'rsa, pulni o'zi olib chiqadi."},
+    "emma": {"name": "Emma", "emoji": "💄", "kind": "income", "pct": 15, "w": 10, "line": "Toman qizi: u turgan ko'chada savdo to'xtamaydi."},
+    "akane": {"name": "Akane", "emoji": "📒", "kind": "save", "pct": 5, "w": 25, "line": "Har bir yuanni daftarga yozib boradi."},
+    "sakurako": {"name": "Sakurako", "emoji": "🧺", "kind": "save", "pct": 10, "w": 15, "line": "Katta oilani kam pul bilan ham to'q tutadi."},
+}
+GIRL_SAVES = ("Arzonlashadi: odam yollash, mototsikl, palata, davolash, garov, mashg'ulot, hudud darajasi, ta'mir va to'siq, personaj kuchaytirish va artefakt.")
 # Bosqinchi Donlarning personajlari: faqat bosqinda dushman safida chiqadi, o'yinchiga tushmaydi. Maydonlari HEROES bilan bir xil
 INV_HEROES = {
     "zankuro": {"name": "Zankuro", "emoji": "🦂", "rare": True, "base": "rare", "unit": "kaltakchi"},

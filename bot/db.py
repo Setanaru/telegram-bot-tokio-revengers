@@ -388,6 +388,17 @@ CREATE TABLE IF NOT EXISTS heroes(
     UNIQUE(user_id, key)
 );
 CREATE TABLE IF NOT EXISTS hero_items(user_id INTEGER NOT NULL, key TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(user_id, key));
+CREATE TABLE IF NOT EXISTS girls(
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL,
+    key TEXT NOT NULL,                       -- data.GIRLS
+    territory_id INTEGER,                    -- turgan ko'chasi; boshqa sardor olsa, trigger bo'shatadi
+    created INTEGER NOT NULL,
+    UNIQUE(user_id, key)
+);
+CREATE TRIGGER IF NOT EXISTS girls_home AFTER UPDATE OF owner_id ON territories WHEN NEW.owner_id IS NOT NULL
+BEGIN UPDATE girls SET territory_id=NULL WHERE territory_id=NEW.id AND user_id!=NEW.owner_id; END;
+CREATE INDEX IF NOT EXISTS ix_girls_street ON girls(territory_id);
 CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT);
 CREATE TABLE IF NOT EXISTS police(
     id INTEGER PRIMARY KEY,
@@ -816,6 +827,8 @@ MIGRATIONS = [
     ("territories", "npc", "INTEGER NOT NULL DEFAULT 100"),
     ("territories", "garrison", "TEXT NOT NULL DEFAULT ''"),       # Don hududini egallagan bosqinchi: {"inv", "don", "city", "units"}
     ("players", "hero_rolls", "INTEGER NOT NULL DEFAULT 0"),     # premium personajni aylantirish huquqi
+    ("players", "girl_rolls", "INTEGER NOT NULL DEFAULT 0"),     # support girl'ni aylantirish huquqi
+    ("players", "save", "INTEGER NOT NULL DEFAULT 0"),           # support girl'lar bergan xarajat chegirmasi, %
     ("territories", "weak_pct", "INTEGER NOT NULL DEFAULT 0"),    # razvedka zaiflashtirgan himoya, %
     ("territories", "weak_until", "INTEGER NOT NULL DEFAULT 0"),      # egasiz ko'chadagi mahalliy to'daning qolgan foizi
     ("players", "energy", "INTEGER NOT NULL DEFAULT 12"),

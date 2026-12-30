@@ -26,7 +26,7 @@ ACTIVE_DAYS = 3
 WHO = {"all": ("👥 Hamma", ""), "act": (f"🟢 {ACTIVE_DAYS} kunda kirganlar", "AND last_seen>{t}"), "old": (f"💤 {ACTIVE_DAYS} kun kirmaganlar", "AND last_seen<={t}"),
        "vip": ("👑 VIP egalari", "AND vip_until>{n}")}
 GAME = {"war": "⚔️ Urush", "earn": "💰 Pul topish", "trade": "🏪 Savdo", "gang": "👥 To'dam", "terr": "🗺 Hududlar", "quests": "📋 Vazifalar", "gift": "🎁 Sovg'a", "fest": "🏮 Festival",
-        "inv": "🚨 Bosqin", "hx": "🦸 Personajlar", "vip": "💎 VIP do'kon", "ref": "📨 Do'st taklifi", "promo": "🎟 Promokod", "top": "🏆 Reyting", "help": "📖 Qo'llanma", "menu": "🏯 Bosh menyu"}
+        "inv": "🚨 Bosqin", "hx": "🦸 Personajlar", "sg": "🎀 Support girl", "vip": "💎 VIP do'kon", "ref": "📨 Do'st taklifi", "promo": "🎟 Promokod", "top": "🏆 Reyting", "help": "📖 Qo'llanma", "menu": "🏯 Bosh menyu"}
 _drafts: dict[int, dict] = {}       # admin -> tayyorlanayotgan pochta (xotirada: bot qayta yonsa, yo'qoladi)
 _jobs: set = set()
 HELP = ("Xabarni shu yerga yuboring. Qanday yuborsangiz, o'yinchiga shunday boradi:\n\n"

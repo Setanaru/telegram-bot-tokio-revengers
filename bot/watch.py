@@ -76,7 +76,7 @@ BUTTONS = {
     "tup": "build", "trp": "build", "bar": "build", "barr": "build", "tr": "train", "train": "train",
     "sp": "spy", "spg": "spy", "spl": "spy", "spv": "spy", "spr": "spy", "spf": "spy", "rn": "rename", "rename": "rename",
     "war": "attack", "go": "attack", "wt": "attack", "wg": "attack", "ac": "attack", "wf": "attack", "wsearch": "attack",
-    "hx": "train", "inv": "inv", "ib": "inv", "ibr": "inv",
+    "hx": "train", "sg": "train", "inv": "inv", "ib": "inv", "ibr": "inv",
 }
 STATES = {"Player:promo": "promo", "Player:bank": "bank", "Player:price": "market", "Player:spy": "spy", "Player:rename": "rename"}
 LOCK_OF = {"loan": "bank", "dep": "bank", "safe": "bank", "tax": "income"}      # manba -> yopiladigan bo'lim
@@ -454,11 +454,11 @@ async def state() -> dict:
             f"FROM players p LEFT JOIN (SELECT owner_id, COUNT(*) n, SUM({units}) v, SUM({game.POWER_SQL}) pw FROM members m GROUP BY owner_id) m "
             "ON m.owner_id=p.user_id WHERE p.banned=0"):
         out[r["user_id"]] = r | {"streets": 0, "rate": 0, "worth": r["money"] + r["bikes"] + r["units"] + r["bank"]}
-    for t in await db.all("SELECT owner_id, level, tier, special, damage FROM territories WHERE owner_id IS NOT NULL"):
+    for t in await db.all("SELECT t.owner_id, t.level, t.tier, t.special, t.damage, g.key girl FROM territories t LEFT JOIN girls g ON g.territory_id=t.id AND g.user_id=t.owner_id WHERE t.owner_id IS NOT NULL"):
         p = out.get(t["owner_id"])
         if p:
             p["streets"] += 1
-            p["rate"] += int(game.rate(t | {"damage": 0}))
+            p["rate"] += int(game.rate(t | {"damage": 0}) * (1 + GIRLS[t["girl"]]["pct"] / 100 if t["girl"] in GIRLS else 1))
             p["worth"] += game.territory_value(t)
     return out
 

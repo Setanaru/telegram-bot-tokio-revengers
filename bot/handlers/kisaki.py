@@ -69,7 +69,7 @@ async def view() -> tuple:
                 "🎲 Sherik nishonni bilmaydi: unga o'yin, yuk yoki bezorilar haqida bahona va tugma boradi. O'zi bosgach, kimga hujum qilganini ko'radi.\n"
                 "🎭 Hujumda sheriklar soxta to'da nomi bilan ko'rinadi, haqiqiysini faqat siz bilasiz.\n"
                 f"🐍 Bitimni bekor qilib bo'lmaydi: sherik tugmani {KIS_FORCE_MIN} daqiqada bosmasa, Kisaki uning hamma odami va personajlarini o'zi olib chiqadi.\n"
-                f"4. Don yiqilsa, {KIS_BETRAY_MIN} daqiqadan keyin odamlarini yig'ib, taxtni o'zi egallaydi.\n\n"
+                f"4. Don yiqilsa, {KIS_BETRAY_MIN} daqiqadan keyin bergan odamlarini qaytarib oladi, har sherikning o'z odamlaridan {KIS_TURN:.0%} ini ham og'dirib, taxtni o'zi egallaydi.\n\n"
                 f"🤝 Sheriklar: <b>{d['most']} tagacha</b>\n🥷 Har biriga: <b>{d['men']} odam</b>\n💴 Har biriga: <b>{game.money(d['yuan'])}</b>\n\n"
                 f"🎭 Keyingi niqobi: <b>{f['icon']} {f['name']}</b> (odam ×{f['mul'][0]:g}, pul ×{f['mul'][1]:g}). Har safar almashadi, asl ismi oxirida ochiladi.\n"
                 f"🗓 Haftalik o'zi kelishi: {when}. Har hafta boshqa kun va boshqa odamlar, takliflar bittadan boradi.\n\n"

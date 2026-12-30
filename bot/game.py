@@ -802,8 +802,7 @@ async def power(uid) -> int:
 async def free_bikes(p):
     busy = await db.one("SELECT COALESCE(SUM(b_eski),0) e, COALESCE(SUM(b_kocha),0) k, COALESCE(SUM(b_kuchli),0) s "
                         "FROM attacks WHERE attacker_id=? AND done=0", p["user_id"])
-    ride = await db.val("SELECT COUNT(*) FROM members WHERE owner_id=? AND secret=1 AND type!='mopedchi'", p["user_id"])      # Kisaki odamlari o'z mototsiklida
-    return {"eski": max(0, p["bikes_eski"] + ride - busy["e"]), "kocha": max(0, p["bikes_kocha"] - busy["k"]),
+    return {"eski": max(0, p["bikes_eski"] - busy["e"]), "kocha": max(0, p["bikes_kocha"] - busy["k"]),
             "kuchli": max(0, p["bikes_kuchli"] - busy["s"])}
 
 

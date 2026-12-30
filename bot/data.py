@@ -380,6 +380,7 @@ KIS_ACTIVE_DAYS = 3               # shuncha kundan beri kirmaganlarga taklif bor
 KIS_OFFER_H = 12                  # taklif shuncha soat turadi, keyin navbatdagi kuchliga yuboriladi
 KIS_GATHER_H = 24                 # sherik to'lmasa ham shuncha soatdan keyin borlari bilan boshlaydi
 KIS_PARTS, KIS_GAP_H = 3, 4       # odam va pul necha marta va necha soat oralatib beriladi
+KIS_BIKE = "eski"                 # har yuk bilan mopedchidan boshqa har odamga bittadan shu mototsikl sovg'a: xiyonatdan keyin ham o'yinchida qoladi
 KIS_PREP_MIN = 10                 # reja tarqatilgach, zarbagacha
 KIS_HQ_MIN, KIS_WAVE_MIN = 10, 9  # ko'chalardan keyin Shibuyaga birinchi to'lqin va to'lqinlar orasi (yo'l 5 + jang 3 daqiqa: sheriklar bir-biri bilan urishib qolmasin)
 KIS_SEEN_DAYS = 28                # shuncha kun ichida taklif olganlar navbatning oxirida turadi: har hafta boshqa odamlar
@@ -397,6 +398,7 @@ KIS_MASKS = ("Qora Niqob", "Tungi Qarg'alar", "Kumush Ilon", "Qizil Chayon", "Ku
              "Temir Zanjir", "Qora Yomg'ir", "Singan Oyna", "Ko'k Alanga", "Begona Izlar", "Oxirgi Bekat")      # Donga hujumda sherikning haqiqiy to'da nomi o'rniga
 KIS_TRIES = 3                     # Don shuncha urushda turib bersa, Kisaki qochadi
 KIS_BETRAY_MIN = 10               # yangi Don taxtda shuncha o'tiradi
+KIS_TURN = 0.25                   # xiyonatda har sherikning o'z odamlaridan shuncha qismi Kisaki tomonga o'tib, chorrahani qo'riqlaydi
 KIS_THRONE_PART, KIS_THRONE_MIN = 0.15, 60      # o'z odamlariga qo'shimcha yig'adigani: shahar odamlarining shuncha ulushicha, kamida shuncha
 
 # --- Mavsum ---------------------------------------------------------------

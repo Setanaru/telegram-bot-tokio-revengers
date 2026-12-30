@@ -309,7 +309,7 @@ async def tick(bot):
 async def startup(bot):
     """Bot har yonganda. Birida xato chiqsa ham bot yonadi."""
     # bosqin kunlik nusxa yangilanmasidan oldin: undan bosqingacha bo'lgan holat o'qiladi
-    await jobs(bot, split_x2, watch.startup, invasion.startup, season.startup, invasion.give_missed, watch.refund_false, stroll.startup, nights.startup, twist.startup,
+    await jobs(bot, split_x2, watch.startup, kisaki.gift_bikes, invasion.startup, season.startup, invasion.give_missed, watch.refund_false, stroll.startup, nights.startup, twist.startup,
                book.startup, quiz.startup, premium.load_badges, heroes.undo_free4, bank.startup, device.startup, tidy, close_alliances, upgrade_v2, upgrade_v4)
 
 

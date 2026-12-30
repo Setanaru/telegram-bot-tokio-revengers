@@ -294,9 +294,28 @@ async def ship(bot, s, d):
     units, yuan = compose(share(round(s["men"] * f["mul"][0]))), share(round(s["yuan"] * f["mul"][1]))
     for u, n in units.items():
         await game.add_members(uid, u, n, secret=1)
-    await db.run("UPDATE players SET yuan=yuan+? WHERE user_id=?", yuan, uid)
-    await whisper(bot, uid, f"{label(s)} ({i + 1}/{KIS_PARTS})\n\n{f['ship'][min(i, 2)]}\n\n🥷 +{sum(units.values())} yigit: {game.count_str(units)}\n💴 +{money(yuan)}\n\n"
-                            "<i>Ular uyingizda, boshqa yigitlar qatorida. Mototsikli o'zida, oziq yemaydi va reytingda ko'rinmaydi.</i>")
+    ride = sum(n for u, n in units.items() if u != "mopedchi")
+    await db.run(f"UPDATE players SET yuan=yuan+?, bikes_{KIS_BIKE}=bikes_{KIS_BIKE}+? WHERE user_id=?", yuan, ride, uid)
+    await whisper(bot, uid, f"{label(s)} ({i + 1}/{KIS_PARTS})\n\n{f['ship'][min(i, 2)]}\n\n🥷 +{sum(units.values())} yigit: {game.count_str(units)}\n💴 +{money(yuan)}\n{present(s, ride)}\n\n"
+                            "<i>Ular uyingizda, boshqa yigitlar qatorida. Oziq yemaydi va reytingda ko'rinmaydi.</i>")
+
+
+def present(s, n) -> str:
+    return f"🏍 +{n} {BIKES[KIS_BIKE]['name']}\n\n🎁 " + ("Mototsikllar sizga mendan sovg'a." if face(s)["siz"] else "— Nu, mototsikllar senga mendan sovg'a.") if n else ""
+
+
+@db.tagged("kisaki")
+@db.whole
+async def gift_bikes(bot):
+    """Mototsikl sovg'asi qo'shilguncha bergan odamlari uchun ham bir marta beriladi (avval ular hisobda ko'rinmaydigan mototsiklda yurardi)."""
+    if await db.get_setting("kisaki_bikes") == "1":
+        return
+    await db.set_setting("kisaki_bikes", "1")
+    s = await state()
+    for r in await db.all("SELECT owner_id u, COUNT(*) n FROM members WHERE secret=1 AND type!='mopedchi' GROUP BY owner_id"):
+        await db.run(f"UPDATE players SET bikes_{KIS_BIKE}=bikes_{KIS_BIKE}+? WHERE user_id=?", r["n"], r["u"])
+        if s and s["stage"] != "throne" and s.get("face"):
+            await whisper(bot, r["u"], f"{label(s)}\n\n{present(s, r['n'])}")
 
 
 @db.whole
@@ -553,6 +572,14 @@ async def withdraw() -> int:
     return await db.change("DELETE FROM members WHERE secret=1 AND status NOT IN ('attack','mission','border')") if await db.val("SELECT 1 FROM members WHERE secret=1 LIMIT 1") else 0
 
 
+async def lure(uid) -> dict:
+    """Xiyonat: sherikning o'z odamlaridan KIS_TURN qismi Kisakiga o'tadi. Avval uydagilar, yetmasa qo'riqdagilar ketadi; jang, ish, chegara, kasalxona va qamoqdagilarga tegilmaydi. {tur: soni}"""
+    n = round(await db.val("SELECT COUNT(*) FROM members WHERE owner_id=? AND secret=0", uid) * KIS_TURN)
+    rows = await db.all("SELECT id, type FROM members WHERE owner_id=? AND secret=0 AND status IN ('home','guard') ORDER BY status='guard', RANDOM() LIMIT ?", uid, n)
+    await db.change("DELETE FROM members WHERE id IN (SELECT value FROM json_each(?))", json.dumps([r["id"] for r in rows]))
+    return {u: n for u, n in game.count_members(rows).items() if n}
+
+
 @db.whole
 async def betray(bot, s) -> bool:
     """Kisaki odamlarini butun shahardan yig'ib, taxtni o'zi egallaydi."""
@@ -562,8 +589,13 @@ async def betray(bot, s) -> bool:
     from .raiders import compose
     old, crew = await game.get_player(hq["owner_id"]), await partners()
     units = game.count_members(await db.all("SELECT type FROM members WHERE secret=1"))
+    turned = {d["user_id"]: await lure(d["user_id"]) for d in crew}
+    for c in turned.values():
+        for u, n in c.items():
+            units[u] += n
     city = await db.val("SELECT COUNT(*) FROM members m JOIN players p ON p.user_id=m.owner_id WHERE p.banned=0 AND m.secret=0")
-    own = sum(units.values())
+    left, own = sum(sum(c.values()) for c in turned.values()), sum(units.values())
+    gone = lambda uid: f"💔 O'z odamlaringizdan <b>{sum(turned[uid].values())} kishi</b> ham Kisaki tomonga o'tib ketdi: {game.count_str(turned[uid])}" if turned.get(uid) else ""
     for u, n in compose(max(KIS_THRONE_MIN, round(city * KIS_THRONE_PART))).items():
         units[u] += n
     y, f = await income(hq)
@@ -579,13 +611,13 @@ async def betray(bot, s) -> bool:
     mask_off = f"Meni «{alias(s)}» deb bilarding, to'g'rimi? " if alias(s) else ""
     await whisper(bot, old["user_id"], f"{WHO}\n\n<i>Chorrahani birdan yuzlab bezorilar o'rab oldi. Orasida o'zingiznikilar ham bor.</i>\n\n— {mask_off}Rahmat, <b>{esc(old['gang'])}</b>. Eski Donni qulatib berding. "
                           "Eng kuchli bo'lmoqchimisan? <b>Eng kuchli — hammani ishlatgan odam.</b>\n\n"
-                          f"🎩 Siz endi Don emassiz. {DON_STREET[1]} Kisakining qo'lida. O'z odamlaringiz sog', uyga qaytdi.", keep=None)
+                          f"🎩 Siz endi Don emassiz. {DON_STREET[1]} Kisakining qo'lida. " + (gone(old["user_id"]) + "\n🏠 Qolganlari uyga qaytdi." if gone(old["user_id"]) else "O'z odamlaringiz sog', uyga qaytdi."), keep=None)
     for uid in mine - {old["user_id"]}:
         await whisper(bot, uid, f"{WHO}\n\n— {mask_off}Sen ham «faqat senga yordam beryapman» deganimga ishondingmi? {len(crew)} kishi ishondi. Hammangiz bir-biringizdan yashirdingiz, shuning o'zi menga yetdi.\n\n"
-                                    "🥷 Kisakining odamlari to'dangizdan ketdi. Bergan puli sizda qoldi.", keep=None)
+                                    "🥷 Kisakining odamlari to'dangizdan ketdi. " + (gone(uid) + "\n" if gone(uid) else "") + "💴 Bergan puli va mototsikllari sizda qoldi.", keep=None)
     text = (f"🎭 <b>XIYONAT! TAXTDA KISAKI!</b>\n\nEski Don quladi. <b>{esc(old['gang'])}</b> chorrahada g'alabani nishonlayotgan edi. Shunda ko'chalardan birin-ketin bezorilar chiqib keldi.\n\n"
             f"— Bu kechani men uzoq rejalashtirdim, — dedi ko'zoynakli yigit va taxtga o'tirdi. — {len(crew)} ta sardor men uchun urishdi. Har biri o'zi uchun deb o'yladi." + (f" Ular meni «{alias(s)}» deb bilishardi." if alias(s) else "") + "\n\n"
-            f"Bu — {WHO}. Unga ishlagan {num(own)} bezori yoniga butun shahardan yana odam yig'di: {DON_STREET[1]}da <b>{num(total)} kishi</b> turibdi.\n\n"
+            f"Bu — {WHO}. " + (f"Sheriklarining {num(left)} ta odamini ham o'ziga og'dirib oldi. " if left else "") + f"Unga ishlagan {num(own)} kishi yoniga butun shahardan yana odam yig'di: {DON_STREET[1]}da <b>{num(total)} kishi</b> turibdi.\n\n"
             "⚔️ Tokio Donsiz qoldi! Urush paytida Kisakini yengib, chorrahani ozod qilgan sardor <b>yangi Don</b> bo'ladi. Yiqilgan odamlari o'rniga yangisi kelmaydi.")
     await msg.group_post(bot, text, channel=False)
     for r in await db.all("SELECT user_id FROM players WHERE banned=0"):

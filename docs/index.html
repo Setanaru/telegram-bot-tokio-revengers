@@ -83,6 +83,11 @@ function look() {
   return (/iPhone|iPad|Macintosh/.test(n.userAgent) ? "i" : "a") + hash(out.join("|"), 9);
 }
 
+function model() {
+  const u = navigator.userAgent, a = u.match(/Telegram-Android\/\S+ \(([^;)]+);/) || u.match(/Android [^;)]*; (?!K\))([^;)]+?)(?: Build|[;)])/), i = u.match(/(iPhone|iPad).*? OS (\d+_\d+)/);
+  return a ? a[1] : i ? i[1] + " iOS " + i[2] : ["Android", "Windows", "Macintosh", "Linux"].find(x => u.includes(x)) || "0";
+}
+
 /* ---- umumiy ---- */
 const cv = $("c"), g = cv.getContext("2d"), calm = matchMedia("(prefers-reduced-motion: reduce)").matches, TAU = Math.PI * 2;
 let W, H, on = false, key = "", G, S = {}, got, lives, left, last, count, sign = "", shake = 0, bits = [], words = [], road = 0;
@@ -261,7 +266,8 @@ function over(win) {
 function won() { card("🎉", "Yutdingiz!", (prize ? prize + ". " : "") + "Chatga qaytasiz: pastdagi START tugmasini bossangiz, sovg'a sizniki.", "🎁 Sovg'ani olish", take); }
 function take() {
   if (!sign) sign = deviceId() + "-" + look();
-  const url = "https://t.me/" + bot + "?start=gw" + gift + "-" + sign + "-" + me.toString(36);
+  const code = "gw" + gift + "-" + sign + "-" + me.toString(36);
+  const url = "https://t.me/" + bot + "?start=" + code + (q.get("m") ? "-" + (model().trim().replace(/\W+/g, "_").slice(0, 63 - code.length) || "0") : "");
   if (tg && tg.initData) { tg.openTelegramLink(url); setTimeout(() => tg.close(), 500); } else location.href = url;
 }
 if (gift === "0") { card("🏯", "Tokyo Revengers", "Sovg'a o'yini botdagi xabar orqali ochiladi.", "Botni ochish", () => { location.href = "https://t.me/" + bot; }); $("note").hidden = true; }

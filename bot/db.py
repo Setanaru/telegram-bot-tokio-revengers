@@ -615,6 +615,7 @@ CREATE TABLE IF NOT EXISTS gift_wins(         -- kim olgan va qaysi qurilmadan
     user_id INTEGER NOT NULL,
     dev TEXT NOT NULL,               -- telefonning tasodifiy raqami (0 — aniqlanmadi)
     look TEXT NOT NULL,              -- modeli va sozlamalarining qisqa kodi
+    model TEXT NOT NULL DEFAULT '',  -- telefon nomi (LGE_LM_Q510N)
     at INTEGER NOT NULL,
     PRIMARY KEY(gift_id, user_id)
 );
@@ -751,6 +752,7 @@ MIGRATIONS = [
     ("heroes", "weak_until", "INTEGER NOT NULL DEFAULT 0"),
     ("players", "nerf", "TEXT NOT NULL DEFAULT ''"), ("players", "nerf_until", "INTEGER NOT NULL DEFAULT 0"),
     ("attacks", "alias", "TEXT NOT NULL DEFAULT ''"),         # Kisaki sherigi: jangda ko'rinadigan soxta to'da nomi
+    ("gift_wins", "model", "TEXT NOT NULL DEFAULT ''"),
     ("attacks", "kis", "INTEGER NOT NULL DEFAULT 0"),            # Kisaki hujumi (sherik nishonni jangdan keyin biladi): 1 — egasiga odatdagi xabar, 2 — egasi bilmaydi, 3 — aldoq (odam soni oshirib aytiladi)
     ("kisaki_deals", "alias", "TEXT NOT NULL DEFAULT ''"),
     ("kisaki_jobs", "foe", "INTEGER NOT NULL DEFAULT 0"),      # 0 — nishon Don; aks holda rad etgan sardor raqami

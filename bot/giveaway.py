@@ -1,7 +1,7 @@
 """🎮 O'yinli sovg'a: admin nomi va miqdorini yozadi, xabar o'yinchilarga, kanal va guruhga ketadi. Tugma mini ilovani ochadi (docs/index.html),
 kichik o'yinni yutgan odam sovg'ani oladi va xabari o'chadi.
 
-Mini ilova GitHub Pages'da turadi va botga to'g'ridan-to'g'ri yoza olmaydi: yutgan odamni /start gw<sovg'a>-<qurilma>-<ko'rinish>-<raqami> havolasi bilan qaytaradi.
+Mini ilova GitHub Pages'da turadi va botga to'g'ridan-to'g'ri yoza olmaydi: yutgan odamni /start gw<sovg'a>-<qurilma>-<ko'rinish>-<raqami>-<modeli> havolasi bilan qaytaradi.
 qurilma — shu telefonda bir marta yaratilgan tasodifiy raqam (bir xil bo'lsa, telefon aniq bitta), ko'rinish — modeli va sozlamalarining qisqa kodi (ehtimol),
 raqami — o'ynagan odamning Telegram raqami: havolani boshqaga yuborib bo'lmaydi."""
 import json
@@ -18,7 +18,7 @@ from .progress import reward
 
 now, esc = game.now, game.esc
 MARK = "tr-sovga-1"          # docs/index.html ichidagi belgi: sahifa haqiqatan bizniki
-WIN = re.compile(r"^gw(\d{1,9})-([a-z0-9]{12}|0)-([ai][a-z0-9]{9})-([a-z0-9]{1,12})$")
+WIN = re.compile(r"^gw(\d{1,9})-([a-z0-9]{12}|0)-([ai][a-z0-9]{9})-([a-z0-9]{1,12})(?:-(\w{1,50}))?$", re.ASCII)
 DRAFT = {"name": "", "yuan": 500, "food": 300, "xp": 0, "hours": 24, "chats": ["dm", "group", "channel"]}
 WHERE = {"dm": "👤 O'yinchilar", "group": "👥 Guruh", "channel": "📢 Kanal"}
 
@@ -46,7 +46,7 @@ def text_of(g) -> str:
 
 def app(g, bot_name) -> str:
     """Mini ilova havolasi (faqat shaxsiy chatdagi tugmada ishlaydi)."""
-    return "app:" + GIFT_URL + "?" + urlencode({"g": g["id"], "n": g["name"], "p": prize(g), "b": bot_name})
+    return "app:" + GIFT_URL + "?" + urlencode({"g": g["id"], "n": g["name"], "p": prize(g), "b": bot_name, "m": 1})
 
 
 async def page_error() -> str:
@@ -123,7 +123,7 @@ async def win(bot, uid, payload) -> str:
         return "🎁 Bu sovg'aning muddati tugagan."
     if int(m[4], 36) != uid:
         return "🎁 Bu havola boshqa odamniki. Sovg'ani olish uchun o'yinni o'zingiz yuting: xabardagi «🎁 Olish» tugmasini bosing."
-    if not await db.change("INSERT OR IGNORE INTO gift_wins(gift_id, user_id, dev, look, at) VALUES(?,?,?,?,?)", g["id"], uid, m[2], m[3], now()):
+    if not await db.change("INSERT OR IGNORE INTO gift_wins(gift_id, user_id, dev, look, model, at) VALUES(?,?,?,?,?,?)", g["id"], uid, m[2], m[3], (m[5] or "").replace("_", " ").strip(" 0"), now()):
         return "🎁 Siz bu sovg'ani olgansiz."
     await reward(uid, g["yuan"], g["food"], g["xp"])
     await twins(bot, uid, m[2], m[3])
@@ -148,7 +148,7 @@ async def wipe(bot, uid, ids) -> None:
 
 async def twins(bot, uid, dev, look) -> None:
     """Shu qurilmadan boshqa akkaunt ham sovg'a olganmi — bo'lsa, adminga (o'yinchining o'ziga hech narsa aytilmaydi)."""
-    from .ui import cut, kb
+    from .ui import kb
     same = {r["user_id"] for r in await db.all("SELECT DISTINCT user_id FROM gift_wins WHERE dev=? AND dev!='0' AND user_id!=?", dev, uid)}
     alike = {r["user_id"] for r in await db.all("SELECT DISTINCT user_id FROM gift_wins WHERE look=? AND user_id!=?", look, uid)} - same
     if len(alike) > GIFT_ALIKE_MAX:         # ko'p odamda bir xil: shunchaki keng tarqalgan telefon modeli
@@ -160,12 +160,44 @@ async def twins(bot, uid, dev, look) -> None:
             fresh[x] = sure
     if not fresh:
         return
-    who = {u: await game.get_player(u) for u in (uid, *fresh)}
-    who = {u: p for u, p in who.items() if p}
-    line = lambda u: f"<b>{esc(who[u]['gang'])}</b> ({esc(who[u]['name'])}" + (f", @{esc(who[u]['username'])}" if who[u]["username"] else "") + f") <code>{u}</code>"
-    sure = any(fresh.values())
-    text = ("🕵️ <b>Bitta qurilmadan ikki akkaunt!</b>\n\n" if sure else "🕵️ <b>Qurilmasi juda o'xshash akkauntlar</b>\n\n") + "\n".join(
-        [f"• {line(uid)} — hozir sovg'a oldi"] + [f"• {line(u)} — " + ("<b>aynan shu telefon</b>" if fresh[u] else "o'xshash telefon") for u in list(fresh)[:10] if u in who]) + (
-        "" if sure else "\n\n⚠️ Bu aniq dalil emas: ikki odamda bir xil modeldagi telefon bo'lishi mumkin.") + "\n\n<i>O'yinchilarga bu haqda aytilmadi, sovg'a berildi.</i>"
+    text, btn = [], []
+    name = esc(await db.val("SELECT model FROM gift_wins WHERE look=? AND model!='' ORDER BY at DESC LIMIT 1", look) or "")
+    for sure in (1, 0):
+        if sure in fresh.values():      # shu qurilmadagi hamma akkaunt birga ko'rsatiladi, avval aytilganlari ham
+            t, b = await block(f"📱 <b>{name or 'Bitta telefon'}</b>: shu telefonda {len(same) + 1} ta akkaunt birga" if sure else f"📱 <b>{name or 'Modeli noma`lum'}</b>: juda o'xshash telefonlar", [uid, *sorted(same if sure else alike)], uid)
+            text.append(t + ("" if sure else "\n⚠️ Aniq dalil emas: ikki odamda bir xil modeldagi telefon bo'lishi mumkin."))
+            btn += [x for x in b if x not in btn]
+    head = "🕵️ <b>Bitta qurilmadan bir necha akkaunt!</b>" if 1 in fresh.values() else "🕵️ <b>Qurilmasi juda o'xshash akkauntlar</b>"
     for a in ADMIN_IDS:
-        await msg.notify(bot, a, text, kb([[(cut(f"👤 {who[u]['gang']}"), f"ap:{u}:view")] for u in list(who)[:6]]))
+        await msg.notify(bot, a, "\n\n".join([head, *text, "<i>O'yinchilarga bu haqda aytilmadi, sovg'a berildi.</i>"]), kb([[x] for x in btn[:8]] + [[("🕵️ Hamma qurilmalar", "adm_gw:tw")]]))
+
+
+async def block(title, users, new=0) -> tuple:
+    """Bitta qurilma: sarlavha va ichidagi akkauntlar birga. (matn, profil tugmalari)"""
+    from .ui import cut
+    lines, btn = [title], []
+    for i, u in enumerate(users[:15]):
+        p = await game.get_player(u)
+        end = "└" if i == min(len(users), 15) - 1 else "├"
+        if not p:
+            lines.append(f"{end} o'chirilgan o'yinchi <code>{u}</code>")
+            continue
+        lines.append(f"{end} <b>{esc(p['gang'])}</b> — {esc(p['name'])}" + (f", @{esc(p['username'])}" if p["username"] else "") + f" <code>{u}</code>" + (" 🆕" if u == new else "") + (" 🚫" if p["banned"] else ""))
+        btn.append((cut(f"👤 {p['gang']}"), f"ap:{u}:view"))
+    return "\n".join(lines), btn
+
+
+async def devices() -> list:
+    """Bir necha akkaunt sovg'a olgan qurilmalar: (aniqmi, modeli, akkauntlar). Avval aniq bittalari, yangisi tepada."""
+    out = []
+    for col, sure in (("dev", 1), ("look", 0)):
+        got = {}
+        for r in await db.all(f"SELECT {col} k, user_id, MAX(at) at, MAX(look) look, MAX(model) model FROM gift_wins WHERE {col}!='0' GROUP BY {col}, user_id ORDER BY MIN(at), user_id"):
+            got.setdefault(r["k"], []).append(r)
+        for rows in sorted(got.values(), key=lambda x: -max(r["at"] for r in x)):
+            users = [r["user_id"] for r in rows]
+            if len(users) < 2 or not sure and len(users) > GIFT_ALIKE_MAX + 1 or any(set(users) <= set(o[2]) for o in out):
+                continue
+            name = next((r["model"] for r in rows if r["model"]), "")
+            out.append((sure, esc(name) or ("Apple" if rows[0]["look"].startswith("i") else "Android yoki kompyuter"), users))
+    return out

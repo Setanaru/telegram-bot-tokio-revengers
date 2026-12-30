@@ -33,7 +33,9 @@ async def score_rows(fresh=False):
         "LEFT JOIN (SELECT owner_id, SUM(special=0) c, SUM(special) d FROM territories GROUP BY owner_id) t ON t.owner_id=p.user_id "
         f"LEFT JOIN (SELECT owner_id, SUM({game.POWER_SQL}) pw FROM members m WHERE secret=0 GROUP BY owner_id) m ON m.owner_id=p.user_id "
         "WHERE p.banned=0")
+    crew = await heroes.home_power()
     for r in rows:
+        r["pw"] += crew.get(r["user_id"], (0, 0))[1]
         r["score"] = r["xp"] + r["pw"] // SEASON_POWER_DIV + r["tc"] * SEASON_TERR + r["don"] * SEASON_DON
     rows.sort(key=lambda r: (-r["don"], -r["score"], r["user_id"]))
     _cache = (time.monotonic() + 60, rows)
@@ -77,6 +79,8 @@ async def ensure_don(bot):
                         active, old)
     if len(cand) < DON_MIN_PLAYERS:
         return
+    crew = await heroes.home_power()        # kuch reytingidagidek: uydagi personajlar ham sanaladi
+    cand.sort(key=lambda p: (-p["pw"] - crew.get(p["user_id"], (0, 0))[1], -p["xp"], p["user_id"]))
     await game.enthrone(bot, cand[0]["user_id"], "shahardagi eng kuchli to'da sardori sifatida taxtga o'tirdi")
 
 

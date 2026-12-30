@@ -139,6 +139,15 @@ async def mine(uid) -> list:
     return await db.all("SELECT * FROM heroes WHERE user_id=? ORDER BY id", uid)
 
 
+async def home_power(uid=None) -> dict:
+    """Uyda turgan personajlar kuchi: {uid: (nechta, kuchi)}. Qo'riqda, jangda, chegarada va damdagilar kirmaydi."""
+    out = {}
+    for h in await db.all("SELECT * FROM heroes WHERE (? IS NULL OR user_id=?) AND (status='home' OR status='rest' AND until<=?)", uid, uid, game.now()):
+        n, pw = out.get(h["user_id"], (0, 0))
+        out[h["user_id"]] = n + 1, pw + round(stats(h)["pw"])
+    return out
+
+
 async def get(uid, hid):
     return next((h for h in await mine(uid) if h["id"] == hid), None)
 

@@ -159,7 +159,7 @@ TOPICS = {
     "gang": ("👥 To'da va jangchilar",
         "Odam soniga chegara yo'q, faqat hammani boqish kerak.\n\n" + "\n".join(
             f"{u['emoji']} <b>{u['name']}</b> — {u['price']}–{u['price_hi']} ¥, 💪 kuchi <b>{game.unit_power(k)}</b>\n    ⚔️ {u['atk']}  ❤️ {u['hp']}  🛡 {u['def']}  💨 {u['agi']}  🍙 {u['food']}/kun\n    {UNITS[BEATS[k]]['emoji']} {UNITS[BEATS[k]]['name']}dan ustun" for k, u in UNITS.items())
-        + f"\n\nUstun tur +{pct(ADV_MULT - 1)} zarba beradi: 🎒 → 🏏 → 🛵 → 👊 → 🎒. Aralash qo'shin xavfsizroq.\n💪 Kuch zarba, jon, himoya va chaqqonlikdan hisoblanadi, kuch reytingida faqat uyda turganlar sanaladi.\n\n"
+        + f"\n\nUstun tur +{pct(ADV_MULT - 1)} zarba beradi: 🎒 → 🏏 → 🛵 → 👊 → 🎒. Aralash qo'shin xavfsizroq.\n💪 Kuch zarba, jon, himoya va chaqqonlikdan hisoblanadi, kuch reytingida faqat uyda turgan odamlar va 🦸 personajlar sanaladi.\n\n"
         "<b>Mototsikllar</b> (hujumga faqat mototsikli borlar chiqadi, 🛵 Mopedchiniki o'zida)\n"
         + "\n".join(f"🏍 {b['name']} — {b['price']} ¥" + (f", +{pct(b['bonus'] - 1)} zarba" if b["bonus"] > 1 else "") for b in BIKES.values())
         + "\n\n<b>🏋️ Mashg'ulot</b> — butun to'dani doimiy kuchaytiradi\n" + "\n".join(f"{n} — {w} +{max(TRAIN_BONUS.values())}% gacha" for n, w in TRAINS.values())
@@ -273,7 +273,7 @@ TOPICS = {
         "⚠️ Chegarada kasalxona yo'q: jangda yiqilgan odam halok bo'ladi va qaytmaydi. Yutganda ham kamida 40% halok bo'ladi, ko'p kuch yuborgan to'da ko'proq foizini yo'qotadi. Ko'cha va uylardagi janglarda yaradorlar palataga yotadi. 🔐 Safedagi pul talanmaydi.",
         [("🚧 Chegara", "inv"), ("🏦 Bank", "bank")]),
     "top": ("🏆 Reyting va mavsum",
-        "<b>🏆 Reytinglar</b>: 💪 kuch (faqat uyda turgan odamlar), 🎖 daraja, 💴 boylik (qarz ayiriladi), ✨ hafta, 🥊 arena" + (", 🤝 ittifoq" if ALLIANCE_ON else "") + ".\n\n"
+        "<b>🏆 Reytinglar</b>: 💪 kuch (faqat uyda turgan odamlar va 🦸 personajlar), 🎖 daraja, 💴 boylik (qarz ayiriladi), ✨ hafta, 🥊 arena" + (", 🤝 ittifoq" if ALLIANCE_ON else "") + ".\n\n"
         f"<b>✨ Hafta mukofoti</b> — dushanba 00:00, eng ko'p obro' yig'gan {len(WEEK_PRIZES)} to'da:\n🥇 {game.num(WEEK_PRIZES[0])} ¥, 🥈 {WEEK_PRIZES[1]} ¥, 🥉 {WEEK_PRIZES[2]} ¥, 4–{len(WEEK_PRIZES)}-o'rin {WEEK_PRIZES[3]} ¥\n\n"
         f"<b>🗓 Mavsum ochkosi</b> = obro' + kuch/{SEASON_POWER_DIV} + har ko'cha {SEASON_TERR} + Don {game.num(SEASON_DON)}\nMavsum {SEASON_DAYS} kun davom etadi. Tugaganda top 10 o'zi aniqlanadi: Tokio Doni 1-o'rin, qolganlar ochko bo'yicha. Don bo'lmasa, hamma o'rin ochko bo'yicha. 1–2–3-o'rin {', '.join(map(str, SEASON_VIP_DAYS))} kun VIP oladi va nomi chempionlar tarixida qoladi. Janglar 📖 komiks-kitobga yozib boriladi: mavsum oxirida PDF hammaga keladi. Yangi mavsumda hamma noldan boshlaydi.",
         [("🏆 Reyting", "top"), ("🗓 Mavsum", "season")]),

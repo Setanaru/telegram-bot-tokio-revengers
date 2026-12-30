@@ -10,7 +10,7 @@ from aiogram.filters import Command, CommandStart
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 
-from .. import acts, bank, book, casino, db, discount, festival, game, giveaway, invasion, kisaki, news, nights, premium, progress, staff, trouble
+from .. import acts, bank, book, casino, db, discount, festival, game, giveaway, heroes, invasion, kisaki, news, nights, premium, progress, staff, trouble
 from .. import don as don_
 from ..config import ADMIN_IDS
 from ..data import *  # noqa: F401,F403
@@ -289,7 +289,7 @@ async def status_text(uid, public=False):
             f"👥 A'zolar: {total} ta — {game.count_str({u: sum(st[u].values()) for u in UNIT_ORDER})}\n"
             + (f"{extra}\n" if (extra := await kisaki.own_line(p["user_id"])) else "") +
             f"🏍 Mototsikllar: eski {p['bikes_eski']}, ko'cha {p['bikes_kocha']}, kuchli {p['bikes_kuchli']}\n"
-            f"💪 Kuch: {await game.power(p['user_id'])}\n"))
+            f"💪 Kuch: {await game.power(p['user_id'])}" + (f" (shundan 🦸 uydagi personajlar: {hp[1]})" if (hp := (await heroes.home_power(p["user_id"])).get(p["user_id"])) else "") + "\n"))
     w = await db.one("SELECT COALESCE(MAX(CASE event WHEN 'battle_win' THEN n END),0) b, "
                      "COALESCE(MAX(CASE event WHEN 'capture' THEN n END),0) c, COALESCE(MAX(CASE event WHEN 'kill' THEN n END),0) k, "
                      "COALESCE(MAX(CASE event WHEN 'dead' THEN n END),0) d FROM counters WHERE user_id=? AND period='all'", uid)
@@ -349,9 +349,13 @@ async def top_rows(tab):
         rows = await db.all(
             "SELECT p.user_id, p.gang, p.badge, p.vip_until, COALESCE(m.n,0) n, CAST(COALESCE(m.pw,0) AS INTEGER) pw FROM players p "
             f"LEFT JOIN (SELECT owner_id, COUNT(*) n, SUM({pw}) pw FROM members m WHERE status='home' AND secret=0 GROUP BY owner_id) m "
-            "ON m.owner_id=p.user_id WHERE p.banned=0 ORDER BY pw DESC, n DESC, p.user_id")
+            "ON m.owner_id=p.user_id WHERE p.banned=0")
+        crew = await heroes.home_power()
         for r in rows:
-            r["val"] = f"💪 {game.num(r['pw'])}  🏠 {r['n']} kishi"
+            k, plus = crew.get(r["user_id"], (0, 0))
+            r["pw"] += plus
+            r["val"] = f"💪 {game.num(r['pw'])}  🏠 {r['n']} kishi" + (f"  🦸 {k}" if k else "")
+        rows.sort(key=lambda r: (-r["pw"], -r["n"], r["user_id"]))
     elif tab == "i":
         rows = await db.all(
             f"SELECT c.user_id, c.gang, c.badge, c.vip_until, (SELECT COUNT(*) FROM players k WHERE k.commander_id=c.user_id) n, "
@@ -392,7 +396,7 @@ async def top_text(tab, uid=None):
     if my is not None and my >= 10:
         lines.append(f"\nSizning o'rningiz: {my + 1} — {rows[my]['val']}")
     if tab == "p":
-        lines.append("\n<i>💪 Kuchi ko'p to'da yuqorida turadi, teng bo'lsa — odam soni hal qiladi. 🏠 Faqat uyida turgan odamlar sanaladi: qo'riq, ish, jang, chegara, kasalxona va qamoqdagilar kirmaydi.</i>")
+        lines.append("\n<i>💪 Kuchi ko'p to'da yuqorida turadi, teng bo'lsa — odam soni hal qiladi. 🏠 Faqat uyida turgan odamlar va 🦸 personajlar sanaladi: qo'riq, ish, jang, chegara, kasalxona, qamoq va damdagilar kirmaydi.</i>")
     if tab == "l":
         lines.append("\n<i>✨ Obro' ishlar, janglar va vazifalardan yig'iladi. Daraja teng bo'lsa, obro'si ko'p to'da yuqorida.</i>")
     if tab == "b":

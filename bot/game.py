@@ -784,7 +784,9 @@ def power_of(rows) -> int:
 
 
 async def power(uid) -> int:
-    return power_of(await db.all("SELECT type FROM members WHERE owner_id=? AND status!='hospital' AND secret=0", uid))
+    """To'daning umumiy kuchi: odamlari va uyda turgan personajlari."""
+    from . import heroes
+    return power_of(await db.all("SELECT type FROM members WHERE owner_id=? AND status!='hospital' AND secret=0", uid)) + (await heroes.home_power(uid)).get(uid, (0, 0))[1]
 
 
 # ------------------------------------------------------------------ mototsikllar

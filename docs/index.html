@@ -85,7 +85,7 @@ function look() {
 
 /* ---- umumiy ---- */
 const cv = $("c"), g = cv.getContext("2d"), calm = matchMedia("(prefers-reduced-motion: reduce)").matches, TAU = Math.PI * 2;
-let W, H, on = false, key = "", G, S = {}, got, lives, left, last, count, fails = 0, sign = "", shake = 0, bits = [], words = [], road = 0;
+let W, H, on = false, key = "", G, S = {}, got, lives, left, last, count, sign = "", shake = 0, bits = [], words = [], road = 0;
 const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)], mix = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const part = () => 1 - left / G.sec, lerp = (a, b) => a + (b - a) * part();      // o'yin borgan sari qiyinlashadi
 function size() { const d = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); if (!on) back(); }
@@ -202,9 +202,19 @@ const GAMES = {
     tap(x, y) { if (S.d0 > 0) return; const i = [0, 1, 2, 3].find(i => { const [a, b, q] = this.spot(i); return Math.abs(a - x) <= q / 2 + 3 && Math.abs(b - y) <= q / 2 + 3; }); if (i === undefined) return; if (i === (S.red ? (S.d + 2) % 4 : S.d)) good(W / 2, H * .34); else bad(W / 2, H * .34, "Xato!"); this.next(); } },
 };
 
-/* ---- kimga qaysi o'yin: odam va sovg'aga qarab, 3 marta yutqazsa keyingisi ---- */
+/* ---- urinishlar: jami 3 ta, o'yin boshlanishi bilan hisoblanadi (yopib qochsa ham). Telefonda va Telegram bulutida saqlanadi ---- */
+const TRIES = 3, mark = "tr_try_" + gift + "_" + me, cloud = tg && tg.isVersionAtLeast && tg.isVersionAtLeast("6.9") && tg.CloudStorage;
+let tries = Math.min(TRIES, +store(mark) || 0);
+function spend() { tries++; store(mark, String(tries)); try { cloud.setItem(mark, String(tries)); } catch (e) {} }
+function recall(next) {
+  let done = false; const go = v => { if (done) return; done = true; tries = Math.min(TRIES, Math.max(tries, +v || 0)); next(); };
+  setTimeout(go, 2000); try { cloud.getItem(mark, (e, v) => go(v)); } catch (e) { go(0); }
+}
+const rest = () => TRIES - tries, shut = text => card("🚫", "Urinishlar tugadi", text + "3 marta yutqazdingiz, bu sovg'a endi sizga berilmaydi. Keyingisida omad!", "Yopish", () => { if (tg && tg.initData) tg.close(); else location.href = "https://t.me/" + bot; });
+
+/* ---- kimga qaysi o'yin: odam va sovg'aga qarab ---- */
 const order = Object.keys(GAMES).map(k => [hash(gift + ":" + (me || Math.random()) + ":" + k, 9), k]).sort().map(x => x[1]);
-const mine = () => order[Math.floor(fails / 3) % order.length];
+const mine = () => order[0];
 
 function card(big, head, text, btn, act, note) {
   $("big").textContent = big; $("head").textContent = head; $("text").textContent = text; $("go").textContent = btn; $("go").onclick = act;
@@ -227,19 +237,21 @@ function frame(t) {
   if (got >= G.goal) over(true); else if (lives <= 0 && G.lives || left <= 0) over(false); else requestAnimationFrame(frame);
 }
 function play() {
+  if (rest() <= 0) { shut(""); return; }
+  spend();
   key = mine(); G = GAMES[key]; $("card").hidden = $("hud").hidden = $("hits").hidden = false; $("card").hidden = true;
   got = 0; lives = G.lives; left = G.sec; count = 1.8; bits = []; words = []; shake = 0; S = {}; G.init(); on = true; last = performance.now(); requestAnimationFrame(frame);
   if (!sign) setTimeout(() => { sign = deviceId() + "-" + look(); }, 400);
 }
 cv.addEventListener("pointerdown", e => { e.preventDefault(); if (on && count <= 0) G.tap(e.clientX, e.clientY); });
 addEventListener("resize", size); size();
-function intro() { const x = GAMES[mine()]; card(x.icon, x.title, x.rule, "Boshlash", play, true); }
+function intro() { const x = GAMES[mine()]; card(x.icon, x.title, x.rule + " Sizda " + rest() + " ta urinish bor.", "Boshlash", play, true); }
 function over(win) {
   on = false; back();
   if (!win) {
-    const text = (key === "moto" ? Math.floor(got) + " soniya chidadingiz" : Math.floor(got) + "/" + G.goal) + (got >= G.goal * .7 ? ". Ozgina qoldi!" : ". Bu safar bo'lmadi."), was = key; fails++;
+    const text = (key === "moto" ? Math.floor(got) + " soniya chidadingiz" : Math.floor(got) + "/" + G.goal) + (got >= G.goal * .7 ? ". Ozgina qoldi!" : ". Bu safar bo'lmadi.");
     try { tg.HapticFeedback.notificationOccurred("error"); } catch (e) {}
-    if (mine() === was) card("💥", G.lives && lives <= 0 ? "Yutqazdingiz" : "Vaqt tugadi", text, "Qayta o'ynash", play); else card("🎲", "Endi boshqa o'yin", text + " Yangi o'yinda omad!", "Ko'rish", intro);
+    if (rest() <= 0) shut(text + " "); else card("💥", G.lives && lives <= 0 ? "Yutqazdingiz" : "Vaqt tugadi", text + " Yana " + rest() + " ta urinish qoldi.", "Qayta o'ynash", play);
     return;
   }
   store("tr_won_" + gift + "_" + me, "1");
@@ -254,7 +266,7 @@ function take() {
 }
 if (gift === "0") { card("🏯", "Tokyo Revengers", "Sovg'a o'yini botdagi xabar orqali ochiladi.", "Botni ochish", () => { location.href = "https://t.me/" + bot; }); $("note").hidden = true; }
 else if (store("tr_won_" + gift + "_" + me)) won();
-else card("🎁", name, (prize ? prize + ". " : "") + "Sizga chiqqan o'yin: " + GAMES[mine()].title + ".", "O'yinni ko'rish", intro, true);
+else { $("card").hidden = true; recall(() => { if (rest() <= 0) shut(""); else card("🎁", name, (prize ? prize + ". " : "") + "Sizga chiqqan o'yin: " + GAMES[mine()].title + ".", "O'yinni ko'rish", intro, true); }); }
 </script>
 </body>
 </html>

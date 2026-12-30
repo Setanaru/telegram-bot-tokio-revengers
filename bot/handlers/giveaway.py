@@ -32,7 +32,7 @@ async def view() -> tuple:
                 [[("🔄 Yangilash", "adm_gw"), ("⛔ Tugatish", "adm_gw:stop")], more, [ADM]])
     d = await giveaway.draft()
     return (f"🎮 <b>O'yinli sovg'a</b>\n\n✏️ Nomi: <b>{esc(d['name'] or 'yozilmagan')}</b>\n💰 Miqdori: <b>{giveaway.prize(d) or 'yozilmagan'}</b>\n⏳ Muddati: <b>{d['hours']} soat</b>\n\n"
-            "«🎁 Olish» tugmasi kichik o'yinni ochadi. Yutgan odam sovg'ani oladi va xabari o'chadi. Bitta telefondan ikki akkaunt olsa, sizga xabar keladi.\n\nQayerga yuborilsin:",
+            "«🎁 Olish» tugmasi kichik o'yinni ochadi. Yutgan odam sovg'ani oladi va xabari o'chadi. 3 marta yutqazganga berilmaydi. Bitta telefondan ikki akkaunt olsa, sizga xabar keladi.\n\nQayerga yuborilsin:",
             [[("✏️ Nomi", "adm_gw:name"), ("💰 Miqdori", "adm_gw:sum")], [(("• " if d["hours"] == h else "") + f"{h} soat", f"adm_gw:h:{h}") for h in GIFT_HOURS],
              *[[(("✅ " if k in d["chats"] else "▫️ ") + t, f"adm_gw:c:{k}")] for k, t in giveaway.WHERE.items()], [("📨 Yuborish", "adm_gw:ask")], more, [ADM]])
 

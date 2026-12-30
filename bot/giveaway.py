@@ -41,7 +41,7 @@ def prize(g) -> str:
 
 def text_of(g) -> str:
     return (f"🎁 <b>{esc(g['name'].upper())}</b>\n\n{prize(g)}\n\n"
-            f"🎮 Kichik o'yinni yuting va sovg'ani oling.\n⏳ {game.left(max(60, g['until'] - now()))} ichida ulguring! Bir odamga bitta.")
+            f"🎮 Kichik o'yinni yuting va sovg'ani oling. Atigi 3 ta urinish bor!\n⏳ {game.left(max(60, g['until'] - now()))} ichida ulguring! Bir odamga bitta.")
 
 
 def app(g, bot_name) -> str:

@@ -123,7 +123,7 @@ TOPICS = {
         "🕹 <b>Demo</b>: xohlagancha o'ynang, pul ketmaydi va yutuq berilmaydi\n\n"
         "<b>Yuan tikish</b>\n1. Ilovada «💴 Yuan tikish»ni yoqing, o'yin, tanlov va pulni tanlang\n2. «Tikish»ni, keyin chatda START ni bosing: pul yechiladi\n3. «🎮 O'yinni ochish» natijani ko'rsatadi, yutuq o'zi hisobingizga tushadi\n\n"
         "• 🎲 Natija tasodifiy, uni bot chiqaradi: ilovani yopib yoki qayta ochib o'zgartirib bo'lmaydi.\n• 💎 Packdan kelgan yuan tikilmaydi.\n"
-        "• ⚠️ Tikilgan pulning o'rtacha 95% i qaytadi, ya'ni uzoq o'ynagan odam yutqazadi. Faqat yo'qotishga tayyor pulingizni tiking.",
+        "• ⚠️ Tikilgan pulning o'rtacha 80% i qaytadi, ya'ni uzoq o'ynagan odam yutqazadi. Faqat yo'qotishga tayyor pulingizni tiking.",
         [("🎰 Kazino", "cz")]),
     "land": ("🗺 Hududlar va daromad",
         f"Ko'cha har soat pul va {FOOD_INCOME} 🍙 oziq beradi. Bir sardorda ko'pi bilan {MAX_TERRITORIES} ta bo'ladi (Don hududi ham kiradi).\n\n"

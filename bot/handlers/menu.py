@@ -352,9 +352,8 @@ async def top_rows(tab):
             "ON m.owner_id=p.user_id WHERE p.banned=0")
         crew = await heroes.home_power()
         for r in rows:
-            k, plus = crew.get(r["user_id"], (0, 0))
-            r["pw"] += plus
-            r["val"] = f"💪 {game.num(r['pw'])}  🏠 {r['n']} kishi" + (f"  🦸 {k}" if k else "")
+            r["pw"] += crew.get(r["user_id"], (0, 0))[1]
+            r["val"] = f"💪 {game.num(r['pw'])}, {r['n']} kishi"
         rows.sort(key=lambda r: (-r["pw"], -r["n"], r["user_id"]))
     elif tab == "i":
         rows = await db.all(
@@ -396,7 +395,7 @@ async def top_text(tab, uid=None):
     if my is not None and my >= 10:
         lines.append(f"\nSizning o'rningiz: {my + 1} — {rows[my]['val']}")
     if tab == "p":
-        lines.append("\n<i>💪 Kuchi ko'p to'da yuqorida turadi, teng bo'lsa — odam soni hal qiladi. 🏠 Faqat uyida turgan odamlar va 🦸 personajlar sanaladi: qo'riq, ish, jang, chegara, kasalxona, qamoq va damdagilar kirmaydi.</i>")
+        lines.append("\n<i>💪 Kuchi ko'p to'da yuqorida turadi, teng bo'lsa — odam soni hal qiladi. Faqat uyida turganlar sanaladi: qo'riq, ish, jang, chegara, kasalxona, qamoq va damdagilar kirmaydi.</i>")
     if tab == "l":
         lines.append("\n<i>✨ Obro' ishlar, janglar va vazifalardan yig'iladi. Daraja teng bo'lsa, obro'si ko'p to'da yuqorida.</i>")
     if tab == "b":

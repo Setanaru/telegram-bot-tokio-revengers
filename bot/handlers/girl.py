@@ -30,7 +30,7 @@ async def menu(cb, uid):
         lines.append(("\n" if have else "") + "<b>Hali sizda yo'q</b> (tushish ehtimoli):\n" + "\n".join(f"{girls.name(k)} — {girls.skill(k)} · {c:.0f}%" for k, c in left.items()))
         lines.append(f"\n🎁 {VIP_PACKS['support']['title']} bittasini random ochadi, takrorlanmaydi.")
     lines.append("♻️ Yangi mavsumda o'chadi.")
-    top = [(f"🎀 Ochish ({p['girl_rolls']} ta)", "sg:roll")] if p["girl_rolls"] and left else [("🎁 Pack olish", "vb:support")] if left else []
+    top = [(f"🎀 Ochish ({p['girl_rolls']} ta)", "sg:roll")] if p["girl_rolls"] and left else [("🎁 Pack olish", "vi:support")] if left else []
     await show(cb, "\n".join(lines), [top] * bool(top) + grid([(girls.name(k) + ("" if tid or GIRLS[k]["kind"] == "save" else " ⚠️"), f"sg:v:{k}") for k, tid in have.items()])
                + [[("⬅️ Personajlar", "hx"), BACK]])
 

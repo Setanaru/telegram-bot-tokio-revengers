@@ -83,7 +83,7 @@ async def menu(cb, uid):
         top.append(("🎲 Random (bepul)", "hx:free"))
     lines.append(f"\nPersonaj hujumga yetakchilik qiladi yoki ko'changizni qo'riqlaydi: yigitlarni kuchaytiradi va o'zi ham jang qiladi. "
                  "Har hujumga va har ko'chaga bittadan.")
-    await show(cb, "\n".join(lines), grid(top) + grid(btn) + [[("🎀 Support girl" + (f" ({p['girl_rolls']} ta)" if p["girl_rolls"] else ""), "sg")], [("📖 Hammasi", "hx:all")] + ([("💎 Premium", "vip")] if left else []) + [BACK]])
+    await show(cb, "\n".join(lines), grid(top) + grid(btn) + [[("🎀 Support girl" + (f" ({p['girl_rolls']} ta)" if p["girl_rolls"] else ""), "sg")], [("📖 Hammasi", "hx:all")] + ([("💎 Premium", "vi:qahramon")] if left else []) + [BACK]])
 
 
 async def view(cb, uid, h):

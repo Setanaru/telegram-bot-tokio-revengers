@@ -533,31 +533,33 @@ VIP_BADGES = ["👑", "🔥", "⚡", "🐉", "🐺", "🦅", "🌸", "💀", "�
 # Qoida: qimmatroq pack shu pulga olinadigan arzonlarining har qanday to'plamidan ko'proq beradi (yen, oziq, palata).
 # Tarkibni o'zgartirsangiz, shu qoida buzilmasin: 2 ta Kumush + Boshlang'ich < Oltin, 2 ta Bronza + Boshlang'ich < Kumush.
 VIP_PACKS = {
-    "start": {"title": "🎒 Boshlang'ich pack", "btn": "🎒 Boshlang'ich", "price": 5000, "once": True,
+    "start": {"title": "🎒 Boshlang'ich pack", "btn": "🎒 Boshlang'ich", "price": 5000, "about": "yangi boshlaganlar uchun", "once": True,
               "yuan": 1800, "food": 1200, "units": {}, "bikes": {"eski": 3}, "beds": 1, "vip_days": 0,
               "media": None, "renames": 2},
-    "bronza": {"title": "🥉 Bronza pack", "btn": "🥉 Bronza", "price": 15000,
+    "bronza": {"title": "🥉 Bronza pack", "btn": "🥉 Bronza", "price": 15000, "about": "pul, oziq va palata",
                "yuan": 3800, "food": 2000, "units": {}, "bikes": {"kocha": 1}, "beds": 3, "vip_days": 0,
                "media": None, "renames": 2},
-    "kumush": {"title": "🥈 Kumush pack", "btn": "🥈 Kumush", "price": 35000,
+    "kumush": {"title": "🥈 Kumush pack", "btn": "🥈 Kumush", "price": 35000, "about": "ko'proq pul, mototsikl, profilga rasm",
                "yuan": 9800, "food": 5500, "units": {}, "bikes": {"kocha": 4}, "beds": 8, "vip_days": 0,
                "media": "photo", "media_days": 30, "renames": 3},
-    "oltin": {"title": "🥇 Oltin pack", "btn": "🥇 Oltin", "price": 75000,
+    "oltin": {"title": "🥇 Oltin pack", "btn": "🥇 Oltin", "price": 75000, "about": "eng to'lasi: odam, 1-toifa hudud, himoya",
               "yuan": 22000, "food": 12800, "units": {"talaba": 5, "bezori": 5, "mopedchi": 5, "kaltakchi": 5}, "bikes": {"kuchli": 5}, "beds": 18, "vip_days": 0,
               "media": "video", "media_days": 30, "renames": 5, "streets": 1, "shield_h": 48},     # streets — 1-toifa ko'cha
-    "vip30": {"title": "👑 VIP obuna — 30 kun", "btn": "👑 VIP obuna", "price": 25000,
+    "vip30": {"title": "👑 VIP obuna — 30 kun", "btn": "👑 VIP obuna", "price": 25000, "about": "ko'proq daromad, kunlik sovg'a, premium emoji",
               "yuan": 3200, "food": 2500, "units": {}, "bikes": {}, "beds": 0, "vip_days": 30,
               "media": "video", "renames": 0, "sub": True},
-    "josus": {"title": "🕵️ Josuslar ustasi", "btn": "🕵️ Josuslar", "price": 12000,
+    "josus": {"title": "🕵️ Josuslar ustasi", "btn": "🕵️ Josuslar", "price": 12000, "about": "30 ta maxsus josus",
               "yuan": 0, "food": 0, "units": {}, "bikes": {}, "beds": 0, "vip_days": 0,
               "media": None, "renames": 0, "spies": 30},      # maxsus ko'cha josusidan shuncha marta bepul yuborish
-    "qahramon": {"title": "🎴 Personaj pack", "btn": "🎴 Personaj", "price": 20000,
+    "qahramon": {"title": "🎴 Personaj pack", "btn": "🎴 Personaj", "price": 20000, "about": "jangchi personaj, random",
                  "yuan": 0, "food": 2000, "units": {}, "bikes": {}, "beds": 0, "vip_days": 0,
                  "media": None, "renames": 0, "heroes": 1},     # premium personajni shuncha marta aylantirish
-    "support": {"title": "🎀 Support girl pack", "btn": "🎀 Support girl", "price": 18000,
+    "support": {"title": "🎀 Support girl pack", "btn": "🎀 Support girl", "price": 30000, "about": "yordamchi qiz, random",
                 "yuan": 0, "food": 0, "units": {}, "bikes": {}, "beds": 0, "vip_days": 0,
                 "media": None, "renames": 0, "girls": 1},      # support girl'ni shuncha marta aylantirish
 }
+# do'kon sahifasidagi bo'limlar (VIP obuna alohida turadi)
+PACK_SHELVES = ("🎁 <b>To'da packlari</b>", ("start", "bronza", "kumush", "oltin")), ("🎯 <b>Maxsus packlar</b>", ("josus", "qahramon", "support"))
 # sotuvdan olingan, lekin to'lovi hali tasdiqlanmagan buyurtma bo'lishi mumkin
 OLD_PACKS = {
     "qahramon3": {"title": "🎴 Personaj pack ×3", "price": 50000,

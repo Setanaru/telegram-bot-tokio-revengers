@@ -188,9 +188,11 @@ async def cb_train_buy(cb: CallbackQuery, player):
 async def cb_more(cb: CallbackQuery, player, state: FSMContext):
     await state.clear()
     p = await game.get_player(player["user_id"])
-    await show(cb, "⚙️ <b>Yana</b>", [
+    old = p["menu_old"]
+    await show(cb, "⚙️ <b>Yana</b>\n\n📱 <b>Bosh menyu ko'rinishi</b>\n🗂 Eski rejim — hamma tugma bosh menyuning o'zida\n✨ Yangi rejim — tugmalar bo'limlarga yig'ilgan, menyu ixcham", [
         [("📖 Qo'llanma", "help:0"), ("📨 Do'stlar", "ref"), ("🎟 Promokod", "promo")],
-        [("✏️ Nom almashtirish", "rename"), ("🔕 Mayda xabarlar ⏸" if p["mute"] else "🔔 Mayda xabarlar ✅", "mute")], [BACK]])
+        [("✏️ Nom almashtirish", "rename"), ("🔕 Mayda xabarlar ⏸" if p["mute"] else "🔔 Mayda xabarlar ✅", "mute")],
+        [("🗂 Eski rejim" + " ✅" * old, "mode:old"), ("✨ Yangi rejim" + " ✅" * (not old), "mode:new")], [BACK]])
 
 
 @router.callback_query(F.data == "mute")

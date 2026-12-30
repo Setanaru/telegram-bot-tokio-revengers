@@ -218,15 +218,15 @@ tungi ko'chaga har chiqish nima sarflaydi? | 1 ta ⚡️ kuch | 1 ta mototsikl |
 
 # ------------------------------------------------------------------ tugmalar: qaysi narsa qayerda
 Q += _yn("""
-🥊 Arena bosh menyuning qaysi bo'limida turadi? | 💰 Pul topish | 🏪 Savdo | 🏆 Reyting | 👤 Profil
-🏦 Bank bosh menyuning qaysi bo'limida turadi? | 🏪 Savdo | 💰 Pul topish | ⚔️ Urush | 🏆 Reyting
-🕵️ Razvedka bosh menyuning qaysi bo'limida turadi? | ⚔️ Urush | 🏪 Savdo | 💰 Pul topish | ⚙️ Yana
+🥊 Arena yangi rejimda qaysi bo'limda turadi? | 💰 Pul topish | 🏪 Savdo | 🏆 Reyting | 👤 Profil
+🏦 Bank yangi rejimda qaysi bo'limda turadi? | 🏪 Savdo | 💰 Pul topish | ⚔️ Urush | 🏆 Reyting
+🕵️ Razvedka yangi rejimda qaysi bo'limda turadi? | ⚔️ Urush | 🏪 Savdo | 💰 Pul topish | ⚙️ Yana
 🏋️ Mashg'ulotni qaysi bo'limdan topasiz? | ⚔️ Urush | 🏪 Savdo | 🏆 Reyting | 💎 VIP do'kon
-🦸 Personajlar qaysi bo'limda turadi? | ⚔️ Urush | 💰 Pul topish | 🏪 Savdo | ⚙️ Yana
-🎁 Kunlik sovg'a qaysi bo'limda turadi? | 💰 Pul topish | 🏪 Savdo | ⚔️ Urush | 👤 Profil
-💼 Ishlar qaysi bo'limda turadi? | 💰 Pul topish | 👥 To'dam | 🏪 Savdo | ⚔️ Urush
+🦸 Personajlar yangi rejimda qaysi bo'limda turadi? | ⚔️ Urush | 💰 Pul topish | 🏪 Savdo | ⚙️ Yana
+🎁 Kunlik sovg'a yangi rejimda qaysi bo'limda turadi? | 💰 Pul topish | 🏪 Savdo | ⚔️ Urush | 👤 Profil
+💼 Ishlar yangi rejimda qaysi bo'limda turadi? | 💰 Pul topish | 👥 To'dam | 🏪 Savdo | ⚔️ Urush
 mototsikl qaysi joydan sotib olinadi? | 🛒 Do'kon | 🏦 Bank | 🥊 Arena | 🏘 Hudud bozori
-🎩 Don taxti sahifasi qaysi bo'limda? | ⚔️ Urush | 🏪 Savdo | 👤 Profil | 💰 Pul topish
+🎩 Don taxti sahifasi yangi rejimda qaysi bo'limda? | ⚔️ Urush | 🏪 Savdo | 👤 Profil | 💰 Pul topish
 keyingi urush vaqti qaysi sahifada yoziladi? | ⚔️ Urush | 🏦 Bank | 🛒 Do'kon | 👤 Profil
 bosqin boshlansa, bosh menyuda qaysi tugma paydo bo'ladi? | 🚨 BOSQIN! | 🎁 Sovg'a | 🏮 Festival | 🔨 Ishga borish
 hamma ko'chasini yo'qotgan sardorning bosh menyusida qaysi tugma chiqadi? | 🔨 Ishga borish | 🚨 BOSQIN! | 🎩 Don taxti | 💳 Kredit

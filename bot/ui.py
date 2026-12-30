@@ -6,6 +6,7 @@ from aiogram.exceptions import TelegramBadRequest, TelegramNetworkError, Telegra
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
 
+from . import db
 from .config import ADMIN_IDS
 from .msg import parts, size
 
@@ -173,8 +174,9 @@ async def patient(call):
     return await call()
 
 
-def homeward(data, rows, uid=0):
-    """Bo'lim ichidagi sahifada «Bosh menyu» (adminda «Admin panel») o'rniga bo'limning o'ziga qaytish tugmasi turadi."""
+def homeward(data, rows, uid=0, old=False):
+    """old — eski rejimdagi o'yinchi: bo'limlari yo'q, «Bosh menyu» o'z joyida qoladi.
+    Bo'lim ichidagi sahifada «Bosh menyu» (adminda «Admin panel») o'rniga bo'limning o'ziga qaytish tugmasi turadi."""
     up = PARENT.get(data) or PARENT.get((data or "").split(":")[0])
     if not up or any(b[1] == up[1] for r in rows for b in r):
         return rows
@@ -184,12 +186,15 @@ def homeward(data, rows, uid=0):
             return rows
         root = ADM
         rows = [[(b[0], up[1]) if b[1] == "adm" and b[0].startswith("❌") else b for b in r] for r in rows]       # bekor qilinsa ham shu bo'lim
+    elif old:
+        return rows
     return [[up if b == root else b for b in r] for r in rows]
 
 
 async def show(cb: CallbackQuery, text: str, rows):
     """Xabarni joyida yangilaydi (inline menyu)."""
-    rows, m = homeward(cb.data, rows, cb.from_user.id), cb.message
+    old = await db.val("SELECT menu_old FROM players WHERE user_id=?", cb.from_user.id)
+    rows, m = homeward(cb.data, rows, cb.from_user.id, old), cb.message
     if getattr(getattr(m, "chat", None), "type", "private") != "private":       # mini ilova tugmasi faqat shaxsiy chatda ishlaydi
         rows = [[b for b in row if not str(b[1]).startswith("app:")] for row in rows]
     (text, *rest), markup = parts(text), kb(rows)

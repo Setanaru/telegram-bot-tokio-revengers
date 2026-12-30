@@ -58,10 +58,22 @@ async def menu_view(p):
         text += f"\n{'🛡 Himoya' if game.pack_shield(p) else '🐣 Yangilar himoyasi'}: {game.left(p['shield_until'] - game.now())}"
     gift = p["streak_day"] != progress.day_key()
     sale = await discount.active()
-    rows = [
-        [("⚔️ Urush 🔥" if war else "⚔️ Urush", "war"), ("👥 To'dam", "gang")] + ([("🤝 Ittifoq", "ally")] if ALLIANCE_ON else []),
+    war_b, casino_b = ("⚔️ Urush 🔥" if war else "⚔️ Urush", "war"), [("🎰 Kazino", await casino.app(uid))] if await casino.enabled() else []
+    rows = [        # eski rejim: hamma tugma shu yerda
+        [quest_btn(ready), gift_btn(gift), ("💼 Ishlar", "miss")],
+        [("👥 To'dam", "gang"), ("🗺 Hududlar", "terr"), ("💴 Daromad", "income")],
+        [war_b, ("🕵️ Razvedka", "sp:0:0")] + ([("🤝 Ittifoq", "ally")] if ALLIANCE_ON else casino_b),
+        [("🦸 Personajlar", "hx"), ("🏋️ Mashg'ulot", "train"), ("🥊 Arena", "arena")],
+        [("🌃 Tungi ko'cha", "street"), ("🏪 Hudud bozori", "mk:0")],
+        [("🛒 Do'kon", "shop"), ("🏦 Bank", "bank"), ("🎩 Don taxti", "don")],
+        [("🏆 Reyting", "top"), ("🗓 Mavsum", "season"), ("👤 Profil", "profile")],
+        *([casino_b] if ALLIANCE_ON and casino_b else []),
+    ] if p["menu_old"] else [
+        [war_b, ("👥 To'dam", "gang")] + ([("🤝 Ittifoq", "ally")] if ALLIANCE_ON else []),
         [("💰 Pul topish" + (f" 🎁{ready + gift}" if ready or gift else ""), "earn"), ("🏪 Savdo", "trade")],
-        [("🏆 Reyting", "top"), ("👤 Profil", "profile")] + ([("🎰 Kazino", await casino.app(uid))] if await casino.enabled() else []),
+        [("🏆 Reyting", "top"), ("👤 Profil", "profile")] + casino_b,
+    ]
+    rows += [
         [("💎 VIP" + (f" −{sale['pct']}%" if sale else " do'kon"), "vip"), ("⚙️ Yana", "more")] + ([("🛠 Admin panel", "adm")] if uid in ADMIN_IDS or uid in staff.STAFF else []),
     ]
     if sale:
@@ -84,6 +96,14 @@ async def menu_view(p):
     if tcount == 0:
         rows.append([("🔨 Ishga borish", "work")])
     return text, rows
+
+
+def quest_btn(ready):
+    return (f"📋 Vazifa 🎁{ready if ready < 10 else ''}" if ready else "📋 Vazifalar", "quests")
+
+
+def gift_btn(gift):
+    return ("🎁 Sovg'a ❗" if gift else "🎁 Sovg'a", "gift")
 
 
 def badge(p) -> str:
@@ -150,7 +170,7 @@ async def cb_earn(cb: CallbackQuery, player):
         food += t["food_pending"]
     text = (f"💰 <b>Pul topish</b>\n\n💴 Pulingiz: {money(p['yuan'])}\n🗺 Hududlarda yig'ilgan: <b>{money(pend)}</b> va <b>{game.food_str(food)}</b>\n"
             f"📋 Tayyor mukofotlar: {ready} ta\n🎁 Kunlik sovg'a: {'<b>sizni kutyapti!</b>' if gift else 'bugun olingan ✅'}")
-    await show(cb, text, [[("💴 Daromad", "income"), (f"📋 Vazifa 🎁{ready if ready < 10 else ''}" if ready else "📋 Vazifalar", "quests"), ("🎁 Sovg'a ❗" if gift else "🎁 Sovg'a", "gift")],
+    await show(cb, text, [[("💴 Daromad", "income"), quest_btn(ready), gift_btn(gift)],
                           [("💼 Ishlar", "miss"), ("🥊 Arena", "arena")], [("🌃 Tungi ko'cha", "street")] + ([("🎰 Kazino", "cz")] if await casino.enabled() else []), [BACK]])
 
 
@@ -165,6 +185,17 @@ async def cb_trade(cb: CallbackQuery, player):
 async def cb_menu(cb: CallbackQuery, state: FSMContext, player):
     await state.clear()
     text, rows = await menu_view(player)
+    await show(cb, text, rows)
+
+
+@router.callback_query(F.data.in_({"mode:old", "mode:new"}))
+async def cb_mode(cb: CallbackQuery, state: FSMContext, player):
+    """⚙️ Yana → bosh menyu ko'rinishi. Har bir o'yinchi o'ziga tanlaydi."""
+    await state.clear()
+    old = int(cb.data == "mode:old")
+    await db.run("UPDATE players SET menu_old=? WHERE user_id=?", old, player["user_id"])
+    await toast(cb, "🗂 Eski rejim: hamma tugma bosh menyuda" if old else "✨ Yangi rejim: tugmalar bo'limlarga yig'ildi")
+    text, rows = await menu_view(await game.get_player(player["user_id"]))
     await show(cb, text, rows)
 
 

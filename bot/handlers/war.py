@@ -47,9 +47,13 @@ async def cb_war(cb: CallbackQuery, player):
     else:
         if nxt := await warplan.next_line():
             lines.append(f"🗓 Keyingi urush: <b>{nxt}</b>")
-        lines.append("\n🥊 Kutib o'tirmang — «💰 Pul topish» ichidagi Arena doim ochiq!")
+        lines.append("\n🥊 Kutib o'tirmang — " + ("" if p["menu_old"] else "«💰 Pul topish» ichidagi ") + "Arena doim ochiq!")
     if p["shield_until"] > game.now():
         lines.append(shield_warn(p))
+    if p["menu_old"]:       # eski rejimda qolgan bo'limlar bosh menyuning o'zida turadi
+        await show(cb, "\n".join(lines), [[("🎯 Nishon", "wt:0"), ("🏙 Egasizlar", "wf"), ("🎩 Don taxti", "don")], [("🕵️ Razvedka", "sp:0:0"), BACK]] if on
+                   else [[("🕵️ Razvedka", "sp:0:0"), ("🥊 Arena", "arena")], [("🌃 Tungi ko'cha", "street"), BACK]])
+        return
     await show(cb, "\n".join(lines), ([[("🎯 Nishon", "wt:0"), ("🏙 Egasizlar", "wf")]] if on else [])
                + [[("🗺 Hududlar", "terr"), ("🕵️ Razvedka", "sp:0:0")], [("🏋️ Mashg'ulot", "train"), ("🦸 Personajlar", "hx")], [("🎩 Don taxti", "don"), BACK]])
 

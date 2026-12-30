@@ -755,6 +755,7 @@ MIGRATIONS = [
     ("players", "tr_def", "INTEGER NOT NULL DEFAULT 0"),
     ("players", "arena", "INTEGER NOT NULL DEFAULT 1000"),
     ("players", "mute", "INTEGER NOT NULL DEFAULT 0"),
+    ("players", "menu_old", "INTEGER NOT NULL DEFAULT 0"),       # 1 — eski rejim: hamma tugma bosh menyuning o'zida
     ("players", "badge", "TEXT NOT NULL DEFAULT ''"),
     ("players", "medals", "TEXT NOT NULL DEFAULT ''"),
     ("players", "last_seen", "INTEGER NOT NULL DEFAULT 0"),

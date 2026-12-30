@@ -93,7 +93,7 @@ TOPICS = {
         "<b>Birinchi kun</b>\n1. 🎁 Kunlik sovg'ani oling\n2. 💼 Yigitlarni ishga jo'nating\n3. 🥊 Arenada va 🌃 tungi ko'chada pul ishlang\n4. 📋 Tayyor vazifalar mukofotini oling\n"
         f"5. 💴 Daromadni {INCOME_CAP_HOURS} soatda kamida bir marta yig'ing\n6. 👥 Yangi yigit yollang, ko'changizga 🛡 qo'riqchi qo'ying\n\n"
         "<b>Tugmalar qayerda</b>\n⚔️ Urush — hujum, hududlar, razvedka, mashg'ulot, personajlar, Don taxti\n💰 Pul topish — daromad, vazifalar, sovg'a, ishlar, arena, tungi ko'cha\n"
-        "🏪 Savdo — do'kon, hudud bozori, bank\n🏆 Reyting — reytinglar va mavsum\n\n"
+        "🏪 Savdo — do'kon, hudud bozori, bank\n🏆 Reyting — reytinglar va mavsum\n🗂 Hamma tugma bosh menyuning o'zida tursin desangiz: ⚙️ Yana → Eski rejim\n\n"
         f"🐣 <b>Himoya</b>: birinchi {NEWBIE_SHIELD_H} soat sizga hech kim hujum qila olmaydi. O'zingiz birovga hujum qilsangiz, himoya tugaydi.\n\n"
         f"🏚 Hamma ko'changizni yo'qotsangiz ham o'yin tugamaydi: bosh menyuda «🔨 Ishga borish» chiqadi (soatiga {WORK_MIN}–{WORK_MAX} ¥), {COMEBACK_WAIT_H} soatdan keyin esa yangi ko'cha beriladi "
         f"({COMEBACK_COOLDOWN_H} soatda bir marta).",

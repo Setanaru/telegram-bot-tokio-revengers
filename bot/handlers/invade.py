@@ -6,7 +6,7 @@ from aiogram import F, Router
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 
-from .. import db, game, invasion, progress, staff
+from .. import acts, db, game, invasion, progress
 from ..config import ADMIN_IDS
 from ..data import *  # noqa: F401,F403
 from ..staff import Can
@@ -104,7 +104,7 @@ async def cb_inv_act(cb: CallbackQuery, state: FSMContext):
     elif act == "now":
         await log(cb.from_user.id, "Bosqin jangi muddatidan oldin boshlandi")
         await db.run("UPDATE invasion SET arrive_at=? WHERE id=? AND done=0 AND arrive_at>?", game.now(), inv["id"], game.now())
-        await staff.tell_owners(cb.bot, cb.from_user.id, "⚔️ bosqin jangini muddatidan oldin boshladi.")
+        await acts.did(cb.bot, cb.from_user.id, "now", inv["don"], inv["id"], "⚔️ bosqin jangini muddatidan oldin boshladi.")
         await alert(cb, "Jang yarim daqiqa ichida boshlanadi.")
     else:
         n = await invasion.cancel(cb.bot)
@@ -112,7 +112,7 @@ async def cb_inv_act(cb: CallbackQuery, state: FSMContext):
             await alert(cb, "Kech: jang tugab bo'lgan. Endi uni «↩️» tugmasi bilan bekor qiling.")
         else:
             await log(cb.from_user.id, f"Bosqin bekor qilindi: {inv['don']} ({inv['city']})")
-            await staff.tell_owners(cb.bot, cb.from_user.id, "❌ bosqinni bekor qildi.")
+            await acts.did(cb.bot, cb.from_user.id, "off", inv["don"], inv["id"], "❌ bosqinni bekor qildi.")
             await alert(cb, f"❌ Bosqin bekor qilindi. Chegaradan {n} kishi uyga qaytdi, xabarlari o'chirilyapti.")
     await cb_inv(cb, state)
 
@@ -229,8 +229,8 @@ async def cb_edit(cb: CallbackQuery, state: FSMContext):
             inv = await invasion.spawn(cb.bot, d["hours"], plan=d)
             if inv:
                 await log(cb.from_user.id, f"Bosqin: {inv['don']} ({inv['city']}), {sum(d['units'].values())} kishi")
-                await staff.tell_owners(cb.bot, cb.from_user.id, f"🚨 bosqin boshladi: {esc(inv['don'])} ({esc(inv['city'])}), {num(sum(d['units'].values()))} kishi, {game.left(d['hours'] * 3600 + 1)}dan keyin.",
-                                        kb([[("🚨 Bosqin nazorati", "adm_inv")]]))
+                await acts.did(cb.bot, cb.from_user.id, "inv", inv["don"], inv["id"], f"🚨 bosqin boshladi: {esc(inv['don'])} ({esc(inv['city'])}), {num(sum(d['units'].values()))} kishi, {game.left(d['hours'] * 3600 + 1)}dan keyin.",
+                               [[("🚨 Bosqin nazorati", "adm_inv")]])
                 await alert(cb, "🚨 Bosqin boshlandi, hammaga xabar ketdi.")
             await cb_inv(cb, state)
             return

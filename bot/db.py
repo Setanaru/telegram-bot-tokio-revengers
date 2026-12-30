@@ -704,6 +704,16 @@ CREATE TABLE IF NOT EXISTS locks(
     until INTEGER NOT NULL DEFAULT 0,     -- 0 = admin ochguncha
     PRIMARY KEY(user_id, src)
 ) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS staff_acts(    -- yordamchi adminlar qilgan ishlar (acts.py)
+    id INTEGER PRIMARY KEY,
+    uid INTEGER NOT NULL,
+    kind TEXT NOT NULL,
+    ref TEXT NOT NULL DEFAULT '',         -- o'yinchi ID si, promokod, bosqin raqami yoki oldingi mavzular
+    name TEXT NOT NULL DEFAULT '',
+    info TEXT NOT NULL DEFAULT '',        -- quizda kimga qancha berilgani
+    created INTEGER NOT NULL,
+    undone INTEGER NOT NULL DEFAULT 0     -- 1 bekor qilingan, 2 mukofoti ham qaytarib olingan, 3 o'tgan mavsumniki
+);
 CREATE TABLE IF NOT EXISTS admin_log(
     id INTEGER PRIMARY KEY,
     admin_id INTEGER,
@@ -776,6 +786,7 @@ MIGRATIONS = [
     ("players", "nerf", "TEXT NOT NULL DEFAULT ''"), ("players", "nerf_until", "INTEGER NOT NULL DEFAULT 0"),
     ("attacks", "alias", "TEXT NOT NULL DEFAULT ''"),         # Kisaki sherigi: jangda ko'rinadigan soxta to'da nomi
     ("players", "paid_yuan", "INTEGER NOT NULL DEFAULT 0"),       # packdan kelib hali sarflanmagan yuan: kazinoda tikilmaydi
+    ("promo", "by_uid", "INTEGER NOT NULL DEFAULT 0"),          # kodni ochgan admin
     ("casino", "code", "TEXT NOT NULL DEFAULT ''"),            # mini ilovadagi bitta tikishning kodi: havola ikki marta ishlamaydi
     ("gift_wins", "model", "TEXT NOT NULL DEFAULT ''"),
     ("attacks", "kis", "INTEGER NOT NULL DEFAULT 0"),            # Kisaki hujumi (sherik nishonni jangdan keyin biladi): 1 — egasiga odatdagi xabar, 2 — egasi bilmaydi, 3 — aldoq (odam soni oshirib aytiladi)

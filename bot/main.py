@@ -11,7 +11,7 @@ from aiogram.enums import ParseMode
 from aiogram.exceptions import TelegramUnauthorizedError
 from aiogram.types import BotCommand, BotCommandScopeAllGroupChats, BotCommandScopeAllPrivateChats, Message
 
-from . import ai, chats, clash, db, flash, game, keep, msg, premium, world
+from . import acts, ai, chats, clash, db, flash, game, keep, msg, premium, world
 from . import staff as helpers
 from .config import ADMIN_IDS, BOT_TOKEN, DB_PATH, PAY_CARD
 from .handlers import admin, ai_chat, alliance, bank, casino, city, discount, events, giveaway, hero, invade, kisaki, life, live, looks, mail, menu, nights, spy, book, street, subs, territory, vip, war, warplan, staff, stats
@@ -88,6 +88,7 @@ async def main():
     await flash.load()
     await clash.load()
     await helpers.load()
+    await acts.load()
     # guruhda buyruq yozgan odam xabarini o'chirib yuborsa ham javob oddiy xabar bo'lib chiqadi
     bot = Bot(BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML, allow_sending_without_reply=True))
     try:

@@ -74,7 +74,7 @@ async def start(bot, chat_id, n) -> str:
     n, won = max(1, min(n, QUIZ_MAX)), await prizes()
     if RUN:
         return "🧠 Quiz allaqachon ketyapti."
-    RUN.update(chat=chat_id, polls={}, score={}, names={}, stop=asyncio.Event(), asked=0, prizes=won, mute=False, trash=[])
+    RUN.update(chat=chat_id, polls={}, score={}, names={}, act=0, stop=asyncio.Event(), asked=0, prizes=won, mute=False, trash=[])
     RUN["task"] = asyncio.create_task(_run(bot, chat_id, n))
     return ""
 
@@ -162,7 +162,7 @@ async def _ask(bot, chat_id, i, n, q):
 
 async def _save():
     """Hisob har savoldan keyin bazaga yoziladi: bot o'chib qolsa ham mukofotlar yo'qolmaydi (startup)."""
-    await db.set_setting("quiz_run", json.dumps({k: RUN[k] for k in ("chat", "asked", "score", "names", "prizes")}, ensure_ascii=False))
+    await db.set_setting("quiz_run", json.dumps({k: RUN[k] for k in ("chat", "asked", "score", "names", "prizes", "act")}, ensure_ascii=False))
 
 
 async def _run(bot, chat_id, n):
@@ -220,7 +220,7 @@ async def _finish(bot, chat_id):
     await db.set_setting("quiz_run", "")
     people = len(RUN["names"])
     rank = sorted(score, key=lambda u: (-score[u][0], score[u][1]))
-    lines, place, best = [], 0, None
+    lines, place, best, paid = [], 0, None, []
     for u in rank:
         p = await game.get_player(u)
         if p and p["banned"]:
@@ -234,12 +234,15 @@ async def _finish(bot, chat_id):
             place += 1
         if p and prize:
             await db.run("UPDATE players SET yuan=yuan+? WHERE user_id=?", prize, u)
+            paid.append((u, prize))
             won = f" → <b>+{money(prize)}</b>"
             await msg.notify(bot, u, f"🧠 Quizda {place}-o'rin! Mukofot: <b>+{money(prize)}</b>")
         if len(lines) < max(15, len(money_for)):
             mark = "🥇🥈🥉"[place - 1] if won and place <= 3 else ("•" if not p else f"{len(lines) + 1}.")
             who = f"<b>{esc(RUN['names'][u][:30])}</b>" + (f" ({esc(p['gang'])})" if p else " — botda ro'yxatdan o'tmagan")
             lines.append(f"{mark} {who} — {score[u][0]}/{asked}{won}")
+    if RUN.get("act") and paid:       # quizni yordamchi boshlagan: bosh admin hisobotda mukofotni qaytarib olishi mumkin (acts.py)
+        await db.run("UPDATE staff_acts SET info=? WHERE id=?", json.dumps(paid), RUN["act"])
     text = f"🏁 <b>QUIZ TUGADI!</b>\n\n❓ Savollar: {asked}   👥 Qatnashganlar: {people}\n\n"
     text += "🏆 <b>Eng ko'p to'g'ri javob berganlar</b>\n" + "\n".join(lines) if lines else "Bu safar hech kim to'g'ri javob topa olmadi. 😅"
     await msg.notify(bot, chat_id, text)

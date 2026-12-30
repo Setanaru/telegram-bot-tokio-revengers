@@ -243,6 +243,7 @@ async def new_day(bot):
         await db.run("DELETE FROM missions WHERE done=1 AND until<?", now() - 7 * 86400)
         await db.run("DELETE FROM police WHERE done=1 AND deadline<?", now() - 7 * 86400)
         await db.run("DELETE FROM admin_log WHERE created<?", now() - 60 * 86400)
+        await db.run("DELETE FROM staff_acts WHERE created<?", now() - 60 * 86400)
 
 
 @db.whole

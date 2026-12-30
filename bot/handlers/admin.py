@@ -11,7 +11,6 @@ from aiogram.types import CallbackQuery, FSInputFile, Message
 
 from .. import bank, clash, db, demote, discount, festival, flash, game, heroes, news, progress, raiders, season, staff, stroll, warplan, world
 from .. import msg as msg_
-from ..chats import CHATS
 from ..config import ADMIN_IDS
 from ..data import *  # noqa: F401,F403
 from ..ui import BACK, Admin, alert, cut, grid, kb, show, toast
@@ -394,8 +393,6 @@ PROMPTS = {
     "adm_give": (Admin.give, "💴 Format: <code>ID summa</code> yoki <code>To'da_nomi summa</code>\nMasalan: <code>123456789 5000</code>"),
     "adm_find": (Admin.find, "🔎 O'yinchi ID raqami, @username, ismi yoki to'da nomini (bir qismini) yozing:"),
     "adm_gift": (Admin.gift, "🎁 Hammaga sovg'a. Format: <code>yuan oziq</code>\nMasalan: <code>300 200</code>"),
-    "adm_promo": (Admin.promo, "🎟 Yangi promokod. Format: <code>KOD yuan oziq necha_kishi</code>\n"
-                               "Masalan: <code>TOKYO2026 500 300 50</code>\n\n/promos — mavjud kodlar, /delpromo KOD — o'chirish"),
     "adm_season": (Admin.season, "♻️ <b>Mavsum</b>\n\n🗓 Tugash muddatini belgilash uchun kun sonini yozing (masalan <code>30</code>) — "
                                  "o'yinchilar sanoqni ko'radi. Muddat tugaganda top 10 o'zi aniqlanib e'lon qilinadi, lekin hech narsa o'chmaydi: yangi mavsumni siz boshlaysiz.\n\n"
                                  "🏁 <b>Hozir yakunlash:</b> top, Don va rekordlar chempionlar tarixiga yoziladi, keyin hammaning puli, odamlari, bikelari, hududlari va darajasi "
@@ -763,27 +760,6 @@ async def cmd_delpromo(msg: Message):
     code = msg.text.partition(" ")[2].strip()
     n = await db.change("DELETE FROM promo WHERE code=?", code)
     await msg.answer("✅ O'chirildi." if n else "❗ Bunday kod yo'q.", reply_markup=ADM_BACK)
-
-
-@router.message(Admin.promo, F.text, ~F.text.startswith("/"))
-async def msg_promo(msg: Message, state: FSMContext):
-    m = re.fullmatch(r"([A-Za-z0-9_-]{3,20})\s+(\d{1,6})\s+(\d{1,6})\s+(\d{1,5})", msg.text.strip())
-    if not m:
-        await msg.answer("❗ Format: <code>KOD yuan oziq necha_kishi</code>", reply_markup=ADM_BACK)
-        return
-    if not await db.change("INSERT OR IGNORE INTO promo(code, yuan, food, uses_left, created) VALUES(?,?,?,?,?)",
-                           m[1].upper(), int(m[2]), int(m[3]), int(m[4]), game.now()):
-        await msg.answer("❗ Bu kod allaqachon bor.", reply_markup=ADM_BACK)
-        return
-    await state.clear()
-    await log(msg.from_user.id, f"Promokod {m[1].upper()}: {m[2]} ¥, {m[3]} oziq, {m[4]} kishi")
-    ch = CHATS["channel"]["id"]
-    if ch:
-        text = (f"🎟 <b>YANGI PROMOKOD!</b>\n\n<code>{m[1].upper()}</code>\n\n🎁 {game.money(int(m[2]))} va {m[3]} 🍙\n👥 Birinchi {m[4]} kishiga!\n\n"
-                "Pastdagi tugmani bosing — bonus avtomatik beriladi 👇")
-        await game.notify(msg.bot, ch, text, kb([[("🎁 Bonusni olish", await festival.link(msg.bot, "promo_" + m[1].upper()))]]))
-    await msg.answer(f"✅ Promokod tayyor: <code>{m[1].upper()}</code>\n" + ("📢 Kanalga tugma bilan e'lon qilindi." if ch else
-                     "⚠️ Kanal ulanmagan, e'lon chiqmadi (🛠 Admin panel → 📢 Obuna).") + f"\nQo'lda: /promo {m[1].upper()}", reply_markup=ADM_BACK)
 
 
 @router.message(Admin.season, F.text, ~F.text.startswith("/"))

@@ -366,6 +366,9 @@ INV_DAMAGE = (20, 40)             # mag'lubiyatda ko'chalar zarari: (yordam berg
 INV_GARRISON = 0.30               # yengilsak, bosqinchi Don Shibuya chorrahasiga shahardagi hamma odamning shuncha qismicha qo'riqchi qo'yadi
 INV_STREETS = 0.50                # mag'lubiyatda hujum qilinadigan ko'chalarning eng kam ulushi (bitta ko'chasi borlarga tegilmaydi)
 
+# --- yordamchi admin ochadigan promokod (bosh adminda chegara yo'q)
+PROMO_HELPER = (1000, 1000, 100)  # bitta kodda ko'pi bilan: bir kishiga yuan, oziq va necha kishiga
+PROMO_HELPER_DAY = 2              # 24 soatda nechta kod
 # --- kazino (casino.py)
 CASINO_DAILY = 5                 # kuniga necha marta tikish mumkin
 CASINO_STAKES = (100, 200, 300, 500, 700, 1000)

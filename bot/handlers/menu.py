@@ -10,7 +10,7 @@ from aiogram.filters import Command, CommandStart
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 
-from .. import bank, book, casino, db, discount, festival, game, giveaway, invasion, kisaki, news, nights, premium, progress, staff, trouble
+from .. import acts, bank, book, casino, db, discount, festival, game, giveaway, invasion, kisaki, news, nights, premium, progress, staff, trouble
 from .. import don as don_
 from ..config import ADMIN_IDS
 from ..data import *  # noqa: F401,F403
@@ -146,6 +146,11 @@ async def run_pending(msg: Message, uid) -> bool:
         if text:
             await msg.answer(text, reply_markup=kb([[BACK]]))
         if (msg.text or "").startswith("/start g"):         # chatda ortiqcha xabar qolmasin
+            await giveaway.wipe(msg.bot, uid, [msg.message_id])
+    elif r["payload"].startswith("sa"):         # yordamchilar hisobotidan (acts.py)
+        text, rows = await acts.answer(msg.bot, uid, r["payload"])
+        await msg.answer(text, reply_markup=kb(rows or [[BACK]]))
+        if (msg.text or "").startswith("/start sa"):
             await giveaway.wipe(msg.bot, uid, [msg.message_id])
     elif r["payload"].startswith(("cz", "kazino")):
         from . import casino as pages

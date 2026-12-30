@@ -8,6 +8,7 @@ from .config import ADMIN_IDS
 
 ROLES = {       # kalit: (tugmadagi nomi, nima qila oladi)
     "quiz": ("🧠 Quiz", "guruhda quiz boshlaydi, to'xtatadi va mavzusini tanlaydi"),
+    "promo": ("🎟 Promokod", "promokod ochadi va kanalga e'lon qiladi (miqdori cheklangan)"),
     "ban": ("🚫 Bloklash", "o'yinchini topib bloklaydi va blokdan chiqaradi"),
     "inv": ("🚨 Bosqin", "bosqin tuzadi, boshlaydi va yo'ldagisini bekor qiladi"),
 }
@@ -17,6 +18,11 @@ STAFF: dict[int, set] = {}
 async def load():
     STAFF.clear()
     STAFF.update({int(u): set(r) & set(ROLES) for u, r in json.loads(await db.get_setting("staff") or "{}").items()})
+    if not await db.get_setting("staff_promo"):       # promokod vazifasi qo'shilganda quiz yordamchilariga bir marta o'zi beriladi
+        await db.set_setting("staff_promo", 1)
+        for uid, roles in list(STAFF.items()):
+            if "quiz" in roles:
+                await put(uid, roles | {"promo"})
 
 
 async def put(uid, roles):

@@ -74,7 +74,7 @@ async def remember_inviter(event, uid):
 
 async def remember_payload(event, uid):
     """/start promo_KOD, fest, gift_5 (sovg'a havolasi) yoki gw5-... (sovg'a o'yini yutildi), cz... (kazinoda tikildi) — obuna yoki ro'yxatdan o'tish tugagach bajariladi."""
-    m = re.match(r"^/start (promo_[\w-]{3,30}|fest|gift_\d{1,9}|gw\d{1,9}-[\w-]{1,60}|cz\d{3}[\w-]{1,60}|kazino)$", (event.text or "").strip()) if isinstance(event, Message) else None
+    m = re.match(r"^/start (promo_[\w-]{3,30}|fest|gift_\d{1,9}|gw\d{1,9}-[\w-]{1,60}|cz\d{3}[\w-]{1,60}|kazino|sa\d{1,9}-[ut]-[a-z2-7]{8})$", (event.text or "").strip()) if isinstance(event, Message) else None
     if m:
         await db.run("INSERT OR REPLACE INTO pending(user_id, payload, at) VALUES(?,?,?)", uid, m[1], game.now())
 

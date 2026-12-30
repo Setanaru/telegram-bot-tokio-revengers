@@ -7,7 +7,7 @@ from aiogram.filters import Command, CommandObject
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message, PollAnswer
 
-from .. import db, game, news, quiz, staff
+from .. import acts, db, game, news, quiz
 from ..chats import CHATS, sign
 from ..config import ADMIN_IDS, BOT_LINK
 from ..data import *  # noqa: F401,F403
@@ -32,7 +32,10 @@ async def cmd_quiz(msg: Message, command: CommandObject, state: FSMContext):
     await state.clear()
     arg = (command.args or "").strip().lower()
     if arg in ("stop", "stop!", "toxtat", "to'xtat"):
-        await msg.reply("🧠 Quiz to'xtatildi, natijalar hisoblanmoqda." if quiz.stop() else "Hozir quiz ketmayapti.")
+        on = quiz.stop()
+        if on:
+            await acts.did(msg.bot, msg.from_user.id, "stop")
+        await msg.reply("🧠 Quiz to'xtatildi, natijalar hisoblanmoqda." if on else "Hozir quiz ketmayapti.")
         return
     if not arg.isdecimal() or not 1 <= int(arg) <= QUIZ_MAX:
         await msg.reply(f"🧠 Nechta savol bo'lsin? Masalan: <code>/quiz 10</code> (1–{QUIZ_MAX})\nTo'xtatish: <code>/quiz stop</code>")
@@ -44,7 +47,7 @@ async def cmd_quiz(msg: Message, command: CommandObject, state: FSMContext):
         return
     err = await quiz.start(msg.bot, chat, int(arg))
     if not err:
-        await staff.tell_owners(msg.bot, msg.from_user.id, f"🧠 {arg} savollik quiz boshladi.")
+        quiz.RUN["act"] = await acts.did(msg.bot, msg.from_user.id, "quiz", f"{arg} savol", text=f"🧠 {arg} savollik quiz boshladi.")
     if err or here:
         await msg.reply(err or "✅ Quiz guruhda boshlandi.")
 
@@ -69,7 +72,8 @@ async def cb_quiz(cb: CallbackQuery, state: FSMContext):
 async def cb_quiz_go(cb: CallbackQuery, state: FSMContext):
     n = min(QUIZ_MAX, int(cb.data[11:]))
     if not n:
-        quiz.stop()
+        if quiz.stop():
+            await acts.did(cb.bot, cb.from_user.id, "stop")
         await alert(cb, "Quiz to'xtatildi.")
         return
     if not quiz.group_id():
@@ -77,7 +81,7 @@ async def cb_quiz_go(cb: CallbackQuery, state: FSMContext):
         return
     err = await quiz.start(cb.bot, quiz.group_id(), n)
     if not err:
-        await staff.tell_owners(cb.bot, cb.from_user.id, f"🧠 {n} savollik quiz boshladi.")
+        quiz.RUN["act"] = await acts.did(cb.bot, cb.from_user.id, "quiz", f"{n} savol", text=f"🧠 {n} savollik quiz boshladi.")
     await alert(cb, err or f"✅ {n} savollik quiz guruhda boshlandi!")
     await cb_quiz(cb, state)
 
@@ -98,7 +102,9 @@ async def cb_quiz_topics(cb: CallbackQuery):
     elif key in ts:
         on = [k for k in ts if (k in on) != (k == key)]
     if key:         # hammasi tanlangan bo'lsa, keyin qo'shiladigan mavzular ham kiradi
+        was = await db.get_setting("quiz_topics")
         await db.set_setting("quiz_topics", "" if len(on) == len(ts) else json.dumps(on))
+        await acts.topics_changed(cb.from_user.id, was, f"{len(on)}/{len(ts)} mavzu")
     btn = [(f"{'✅' if k in on else '▫️'} {TOPIC_BTN.get(k, t)}", f"adm_quizt:{k}") for k, (t, _, _) in ts.items()]
     await show(cb, f"📚 <b>Quiz mavzulari</b>\n\nTanlangan: {len(on)}/{len(ts)}, jami <b>{sum(len(ts[k][1]) for k in on)}</b> ta savol.\n"
                    "Savollar tanlangan mavzulardan teng aralashtirib olinadi. Tanlov keyingi quizlarga ham saqlanadi.\n\n"

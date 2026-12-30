@@ -599,6 +599,34 @@ CREATE TABLE IF NOT EXISTS invites(
     at INTEGER NOT NULL,
     PRIMARY KEY(inviter, user_id)
 );
+CREATE TABLE IF NOT EXISTS gifts(             -- o'yinli sovg'alar
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    yuan INTEGER NOT NULL,
+    food INTEGER NOT NULL,
+    xp INTEGER NOT NULL,
+    until INTEGER NOT NULL,
+    by_uid INTEGER NOT NULL,
+    at INTEGER NOT NULL,
+    done INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS gift_wins(         -- kim olgan va qaysi qurilmadan
+    gift_id INTEGER NOT NULL,
+    user_id INTEGER NOT NULL,
+    dev TEXT NOT NULL,               -- telefonning tasodifiy raqami (0 — aniqlanmadi)
+    look TEXT NOT NULL,              -- modeli va sozlamalarining qisqa kodi
+    at INTEGER NOT NULL,
+    PRIMARY KEY(gift_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS ix_gift_dev ON gift_wins(dev);
+CREATE INDEX IF NOT EXISTS ix_gift_look ON gift_wins(look);
+CREATE TABLE IF NOT EXISTS gift_twins(        -- bitta qurilmadagi akkauntlar juftligi (a<b)
+    a INTEGER NOT NULL,
+    b INTEGER NOT NULL,
+    sure INTEGER NOT NULL,           -- 1 — aynan bitta telefon, 0 — o'xshash
+    at INTEGER NOT NULL,
+    PRIMARY KEY(a, b)
+);
 CREATE TABLE IF NOT EXISTS pending(
     user_id INTEGER PRIMARY KEY,  -- havola orqali kirgan, lekin hali obuna/ro'yxatdan o'tmagan
     payload TEXT NOT NULL,

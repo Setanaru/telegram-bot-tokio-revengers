@@ -10,7 +10,7 @@ from aiogram.filters import Command, CommandStart
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 
-from .. import bank, book, db, discount, festival, game, invasion, kisaki, news, nights, premium, progress, staff, trouble
+from .. import bank, book, db, discount, festival, game, giveaway, invasion, kisaki, news, nights, premium, progress, staff, trouble
 from .. import don as don_
 from ..config import ADMIN_IDS
 from ..data import *  # noqa: F401,F403
@@ -120,6 +120,13 @@ async def run_pending(msg: Message, uid) -> bool:
     if r["payload"].startswith("promo_"):
         from .life import use_promo
         await use_promo(msg, uid, r["payload"][6:])
+    elif r["payload"].startswith(("gift_", "gw")):
+        won = r["payload"].startswith("gw")
+        text = await (giveaway.win(msg.bot, uid, r["payload"]) if won else giveaway.offer(msg.bot, uid, int(r["payload"][5:])))
+        if text:
+            await msg.answer(text, reply_markup=kb([[BACK]]))
+        if (msg.text or "").startswith("/start g"):         # chatda ortiqcha xabar qolmasin
+            await giveaway.wipe(msg.bot, uid, [msg.message_id])
     else:
         await msg.answer(await festival.join(uid), reply_markup=kb([[("🌃 Tungi ko'chalar", "street"), ("📋 Vazifalar", "quests")], [BACK]]))
     return True

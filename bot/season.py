@@ -134,8 +134,9 @@ async def reset() -> tuple:
     await db.set_setting("don_decree_at", 0)
     await game.set_war(False)
     await db.set_setting("war_until", 0)
-    for table in ("members", "attacks", "police", "missions", "invasion", "inv_undo", "inv_msgs", "market", "sales", "counters", "spies", "invites", "raids", "kisaki_deals", "kisaki_jobs"):
+    for table in ("members", "attacks", "police", "missions", "invasion", "inv_undo", "market", "sales", "counters", "spies", "invites", "raids", "kisaki_deals", "kisaki_jobs"):
         await db.run(f"DELETE FROM {table}")
+    await db.run("DELETE FROM inv_msgs WHERE inv_id>0")           # manfiylari — ketayotgan sovg'a xabarlari
     await db.set_setting("kisaki", "")
     for key in ("night", "twist", "stroll", "stroll_eyes", "trouble"):
         await db.set_setting(key, "")

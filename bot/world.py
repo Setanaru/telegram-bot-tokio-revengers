@@ -2,7 +2,7 @@
 import logging
 import random
 
-from . import bank, book, db, don, festival, game, heroes, invasion, kisaki, msg, news, nights, premium, quiz, raiders, season, stroll, trouble, twist, warplan, watch
+from . import bank, book, db, don, festival, game, giveaway, heroes, invasion, kisaki, msg, news, nights, premium, quiz, raiders, season, stroll, trouble, twist, warplan, watch
 from .data import *  # noqa: F401,F403
 from .progress import day_key, local, reward, today, track, week_key
 
@@ -301,7 +301,7 @@ async def jobs(bot, *todo):
 
 async def tick(bot):
     await jobs(bot, invasion.tick, finish_missions, raiders.tick, heroes.tick, war_schedule, twist.tick, don.tick, kisaki.tick, stroll.tick, nights.tick, trouble.tick,
-               rollover, comeback, rescue_stuck, season.tick, news.tick, festival.tick, bank.tick, watch.tick, daily_backup)
+               rollover, comeback, rescue_stuck, season.tick, news.tick, festival.tick, giveaway.tick, bank.tick, watch.tick, daily_backup)
 
 
 async def startup(bot):

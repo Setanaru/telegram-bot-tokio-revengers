@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="tr-page" content="tr-sovga-1">
+<title>Tokyo Revengers — sovg'a</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  html, body { height: 100%; overflow: hidden; background: #14101f; color: #f6efe4; font: 16px/1.4 system-ui, -apple-system, Roboto, sans-serif; }
+  #sky { position: fixed; inset: 0; background: linear-gradient(#14101f 0%, #2a1838 55%, #6b2a3f 100%); touch-action: none; }
+  #city { position: fixed; left: 0; right: 0; bottom: 0; width: 100%; height: 24vh; display: block; pointer-events: none; }
+  #hud { position: fixed; top: 12px; left: 16px; right: 16px; display: flex; justify-content: space-between; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; pointer-events: none; }
+  #hits { position: fixed; top: 44px; left: 16px; right: 16px; height: 6px; border-radius: 3px; background: #ffffff22; overflow: hidden; pointer-events: none; }
+  #hits i { display: block; height: 100%; width: 0; background: #ffb648; transition: width .15s; }
+  .it { position: fixed; left: 0; top: 0; width: 72px; height: 72px; font-size: 46px; line-height: 72px; text-align: center; will-change: transform; touch-action: none; }
+  .pop { animation: pop .25s forwards; pointer-events: none; }
+  @keyframes pop { to { opacity: 0; font-size: 80px; } }
+  #card { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 14px; padding: 24px; text-align: center; background: #14101fd9; }
+  #card[hidden] { display: none; }
+  #big { font-size: 72px; line-height: 1; }
+  h1 { font-size: 26px; line-height: 1.2; text-wrap: balance; overflow-wrap: anywhere; }
+  #text { max-width: 320px; color: #d9cbd6; }
+  button { margin-top: 8px; min-width: 220px; padding: 15px 24px; border: 0; border-radius: 14px; background: #ffb648; color: #2b1606; font-family: inherit; font-size: 18px; font-weight: 700; line-height: 1.2; }
+  button:active { background: #ff9d1f; }
+  #note { font-size: 13px; color: #a895a8; max-width: 300px; }
+  @media (prefers-reduced-motion: reduce) { .pop { animation: none; opacity: 0; } }
+</style>
+</head>
+<body>
+<div id="sky"></div>
+<svg id="city" viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true"><path fill="#0d0a16" d="M0 120V60h30V35h28v40h22V20h34v50h18V48h30v30h16V10h8V0h4v10h8v62h24V40h36v34h20V26h30v46h22V52h32v24h18V38h20v82z"/></svg>
+<div id="hud"><span id="score">🎁 0</span><span id="time">⏱ 30</span></div>
+<div id="hits"><i></i></div>
+<div id="card">
+  <div id="big">🎁</div>
+  <h1 id="head">Sovg'a</h1>
+  <p id="text"></p>
+  <button id="go">Boshlash</button>
+  <p id="note">Bir odamga bitta sovg'a.</p>
+</div>
+<script>
+"use strict";
+const tg = window.Telegram && window.Telegram.WebApp, $ = id => document.getElementById(id), q = new URLSearchParams(location.search);
+const GOAL = 12, SECONDS = 30, LIVES = 3;
+const start = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || q.get("tgWebAppStartParam") || "";
+const gift = (q.get("g") || (start.match(/^gift_(\d+)$/) || [])[1] || "0").replace(/\D/g, "").slice(0, 9) || "0";
+const bot = (q.get("b") || "TokiofightRPGbot").replace(/\W/g, "");
+const me = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) || 0;
+const name = q.get("n") || "Sovg'a", prize = q.get("p") || "";
+if (tg) { tg.ready(); tg.expand(); try { tg.disableVerticalSwipes(); tg.setHeaderColor("#14101f"); tg.setBackgroundColor("#14101f"); } catch (e) {} }
+
+/* ---- yutuq kodi (bot/giveaway.py o'qiydi) ---- */
+function hash(s, n) {
+  let a = 0x811c9dc5, b = 0x1b873593;
+  for (let i = 0; i < s.length; i++) { a = Math.imul(a ^ s.charCodeAt(i), 0x01000193); b = Math.imul(b ^ s.charCodeAt(i), 0x5bd1e995); b ^= b >>> 13; }
+  return ((a >>> 0).toString(36).padStart(7, "0") + (b >>> 0).toString(36).padStart(7, "0")).slice(0, n);
+}
+function store(k, v) {
+  let old = null;
+  try { old = localStorage.getItem(k); } catch (e) {}
+  if (!old) old = (document.cookie.match("(?:^|; )" + k + "=([^;]*)") || [])[1] || null;
+  if (v === undefined) return old;
+  try { localStorage.setItem(k, v); } catch (e) {}
+  document.cookie = k + "=" + v + "; max-age=31536000; path=/; SameSite=None; Secure";
+  return v;
+}
+function deviceId() {
+  let id = store("tr_dev");
+  if (!/^[a-z0-9]{12}$/.test(id || "")) {
+    const r = crypto.getRandomValues(new Uint8Array(12));
+    id = Array.from(r, x => "abcdefghijklmnopqrstuvwxyz012345"[x & 31]).join("");
+  }
+  store("tr_dev", id);
+  return store("tr_dev") === id ? id : "0";
+}
+function look() {
+  const n = navigator, out = [n.userAgent, n.platform, n.hardwareConcurrency, n.deviceMemory, n.maxTouchPoints, screen.width, screen.height, devicePixelRatio,
+    (n.languages || []).join(), Intl.DateTimeFormat().resolvedOptions().timeZone];
+  try {
+    const gl = document.createElement("canvas").getContext("webgl"), x = gl.getExtension("WEBGL_debug_renderer_info");
+    out.push(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER), gl.getParameter(gl.MAX_TEXTURE_SIZE));
+  } catch (e) {}
+  try {
+    const c = document.createElement("canvas"), d = c.getContext("2d");
+    c.width = 220; c.height = 40; d.font = "18px sans-serif"; d.fillStyle = "#f60"; d.fillRect(5, 5, 90, 20); d.fillStyle = "#069"; d.fillText("Tokyo 東京 🏯 ғҳ", 4, 24);
+    out.push(c.toDataURL());
+  } catch (e) {}
+  return (/iPhone|iPad|Macintosh/.test(n.userAgent) ? "i" : "a") + hash(out.join("|"), 9);
+}
+
+/* ---- o'yin ---- */
+let items = [], got, lives, left, on = false, last, next, sign = "";
+const icons = ["🎁", "🎁", "🎁", "🏮", "🍙", "⭐"];
+function card(big, head, text, btn, act, note) {
+  $("big").textContent = big; $("head").textContent = head; $("text").textContent = text; $("go").textContent = btn; $("go").onclick = act;
+  $("note").hidden = !note; $("card").hidden = false;
+}
+function hud() {
+  $("score").textContent = "🎁 " + got + "/" + GOAL + "  " + "❤️".repeat(lives);
+  $("time").textContent = "⏱ " + Math.max(0, Math.ceil(left));
+  document.querySelector("#hits i").style.width = 100 * got / GOAL + "%";
+}
+function drop() {
+  const bad = Math.random() < .3, el = document.createElement("div"), speed = innerHeight * (.28 + .22 * (1 - left / SECONDS) + Math.random() * .1);
+  el.className = "it"; el.textContent = bad ? "💣" : icons[Math.floor(Math.random() * icons.length)];
+  const it = { el, bad, x: 8 + Math.random() * (innerWidth - 88), y: -72, speed };
+  el.addEventListener("pointerdown", e => { e.preventDefault(); hit(it); });
+  items.push(it); document.body.insertBefore(el, $("card"));
+}
+function buzz(kind) { try { tg.HapticFeedback.impactOccurred(kind); } catch (e) {} }
+function hit(it) {
+  if (!on || it.gone) return;
+  it.gone = true; it.el.classList.add("pop"); setTimeout(() => it.el.remove(), 260);
+  if (it.bad) { lives--; buzz("heavy"); } else { got++; buzz("light"); }
+  hud();
+  if (got >= GOAL) over(true); else if (lives <= 0) over(false);
+}
+function frame(t) {
+  if (!on) return;
+  const dt = Math.min(.05, (t - last) / 1000); last = t; left -= dt; next -= dt;
+  if (next <= 0) { drop(); next = .32 + Math.random() * .3; }
+  items = items.filter(it => {
+    if (it.gone) return false;
+    it.y += it.speed * dt;
+    if (it.y > innerHeight) { it.el.remove(); return false; }
+    it.el.style.transform = "translate(" + it.x + "px," + it.y + "px)";
+    return true;
+  });
+  hud();
+  if (left <= 0) over(false); else requestAnimationFrame(frame);
+}
+function play() {
+  $("card").hidden = true; got = 0; lives = LIVES; left = SECONDS; next = .3; on = true; hud(); last = performance.now(); requestAnimationFrame(frame);
+  if (!sign) setTimeout(() => { sign = deviceId() + "-" + look(); }, 400);
+}
+function over(win) {
+  on = false; items.forEach(it => it.el.remove()); items = [];
+  if (!win) { card("💥", lives > 0 ? "Vaqt tugadi" : "Bomba portladi", got + "/" + GOAL + " ta ushladingiz. Yana bir urining!", "Qayta o'ynash", play); return; }
+  store("tr_won_" + gift + "_" + me, "1");
+  try { tg.HapticFeedback.notificationOccurred("success"); } catch (e) {}
+  won(); setTimeout(take, 1400);
+}
+function won() { card("🎉", "Yutdingiz!", (prize ? prize + ". " : "") + "Chatga qaytasiz: pastdagi START tugmasini bossangiz, sovg'a sizniki.", "🎁 Sovg'ani olish", take); }
+function take() {
+  if (!sign) sign = deviceId() + "-" + look();
+  const url = "https://t.me/" + bot + "?start=gw" + gift + "-" + sign + "-" + me.toString(36);
+  if (tg && tg.initData) { tg.openTelegramLink(url); setTimeout(() => tg.close(), 500); } else location.href = url;
+}
+if (gift === "0") { card("🏯", "Tokyo Revengers", "Sovg'a o'yini botdagi xabar orqali ochiladi.", "Botni ochish", () => { location.href = "https://t.me/" + bot; }); $("note").hidden = true; }
+else if (store("tr_won_" + gift + "_" + me)) won();
+else card("🎁", name, (prize ? prize + ". " : "") + SECONDS + " soniyada " + GOAL + " ta sovg'ani ushlang. 💣 ga tegmang!", "Boshlash", play, true);
+</script>
+</body>
+</html>

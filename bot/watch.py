@@ -54,6 +54,7 @@ GAINS = {
     "loan":    ("💳 Kredit", "move", None, None, None),
     "dep":     ("📈 Omonat", "move", None, None, None),
     "promo":   ("🎟 Promokod", "move", None, None, None),
+    "giveaway": ("🎮 O'yinli sovg'a", "move", None, None, None),
     "pack":    ("💎 VIP pack", "move", None, None, None),
     "admin":   ("🛠 Admin", "move", None, None, None),
     "season":  ("♻️ Yangi mavsum", "move", None, None, None),

@@ -366,6 +366,9 @@ INV_DAMAGE = (20, 40)             # mag'lubiyatda ko'chalar zarari: (yordam berg
 INV_GARRISON = 0.30               # yengilsak, bosqinchi Don Shibuya chorrahasiga shahardagi hamma odamning shuncha qismicha qo'riqchi qo'yadi
 INV_STREETS = 0.50                # mag'lubiyatda hujum qilinadigan ko'chalarning eng kam ulushi (bitta ko'chasi borlarga tegilmaydi)
 
+# --- o'yinli sovg'a (giveaway.py)
+GIFT_HOURS = (6, 12, 24, 46)      # muddati; 47 soatdan oshsa, Telegram xabarni o'chirishga ruxsat bermaydi
+GIFT_ALIKE_MAX = 3               # ko'rinishi bir xil telefon shundan ko'p odamda bo'lsa, shubha qilinmaydi: keng tarqalgan model
 # --- Kisaki 🐍 (kisaki.py): kuchlilarga yashirin yordam, Donga fitna va xiyonat ------
 KIS_ACTIVE_DAYS = 3               # shuncha kundan beri kirmaganlarga taklif bormaydi
 KIS_OFFER_H = 12                  # taklif shuncha soat turadi, keyin navbatdagi kuchliga yuboriladi

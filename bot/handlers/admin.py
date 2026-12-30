@@ -74,7 +74,7 @@ async def section(k) -> tuple:
     elif k == "pl":
         lines = [f"👥 Jami: {await db.val('SELECT COUNT(*) FROM players WHERE banned=0')} o'yinchi", f"🏙 Egasiz ochiq ko'chalar: {await game.open_count()}",
                  "\n🔎 O'yinchini topsangiz, kartasidan pul, odam, VIP berish, pasaytirish va bloklash mumkin."]
-        btn = [("🔎 O'yinchi", "adm_find"), ("👥 Ro'yxat", "adm_list:0"), ("📨 Takliflar", "adm_ref:0"), ("💴 Pul berish", "adm_give"), ("🎁 Hammaga sovg'a", "adm_gift"),
+        btn = [("🔎 O'yinchi", "adm_find"), ("👥 Ro'yxat", "adm_list:0"), ("📨 Takliflar", "adm_ref:0"), ("💴 Pul berish", "adm_give"), ("🎁 Hammaga sovg'a", "adm_gift"), ("🎮 O'yinli sovg'a", "adm_gw"),
                ("🏠 Hududsizga ko'cha", "adm_home"), ("🏙 Egasizlar", "adm_pool")]
     elif k == "pay":
         pend, sale = await db.val("SELECT COUNT(*) FROM orders WHERE status='pending'"), await discount.active()

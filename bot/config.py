@@ -34,6 +34,7 @@ GROUP_ID = _chat(os.getenv("GROUP_ID", ""))              # @guruh_nomi yoki -100
 CHANNEL_URL = _url(CHANNEL_ID, os.getenv("CHANNEL_URL", ""))
 GROUP_URL = _url(GROUP_ID, os.getenv("GROUP_URL", ""))
 BOT_LINK = "@TokiofightRPGbot"      # kanaldagi har bir post ostida turadi
+GIFT_URL = _url("", os.getenv("GIFT_URL", "")) or "https://setanaru.github.io/telegram-bot-tokio-revengers/"      # sovg'a o'yini sahifasi (docs/index.html)
 ADMIN_IDS = {int(x) for x in re.findall(r"\d+", os.getenv("ADMIN_IDS", ""))}
 DB_PATH = os.getenv("DB_PATH", "").strip() or "tokyo.db"
 ATTACK_TRAVEL_MINUTES = _num("ATTACK_TRAVEL_MINUTES", 10)

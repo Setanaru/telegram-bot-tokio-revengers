@@ -5,14 +5,16 @@ Ilovadagi demo o'yin bot bilan bog'lanmaydi: pul yechilmaydi va yutuq berilmaydi
 import base64
 import hashlib
 import hmac
+import json
 import re
 import secrets
+import time
 from urllib.parse import urlencode, urljoin
 
 from . import db, device, game, msg
 from .config import BOT_LINK, BOT_TOKEN, GIFT_URL
 from .data import *  # noqa: F401,F403
-from .progress import day_key
+from .progress import day_key, local
 
 now, money = game.now, game.money
 RND = secrets.SystemRandom()
@@ -127,10 +129,29 @@ async def bet(bot, uid, payload) -> tuple:
         return None, "💴 Pulingiz yetmaydi."
     mult, data = draw(key, pick)
     win = int(round(stake * mult))
+    _top["till"] = 0.0
     rid = await db.run("INSERT INTO casino(user_id, day, n, game, pick, stake, win, data, code, at) VALUES(?,?,?,?,?,?,?,?,?,?)", uid, day_key(), done + 1, key, pick, stake, win, data, m[4], now())
     if win:
         await db.run("UPDATE players SET yuan=yuan+? WHERE user_id=?", win, uid)
     return await db.one("SELECT * FROM casino WHERE id=?", rid), ""
+
+
+_top = {"till": 0.0, "day": "", "rows": ()}
+
+
+async def table(uid) -> str:
+    """Ilovadagi top jadvali: [soat, jami, bugun, o'zi jami, o'zi bugun]. Sahifa botga ulana olmaydi, shuning uchun jadval havolaning ichida boradi.
+    Jadval qatori: [to'da, nechta o'ynagan, qancha tikkan, qancha yutgan], eng ko'p yutgan tepada."""
+    if _top["till"] < time.monotonic() or _top["day"] != day_key():
+        rows = []
+        for since in ("", day_key()):
+            rows.append(await db.all("SELECT c.user_id, p.gang, COUNT(*) n, SUM(c.stake) s, SUM(c.win) w FROM casino c JOIN players p ON p.user_id=c.user_id "
+                                     "WHERE c.day>=? AND p.banned=0 GROUP BY c.user_id ORDER BY w DESC, s DESC, c.user_id", since))
+        _top.update(till=time.monotonic() + 60, day=day_key(), rows=rows, at=now())
+    lists = [[[r["gang"][:16], r["n"], r["s"], r["w"]] for r in rows[:10]] for rows in _top["rows"]]
+    mine = [next(([i, r["n"], r["s"], r["w"]] for i, r in enumerate(rows, 1) if r["user_id"] == uid), 0) for rows in _top["rows"]]
+    text = json.dumps([local(_top["at"]).strftime("%H:%M"), *lists, *mine], ensure_ascii=False, separators=(",", ":"))
+    return base64.urlsafe_b64encode(text.encode()).decode().rstrip("=")
 
 
 async def app(uid, r=None) -> str:
@@ -139,7 +160,7 @@ async def app(uid, r=None) -> str:
         name = (await msg.BOT.me()).username
     except Exception:
         name = BOT_LINK[1:]
-    q = {"k": token(uid), "b": name}
+    q = {"k": token(uid), "b": name, "t": await table(uid)}
     if r:
         q |= {"g": r["game"], "p": r["pick"], "s": r["stake"], "w": r["win"], "d": r["data"]}
     return "app:" + urljoin(GIFT_URL, "kazino.html") + "?" + urlencode(q)

@@ -45,6 +45,15 @@
   #foot:has(#alt:not([hidden])) button { flex: 1; width: auto; min-width: 0; font-size: 16px; padding-left: 8px; padding-right: 8px; }
   #sent { text-align: center; padding-top: 18vh; font-size: 18px; }
   #sent p { margin-bottom: 20px; }
+  #best { background: #00000040; border-radius: 16px; padding: 10px 12px; margin-bottom: 14px; }
+  #best .hd { display: flex; align-items: center; gap: 6px; } #best .hd b { flex: 1; font-size: 17px; }
+  #best button { width: auto; min-height: 36px; padding: 6px 12px; font-size: 14px; border-radius: 10px; background: transparent; color: #a9c2ba; }
+  #best button[aria-pressed=true] { background: #2c5a4d; color: #f6efe4; }
+  #best table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 14px; table-layout: fixed; font-variant-numeric: tabular-nums; }
+  #best th { font-weight: 500; font-size: 12px; color: #a9c2ba; } #best th, #best td { padding: 5px 0; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #best th:nth-child(1) { width: 26px; } #best th:nth-child(3) { width: 42px; } #best th:nth-child(4), #best th:nth-child(5) { width: 70px; }
+  #best th:nth-child(-n+2), #best td:nth-child(-n+2) { text-align: left; } #best td:last-child { color: #e9c46a; font-weight: 700; }
+  #best tr.me td { border-top: 1px solid #ffffff2e; } #tn { font-size: 12px; color: #a9c2ba; margin: 4px 0 0; } #more { display: block; margin: 0 auto; }
   #ghost { background: #ffffff1f; color: #f6efe4; }
 </style>
 </head>
@@ -56,6 +65,7 @@
   <h1 id="title">🎰 Kazino</h1>
   <div id="mode"><button id="demo">🕹 Demo</button><button id="real">💴 Yuan tikish</button></div>
   <p id="info"></p>
+  <div id="best" hidden><div class="hd"><b>🏆 Top</b><button id="t0">Jami</button><button id="t1">Bugun</button></div><table><thead><tr><th></th><th>To'da</th><th>O'yin</th><th>Tikdi</th><th>Yutdi</th></tr></thead><tbody id="tb"></tbody></table><p id="tn"></p><button id="more"></button></div>
   <div id="list"></div>
   <div id="sheet" hidden><p id="about"></p><div id="picks"><h2>Nimaga tikasiz?</h2><div class="chips" id="pk"></div></div><h2>Qancha?</h2><div class="chips" id="st"></div><div class="act"><button id="ok"></button><button id="ghost">Boshqa o'yin</button></div></div>
   <div id="sent" hidden><p id="msg"></p><div class="act" style="display:flex;flex-direction:column;align-items:center"><button id="open">Chatga o'tish</button></div></div>
@@ -181,10 +191,23 @@ function tryDemo() { demo = true; const [m, d] = draw(key, pick); D = d; win = M
 let mode = "demo", sheet = "";
 const chip = (parent, html, sel, act) => { const b = document.createElement("button"); b.innerHTML = html; b.setAttribute("aria-pressed", sel); b.onclick = act; parent.appendChild(b); };
 function lobby() { on = false; bits = []; sheet = ""; if (!demo && G && pass) mode = "real"; $("top").hidden = $("foot").hidden = true; $("lobby").hidden = false; render(); $("lobby").scrollTop = 0; }
+/* Top jadvali: bot uni havola ichida yuboradi (demo hisoblanmaydi) */
+let T = null, day = 0, wide = false;
+try { const b = atob((q.get("t") || "").replace(/-/g, "+").replace(/_/g, "/")); T = JSON.parse(new TextDecoder().decode(Uint8Array.from(b, c => c.charCodeAt(0)))); if (!Array.isArray(T[1]) || !Array.isArray(T[2])) T = null; } catch (e) { T = null; }
+function best() {
+  $("best").hidden = !T || !!sheet; if (!T) return;
+  const rows = T[1 + day], me = T[3 + day], B = $("tb"), n = wide ? 10 : 3, num = v => money(v).slice(0, -2); B.textContent = "";
+  const add = (cells, cls) => { const tr = document.createElement("tr"); tr.className = cls; for (const c of cells) { const td = document.createElement("td"); td.textContent = c; tr.appendChild(td); } B.appendChild(tr); };
+  rows.slice(0, n).forEach((r, i) => add([["🥇", "🥈", "🥉"][i] || i + 1, r[0], r[1], num(r[2]), num(r[3])], ""));
+  if (me) add([me[0], "Siz", me[1], num(me[2]), num(me[3])], "me");
+  $("best").querySelector("thead").hidden = !rows.length; $("tn").textContent = rows.length ? "Faqat yuan tikilgan o'yinlar, soat " + T[0] + " holati" : "Hali hech kim yuan tikmagan."; $("more").hidden = rows.length <= 3; $("more").textContent = wide ? "Yig'ish" : "Hammasini ko'rish";
+  $("t0").setAttribute("aria-pressed", !day); $("t1").setAttribute("aria-pressed", !!day);
+}
+$("t0").onclick = () => { day = 0; best(); }; $("t1").onclick = () => { day = 1; best(); }; $("more").onclick = () => { wide = !wide; best(); };
 function render() {
   $("mode").hidden = !pass; $("demo").setAttribute("aria-pressed", mode === "demo"); $("real").setAttribute("aria-pressed", mode === "real"); $("sent").hidden = true; $("mode").hidden = !pass;
   $("info").textContent = mode === "demo" ? "Xohlagancha o'ynang: pul ketmaydi, yutuq ham berilmaydi." : "Kuniga " + RULES.daily + " marta, " + money(RULES.stakes[0]) + " dan " + money(RULES.stakes[RULES.stakes.length - 1]) + " gacha. Faqat yo'qotishga tayyor pulingizni tiking.";
-  $("list").hidden = !!sheet; $("sheet").hidden = !sheet; const L = $("list"); L.textContent = "";
+  best(); $("list").hidden = !!sheet; $("sheet").hidden = !sheet; const L = $("list"); L.textContent = "";
   if (!sheet) { $("title").textContent = "🎰 Kazino"; for (const [k, r] of Object.entries(RULES.games)) chip(L, "<i>" + r.icon + "</i>" + r.name + "<small>×" + Math.max(...r.picks.map(p => p[2])) + " gacha</small>", false, () => { sheet = k; key = k; if (!r.picks.some(p => p[0] === pick)) pick = r.picks[0][0]; if (!RULES.stakes.includes(stake)) stake = RULES.stakes[0]; render(); $("lobby").scrollTop = 0; }); return; }
   const r = RULES.games[sheet]; $("title").textContent = r.icon + " " + r.name; $("about").textContent = r.about; $("picks").hidden = r.picks.length < 2; $("pk").textContent = $("st").textContent = "";
   for (const [p, name, x, c] of r.picks) chip($("pk"), name + "<small>×" + x + ", ehtimoli " + Math.round(c * 100) + "%</small>", p === pick, () => { pick = p; render(); });

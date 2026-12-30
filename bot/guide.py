@@ -121,6 +121,7 @@ TOPICS = {
         f"Bosh menyu → 🎰 Kazino. Kuniga {CASINO_DAILY} marta, har safar {CASINO_STAKES[0]}–{CASINO_STAKES[-1]} ¥ tikish mumkin, 00:00 da yangilanadi.\n\n"
         "<b>O'yinlar</b> (yutuq ×5 gacha)\n🎰 Uch belgi, 🎡 Ruletka, 🪙 Tanga, 🎲 Ikki zar, 🚀 Raketa, 💣 Mina, 🏍 Tungi poyga, ♠️ Katta karta\n\n"
         "🕹 <b>Demo</b>: xohlagancha o'ynang, pul ketmaydi va yutuq berilmaydi\n\n"
+        "🏆 <b>Top</b>: kim nechta o'ynagani, qancha tikkani va yutgani ilovaning o'zida turadi (demo hisoblanmaydi)\n\n"
         "<b>Yuan tikish</b>\n1. Ilovada «💴 Yuan tikish»ni yoqing, o'yin, tanlov va pulni tanlang\n2. «Tikish»ni, keyin chatda START ni bosing: pul yechiladi\n3. «🎮 O'yinni ochish» natijani ko'rsatadi, yutuq o'zi hisobingizga tushadi\n\n"
         "• 🎲 Natija tasodifiy, uni bot chiqaradi: ilovani yopib yoki qayta ochib o'zgartirib bo'lmaydi.\n• 💎 Packdan kelgan yuan tikilmaydi.\n"
         "• ⚠️ Tikilgan pulning o'rtacha 90% i qaytadi, ya'ni uzoq o'ynagan odam yutqazadi. Faqat yo'qotishga tayyor pulingizni tiking.",

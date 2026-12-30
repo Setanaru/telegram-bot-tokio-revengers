@@ -61,7 +61,7 @@ async def menu_view(p):
     rows = [
         [("⚔️ Urush 🔥" if war else "⚔️ Urush", "war"), ("👥 To'dam", "gang")] + ([("🤝 Ittifoq", "ally")] if ALLIANCE_ON else []),
         [("💰 Pul topish" + (f" 🎁{ready + gift}" if ready or gift else ""), "earn"), ("🏪 Savdo", "trade")],
-        [("🏆 Reyting", "top"), ("👤 Profil", "profile")],
+        [("🏆 Reyting", "top"), ("👤 Profil", "profile")] + ([("🎰 Kazino", await casino.app(uid))] if await casino.enabled() else []),
         [("💎 VIP" + (f" −{sale['pct']}%" if sale else " do'kon"), "vip"), ("⚙️ Yana", "more")] + ([("🛠 Admin panel", "adm")] if uid in ADMIN_IDS or uid in staff.STAFF else []),
     ]
     if sale:
@@ -126,6 +126,13 @@ async def run_pending(msg: Message, uid) -> bool:
         if text:
             await msg.answer(text, reply_markup=kb([[BACK]]))
         if (msg.text or "").startswith("/start g"):         # chatda ortiqcha xabar qolmasin
+            await giveaway.wipe(msg.bot, uid, [msg.message_id])
+    elif r["payload"].startswith(("cz", "kazino")):
+        from . import casino as pages
+        p = await game.get_player(uid)
+        text, rows = await (pages.answer(p, r["payload"], msg.bot) if r["payload"] != "kazino" else pages.main(p))
+        await msg.answer(text, reply_markup=kb(rows))
+        if (msg.text or "").startswith("/start cz"):
             await giveaway.wipe(msg.bot, uid, [msg.message_id])
     else:
         await msg.answer(await festival.join(uid), reply_markup=kb([[("🌃 Tungi ko'chalar", "street"), ("📋 Vazifalar", "quests")], [BACK]]))

@@ -80,7 +80,7 @@ Zipda `.env` va `tokyo.db` yo'q, shuning uchun ustidan ochsangiz ham sozlama va 
 | `bot/tale.py`, `tale_text.py` | Kitob yozuvchisi (boblar, sahna tartibi) va uning gaplari |
 | `bot/comic.py`, `pdf.py`, `fonts/` | Komiks rasmlari, sahifa tartibi, PDF yozuvchi va ochiq litsenziyali shriftlar (qo'shimcha kutubxona kerak emas) |
 | `bot/kisaki.py` | Maxfiy hikoya (`KIS_*` sozlamalari, matnlari `bot/kisaki_text.py`) |
-| `bot/casino.py`, `docs/kazino.html` | 🎰 Kazino: 8 ta o'yin, kuniga 5 marta 100–1000 ¥ (`CASINO_*`). Natijani bot chiqaradi va hisoblaydi, mini ilova faqat ko'rsatadi. Yopish: Admin panel → Voqealar → Kazino |
+| `bot/casino.py`, `docs/kazino.html` | 🎰 Kazino: 8 ta o'yin va cheksiz demo, kuniga 5 marta 100–1000 ¥ (`CASINO_*`). Natijani bot chiqaradi va hisoblaydi, mini ilova faqat ko'rsatadi. Yopish: Admin panel → Voqealar → Kazino |
 | `bot/giveaway.py`, `docs/index.html` | 🎮 O'yinli sovg'a: admin nomini va miqdorini yozadi, tugma mini ilovadagi kichik o'yinni ochadi, yutgan oladi. Sahifa GitHub Pages'da turadi (Settings → Pages → main, `/docs`); boshqa manzil bo'lsa, `.env` da `GIFT_URL` |
 | `bot/demote.py` | 📉 Admin kartasidan o'yinchini 10–50% pasaytirish |
 | `bot/guide.py` | 📖 Qo'llanma mavzulari (raqamlar `data.py` dan o'zi olinadi) |

@@ -633,8 +633,16 @@ CREATE TABLE IF NOT EXISTS gift_wins(         -- kim olgan va qaysi qurilmadan
     at INTEGER NOT NULL,
     PRIMARY KEY(gift_id, user_id)
 );
-CREATE INDEX IF NOT EXISTS ix_gift_dev ON gift_wins(dev);
-CREATE INDEX IF NOT EXISTS ix_gift_look ON gift_wins(look);
+CREATE TABLE IF NOT EXISTS devices(           -- qaysi akkaunt qaysi telefondan kirgan
+    user_id INTEGER NOT NULL,
+    dev TEXT NOT NULL,
+    look TEXT NOT NULL,
+    model TEXT NOT NULL DEFAULT '',
+    at INTEGER NOT NULL,
+    PRIMARY KEY(user_id, dev, look)
+);
+CREATE INDEX IF NOT EXISTS ix_devices_dev ON devices(dev);
+CREATE INDEX IF NOT EXISTS ix_devices_look ON devices(look);
 CREATE TABLE IF NOT EXISTS gift_twins(        -- bitta qurilmadagi akkauntlar juftligi (a<b)
     a INTEGER NOT NULL,
     b INTEGER NOT NULL,
@@ -767,6 +775,7 @@ MIGRATIONS = [
     ("players", "nerf", "TEXT NOT NULL DEFAULT ''"), ("players", "nerf_until", "INTEGER NOT NULL DEFAULT 0"),
     ("attacks", "alias", "TEXT NOT NULL DEFAULT ''"),         # Kisaki sherigi: jangda ko'rinadigan soxta to'da nomi
     ("players", "paid_yuan", "INTEGER NOT NULL DEFAULT 0"),       # packdan kelib hali sarflanmagan yuan: kazinoda tikilmaydi
+    ("casino", "code", "TEXT NOT NULL DEFAULT ''"),            # mini ilovadagi bitta tikishning kodi: havola ikki marta ishlamaydi
     ("gift_wins", "model", "TEXT NOT NULL DEFAULT ''"),
     ("attacks", "kis", "INTEGER NOT NULL DEFAULT 0"),            # Kisaki hujumi (sherik nishonni jangdan keyin biladi): 1 — egasiga odatdagi xabar, 2 — egasi bilmaydi, 3 — aldoq (odam soni oshirib aytiladi)
     ("kisaki_deals", "alias", "TEXT NOT NULL DEFAULT ''"),

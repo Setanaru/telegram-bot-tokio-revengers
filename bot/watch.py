@@ -54,7 +54,7 @@ GAINS = {
     "loan":    ("💳 Kredit", "move", None, None, None),
     "dep":     ("📈 Omonat", "move", None, None, None),
     "promo":   ("🎟 Promokod", "move", None, None, None),
-    "casino":  ("🎰 Kazino", "move", CASINO_DAILY, 10 * CASINO_STAKES[-1], 0),
+    "casino":  ("🎰 Kazino", "move", CASINO_DAILY, 5 * CASINO_STAKES[-1], 0),
     "giveaway": ("🎮 O'yinli sovg'a", "move", None, None, None),
     "pack":    ("💎 VIP pack", "move", None, None, None),
     "admin":   ("🛠 Admin", "move", None, None, None),

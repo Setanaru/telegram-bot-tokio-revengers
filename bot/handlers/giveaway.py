@@ -5,7 +5,7 @@ from aiogram import F, Router
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 
-from .. import db, game, giveaway
+from .. import db, device, game, giveaway
 from ..chats import CHATS
 from ..config import ADMIN_IDS, GIFT_URL
 from ..data import *  # noqa: F401,F403
@@ -24,7 +24,7 @@ PAGES_HELP = ("📄 Mini ilova sahifasi ochilmayapti: {}.\n\nBuni bir marta yoqi
 
 async def view() -> tuple:
     g = await giveaway.active()
-    twins = len(await giveaway.devices())
+    twins = len(await device.groups())
     more = [(f"🕵️ Bir qurilma ({twins})", "adm_gw:tw")] if twins else []
     if g:
         return (f"🎮 <b>O'yinli sovg'a</b> — ketyapti ✅\n\n🎁 {esc(g['name'])}\n💰 {giveaway.prize(g)}\n👥 Oldi: <b>{await giveaway.taken(g['id'])}</b> kishi\n"
@@ -39,24 +39,24 @@ async def view() -> tuple:
 
 async def twins_page(page=0) -> tuple:
     """Har qurilma alohida blok: ichida shu telefondagi akkauntlar birga."""
-    all_, per = await giveaway.devices(), 6
+    all_, per = await device.groups(), 6
     page = max(0, min(page, (len(all_) - 1) // per))
     text, rows = [f"🕵️ <b>Bitta qurilmadagi akkauntlar</b>\nQurilmalar: <b>{len(all_)}</b> ta" if all_ else "🕵️ <b>Bitta qurilmadagi akkauntlar</b>\n\nHozircha yo'q."], []
     for i, (sure, kind, users) in enumerate(all_[page * per:(page + 1) * per], page * per + 1):
-        text.append((await giveaway.block(f"{'🔴' if sure else '🟡'} <b>{i}. 📱 {kind}</b> — {len(users)} ta akkaunt birga", users))[0])
+        text.append((await device.block(f"{'🔴' if sure else '🟡'} <b>{i}. 📱 {kind}</b> — {len(users)} ta akkaunt birga", users))[0])
         rows.append((f"📱 {i}", f"adm_gw:d:{i}"))
     if all_:
         text.append("🔴 aynan bitta telefon\n🟡 juda o'xshash telefon, aniq dalil emas\n\n👇 Qurilmani tanlasangiz, akkauntlarining kartasi ochiladi.")
     nav = ([("◀️", f"adm_gw:tw:{page - 1}")] if page else []) + ([("▶️", f"adm_gw:tw:{page + 1}")] if (page + 1) * per < len(all_) else [])
-    return "\n\n".join(text), [*(rows[i:i + 3] for i in range(0, len(rows), 3)), nav, [("🎮 O'yinli sovg'a", "adm_gw"), ADM]]
+    return "\n\n".join(text), [*(rows[i:i + 3] for i in range(0, len(rows), 3)), nav, [("🎮 O'yinli sovg'a", "adm_gw"), ("🎰 Kazino", "adm_cz"), ADM]]
 
 
 async def device_page(n) -> tuple:
-    all_ = await giveaway.devices()
+    all_ = await device.groups()
     if not 1 <= n <= len(all_):
         return await twins_page()
     sure, kind, users = all_[n - 1]
-    text, btn = await giveaway.block(f"{'🔴' if sure else '🟡'} <b>{n}. 📱 {kind}</b> — {len(users)} ta akkaunt birga", users)
+    text, btn = await device.block(f"{'🔴' if sure else '🟡'} <b>{n}. 📱 {kind}</b> — {len(users)} ta akkaunt birga", users)
     return text + ("\n\nAynan bitta telefon." if sure else "\n\nJuda o'xshash telefon, aniq dalil emas."), [*([b] for b in btn), [("🕵️ Hamma qurilmalar", "adm_gw:tw"), ADM]]
 
 

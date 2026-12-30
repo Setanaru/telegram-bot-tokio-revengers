@@ -189,8 +189,10 @@ def homeward(data, rows, uid=0):
 
 async def show(cb: CallbackQuery, text: str, rows):
     """Xabarni joyida yangilaydi (inline menyu)."""
-    rows = homeward(cb.data, rows, cb.from_user.id)
-    (text, *rest), markup, m = parts(text), kb(rows), cb.message
+    rows, m = homeward(cb.data, rows, cb.from_user.id), cb.message
+    if getattr(getattr(m, "chat", None), "type", "private") != "private":       # mini ilova tugmasi faqat shaxsiy chatda ishlaydi
+        rows = [[b for b in row if not str(b[1]).startswith("app:")] for row in rows]
+    (text, *rest), markup = parts(text), kb(rows)
     if rest:            # juda uzun sahifaning sig'gani ko'rinadi
         text += "\n…"
     new = lambda: m.answer(text, reply_markup=markup)

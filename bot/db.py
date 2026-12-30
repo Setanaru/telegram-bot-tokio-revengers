@@ -789,6 +789,7 @@ MIGRATIONS = [
     ("attacks", "alias", "TEXT NOT NULL DEFAULT ''"),         # Kisaki sherigi: jangda ko'rinadigan soxta to'da nomi
     ("players", "paid_yuan", "INTEGER NOT NULL DEFAULT 0"),       # packdan kelib hali sarflanmagan yuan: kazinoda tikilmaydi
     ("promo", "by_uid", "INTEGER NOT NULL DEFAULT 0"),          # kodni ochgan admin
+    ("kisaki_deals", "bikes", "INTEGER NOT NULL DEFAULT 0"),   # Kisaki bergan mototsikllar: ketayotganda shunchasini olib ketadi
     ("casino", "code", "TEXT NOT NULL DEFAULT ''"),            # mini ilovadagi bitta tikishning kodi: havola ikki marta ishlamaydi
     ("gift_wins", "model", "TEXT NOT NULL DEFAULT ''"),
     ("attacks", "kis", "INTEGER NOT NULL DEFAULT 0"),            # Kisaki hujumi (sherik nishonni jangdan keyin biladi): 1 — egasiga odatdagi xabar, 2 — egasi bilmaydi, 3 — aldoq (odam soni oshirib aytiladi)

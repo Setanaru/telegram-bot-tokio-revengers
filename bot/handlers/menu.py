@@ -10,7 +10,7 @@ from aiogram.filters import Command, CommandStart
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 
-from .. import acts, bank, book, casino, db, discount, festival, game, girls, giveaway, heroes, invasion, kisaki, news, nights, premium, progress, rally, staff, trouble
+from .. import acts, bank, book, casino, db, discount, festival, game, girls, giveaway, heroes, invasion, kisaki, news, nights, premium, progress, staff, trouble
 from .. import don as don_
 from ..config import ADMIN_IDS
 from ..data import *  # noqa: F401,F403
@@ -93,9 +93,6 @@ async def menu_view(p):
     if inv:
         text += f"\n\n🚨 <b>BOSQIN!</b> {esc(inv['don'])} ({esc(inv['city'])})\n{invasion.clock(inv)}!"
         rows.insert(0, [("🚨 BOSQIN! Chegaraga odam yuborish", "inv")])
-    if await rally.calling():
-        text += "\n\n😭 <b>Takemichi odam so'rayapti!</b> Kisakiga qarshi yurish yig'ilyapti."
-        rows.insert(0, [("✊ Takemichiga odam berish", "tk")])
     if tcount == 0:
         rows.append([("🔨 Ishga borish", "work")])
     return text, rows

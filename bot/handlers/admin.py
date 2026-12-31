@@ -168,7 +168,6 @@ async def cb_don_now(cb: CallbackQuery):
         await alert(cb, "Don hududini bosqinchi egallab turibdi. «🚨 Bosqin» bo'limidan chiqaring yoki o'yinchilar jangda ozod qilsin.")
         return
     await db.set_setting("don_from", 0)
-    await db.set_setting("throne_free", "")
     await season.ensure_don(cb.bot)
     if (await game.get_hq())["owner_id"]:
         await log(cb.from_user.id, "Don aniqlandi")

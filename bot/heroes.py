@@ -367,7 +367,7 @@ async def tick(bot):
     await db.run("UPDATE heroes SET status='home', until=0 WHERE status='rest' AND until<=?", ts)
     # bot jang o'rtasida o'chgan yoki ko'cha qo'ldan ketgan bo'lsa, personaj osilib qolmaydi
     await send_home("status='attack' AND NOT EXISTS (SELECT 1 FROM attacks a WHERE a.id=heroes.attack_id AND (a.done=0 OR a.arrive_at>?))", ts - 300 - FIGHT_SEC)
-    if not await db.val("SELECT 1 FROM invasion WHERE done=0") and not await db.get_setting("rally"):
+    if not await db.val("SELECT 1 FROM invasion WHERE done=0"):
         await back_to_post()
     await send_home("status='guard' AND NOT EXISTS (SELECT 1 FROM territories t WHERE t.id=heroes.territory_id AND t.owner_id=heroes.user_id)")
 

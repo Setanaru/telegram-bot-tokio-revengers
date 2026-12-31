@@ -87,7 +87,7 @@ async def view() -> tuple:
     held = game.garrison(await game.get_hq())
     if s["stage"] == "throne" and held:
         text += f"\n\n🎩 {DON_STREET[1]}da: {game.count_str(held['units'])}"
-    rows = {"offer": [[("⏩ Yig'ishni tugatish", "adm_kis:fast")]], "ready": [[("⚔️ Zarbani boshlash", "adm_kis:hit")]], "crowned": [[("🎭 Hozir xiyonat qilsin", "adm_kis:now")]], "throne": [[("😭 Takemichi yurishi", "adm_tk")]]}.get(s["stage"], [])
+    rows = {"offer": [[("⏩ Yig'ishni tugatish", "adm_kis:fast")]], "ready": [[("⚔️ Zarbani boshlash", "adm_kis:hit")]], "crowned": [[("🎭 Hozir xiyonat qilsin", "adm_kis:now")]]}.get(s["stage"], [])
     if s["stage"] == "ready":
         text += "\n\n⚔️ Urush " + ("ochiq: zarbani boshlasa bo'ladi." if await game.war_enabled() else "yopiq. Sheriklar Donga faqat urush paytida hujum qiladi: urush ochilsa, reja o'zi boshlanadi.")
     rows = [[("🤝 Kim bilan bitim tuzgan", "adm_kis:who")]] + rows

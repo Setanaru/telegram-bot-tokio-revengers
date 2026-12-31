@@ -400,12 +400,6 @@ KIS_MASKS = ("Qora Niqob", "Tungi Qarg'alar", "Kumush Ilon", "Qizil Chayon", "Ku
 KIS_TRIES = 3                     # Don shuncha urushda turib bersa, Kisaki qochadi
 KIS_BETRAY_MIN = 10               # yangi Don taxtda shuncha o'tiradi
 KIS_TURN = 0.25                   # xiyonatda har sherikning o'z odamlaridan shuncha qismi Kisaki tomonga o'tib, chorrahani qo'riqlaydi
-# 😭 Takemichi yurishi (rally.py): Kisaki taxtda bo'lsa, Takemichi hammadan odam yig'ib, chorrahaga boradi
-RALLY_MIN, RALLY_FIGHT_MIN = 120, 10     # necha daqiqa odam yig'adi va jang necha daqiqa
-RALLY_BUFF = 0.15                 # Takemichi safidagi hammaning zarbasi va joniga
-RALLY_XP = (60, 20)               # odam berganlarga obro': yutsa, yutqazsa
-RALLY_DAY = "2026-12-31"          # shu kuni o'zi boshlanadi (Toshkent vaqti)
-RALLY_FROM, RALLY_LAST, RALLY_END = 20 * 60, 21 * 60 + 30, 22 * 60      # daqiqada: eng erta va eng kech boshlanishi, odam yig'ish tugashi
 KIS_THRONE_PART, KIS_THRONE_MIN = 0.15, 60      # o'z odamlariga qo'shimcha yig'adigani: shahar odamlarining shuncha ulushicha, kamida shuncha
 
 # --- Mavsum ---------------------------------------------------------------

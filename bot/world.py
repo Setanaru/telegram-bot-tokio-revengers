@@ -2,7 +2,7 @@
 import logging
 import random
 
-from . import bank, book, casino, db, device, discount, don, festival, game, girls, giveaway, heroes, invasion, kisaki, msg, news, nights, premium, quiz, raiders, rally, season, stroll, trouble, twist, warplan, watch
+from . import bank, book, casino, db, device, discount, don, festival, game, girls, giveaway, heroes, invasion, kisaki, msg, news, nights, premium, quiz, raiders, season, stroll, trouble, twist, warplan, watch
 from .data import *  # noqa: F401,F403
 from .progress import day_key, local, reward, today, track, week_key
 
@@ -275,7 +275,7 @@ async def rescue_stuck(bot):
                  "(SELECT 1 FROM police p WHERE p.attack_id=members.attack_id AND p.done=0)")
     await db.run("UPDATE members SET status='home', mission_id=NULL WHERE status='mission' AND NOT EXISTS "
                  "(SELECT 1 FROM missions s WHERE s.id=members.mission_id AND s.done=0)")
-    await invasion.back_to_post("NOT EXISTS (SELECT 1 FROM invasion i WHERE i.id=members.invasion_id AND i.done=0) AND (invasion_id!=? OR ?)", rally.RID, not await rally.state())
+    await invasion.back_to_post("NOT EXISTS (SELECT 1 FROM invasion i WHERE i.id=members.invasion_id AND i.done=0)")
 
 
 _backup_at = 0          # shu vaqtgacha nusxa olishga qayta urinilmaydi
@@ -302,7 +302,7 @@ async def jobs(bot, *todo):
 
 
 async def tick(bot):
-    await jobs(bot, invasion.tick, finish_missions, raiders.tick, heroes.tick, war_schedule, twist.tick, don.tick, kisaki.tick, rally.tick, stroll.tick, nights.tick, trouble.tick,
+    await jobs(bot, invasion.tick, finish_missions, raiders.tick, heroes.tick, war_schedule, twist.tick, don.tick, kisaki.tick, stroll.tick, nights.tick, trouble.tick,
                rollover, comeback, rescue_stuck, season.tick, news.tick, festival.tick, giveaway.tick, casino.tick, bank.tick, watch.tick, daily_backup)
 
 

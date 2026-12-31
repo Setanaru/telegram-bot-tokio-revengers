@@ -959,7 +959,7 @@ async def attack_block(p, t, owner):
     if t["owner_id"] == uid:
         return "Bu o'zingizning hududingiz."
     if owner is None:
-        if t["special"] and (npc_counts(t) or await db.get_setting("throne_free")):
+        if t["special"] and npc_counts(t):
             return None
         if t["special"]:
             return "Taxt hozir bo'sh — yangi Don tez orada aniqlanadi."
@@ -1155,7 +1155,6 @@ async def dethrone():
     await db.run("UPDATE territories SET owner_id=NULL, pending=0, food_pending=0, shield_until=0, weak_until=0, garrison='' WHERE id=?", hq["id"])
     await db.run("UPDATE don_log SET until=? WHERE until IS NULL", ts)
     await db.set_setting("don_decree", "")
-    await db.set_setting("throne_free", "")
     await db.set_setting("don_from", ts + DON_START_DELAY_H * 3600)
 
 
@@ -1169,7 +1168,6 @@ async def crown(bot, uid, how, quiet=False):
     from . import book
     await book.add("don", gang=p["gang"], name=p["name"])
     await db.set_setting("don_decree", "")
-    await db.set_setting("throne_free", "")
     await add_xp(uid, 100)
     from .handlers.alliance import free_don
     await free_don(bot, uid)

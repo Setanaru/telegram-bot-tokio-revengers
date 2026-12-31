@@ -161,7 +161,7 @@ Zipda `.env` va `tokyo.db` yo'q, shuning uchun ustidan ochsangiz ham sozlama va 
 | 🎴 Personaj pack | 20 000 so'm | 1 ta premium personaj (random, takrorlanmaydi, mavsum oxirigacha), 2 000 🍙 |
 | 🎀 Support girl pack | 20 000 so'm | 1 ta support girl (random, takrorlanmaydi, mavsum oxirigacha) |
 
-VIP (faqat 👑 VIP obunada): hududlardan +15% yuan va oziq, daromad 24 soatgacha to'planadi, har kuni 200 ¥ + 200 🍙, ✨ premium emojilar, 🎖 unvonlar, 🎭 belgi.
+VIP (faqat 👑 VIP obunada): hududlardan +15% yuan va oziq, daromad 24 soatgacha to'planadi, har kuni 200 ¥ + 200 🍙, ✨ premium emojilar, 🎖 unvonlar, 🎭 belgi, 🗣 sardor shiori (`MOTTO_LEN`; /status ostida va jangda yutganda; admin o'chira oladi).
 Kuchaytirish narxi (`HERO_COST*`): bepul 200 ¥, premium 1 000 ¥, rare 2 000 ¥ × daraja raqami.
 🔥 Skillar (`HERO_SKILLS`, `HERO_SKILL_*`): premium personajniki 5-darajada ochiladi, bosqinchilarniki doim ochiq; jang qizigach yonadi, personaj yiqilsa o'chadi. Skill ko'rsatilgan quvvatga qo'shilmaydi.
 

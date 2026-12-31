@@ -76,6 +76,7 @@ class Player(StatesGroup):
     price = State()
     decree = State()
     media = State()
+    motto = State()
     spy = State()
     bank = State()
     qty = State()

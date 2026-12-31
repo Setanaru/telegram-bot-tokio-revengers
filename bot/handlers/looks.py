@@ -47,7 +47,7 @@ async def cb_profile(cb: CallbackQuery, player, state: FSMContext):
     await state.clear()
     uid = player["user_id"]
     p, text = await game.get_player(uid), await status_text(uid)
-    rows = [[("🖼 Rasm", "pm"), ("🎖 Unvon", "titles"), ("🎭 Belgi", "badge")], [("✏️ Nom almashtirish", "rename"), BACK]]
+    rows = [[("🖼 Rasm", "pm"), ("🎖 Unvon", "titles"), ("🎭 Belgi", "badge")], [("✏️ Nom", "rename"), ("🗣 Shior", "motto"), BACK]]
     if await send_profile(cb.message, p, text, rows):
         with suppress(Exception):
             await cb.message.delete()
@@ -140,6 +140,64 @@ async def cb_title_set(cb: CallbackQuery, player):
     await db.run("UPDATE players SET title=? WHERE user_id=?", title, player["user_id"])
     await alert(cb, f"Yangi unvoningiz: {title}" if title else "Unvon olib tashlandi.")
     await cb_titles(cb, player)
+
+
+# ------------------------------------------------------------------ sardor shiori
+LINK_RE = re.compile(r"@\w|://|\bt\.me\b|\bwww\.|\w\.(com|uz|ru|net|org|me|io|bot|xyz|info|link)\b", re.I)
+
+
+@router.callback_query(F.data == "motto")
+async def cb_motto(cb: CallbackQuery, player, state: FSMContext):
+    await state.clear()
+    p = await game.get_player(player["user_id"])
+    what = ("🗣 <b>Sardor shiori</b>\n\nShioringiz guruhdagi /status da profilingiz ostida turadi. To'dangiz jangda yutsa, "
+            "jang hikoyasi oxirida yigitlaringiz uni bir ovozdan aytadi.\n\n")
+    if not game.is_vip(p):
+        await show(cb, what + "👑 Shior faqat VIP o'yinchilar uchun." + (" Yozgan shioringiz saqlanib turibdi, VIP olsangiz, yana ko'rinadi." if p["motto"] else ""),
+                   [[("💎 VIP do'kon", "vip")], [("👤 Profil", "profile"), BACK]])
+        return
+    await state.set_state(Player.motto)
+    await show(cb, what + (f"Hozirgi shioringiz:\n{game.motto(p)}\n\n" if p["motto"] else "") + f"✍️ {'Yangi shiorni' if p['motto'] else 'Shioringizni'} yozing ({MOTTO_LEN[0]}–{MOTTO_LEN[1]} belgi).\n"
+                   "Masalan: <i>Tosva yiqilmaydi, Tosva qaytadi!</i>\n\n⚠️ Haqorat, havola va reklama yozmang: admin o'chiradi va bloklaydi.",
+               [[("🗑 Olib tashlash", "mottox")]] * bool(p["motto"]) + [[("👤 Profil", "profile"), BACK]])
+
+
+@router.message(Player.motto, F.text, ~F.text.startswith("/"))
+async def msg_motto(msg: Message, player, state: FSMContext):
+    p, back = await game.get_player(player["user_id"]), kb([[("❌ Bekor qilish", "profile")]])
+    if not game.is_vip(p):
+        await state.clear()
+        await msg.answer("❗ VIP muddati tugagan. Shior faqat VIP o'yinchilar uchun.", reply_markup=kb([[("💎 VIP do'kon", "vip"), BACK]]))
+        return
+    new = " ".join("".join(c if c.isprintable() or c == "\u200d" else " " for c in msg.text).split()).strip("«»\"“”").strip()
+    if not MOTTO_LEN[0] <= len(new) <= MOTTO_LEN[1] or not any(c.isalpha() for c in new):
+        await msg.answer(f"❗ Shior {MOTTO_LEN[0]}–{MOTTO_LEN[1]} belgi bo'lsin va ichida harf bo'lsin. Sizniki: {len(new)} belgi. Qayta yozing:", reply_markup=back)
+        return
+    if LINK_RE.search(new):
+        await msg.answer("❗ Shiorda havola va @nom bo'lmaydi. Qayta yozing:", reply_markup=back)
+        return
+    await state.clear()
+    await db.run("UPDATE players SET motto=? WHERE user_id=?", new, p["user_id"])
+    await msg.answer(f"✅ Shioringiz tayyor:\n{game.motto(p | {'motto': new})}\n\nGuruhda /status yozib ko'ring.", reply_markup=kb([[("👤 Profil", "profile"), BACK]]))
+    for a in ADMIN_IDS:          # tartib uchun: admin ko'radi va kerak bo'lsa o'chiradi
+        if a != p["user_id"] and new != p["motto"]:
+            await game.notify(msg.bot, a, f"🗣 <b>{esc(p['gang'])}</b> ({esc(p['name'])}) yangi shior yozdi:\n<blockquote>{esc(new)}</blockquote>",
+                              kb([[("🗑 O'chirish", f"mottodel:{p['user_id']}"), ("👤 Kartasi", f"ap:{p['user_id']}:view")]]))
+
+
+@router.callback_query(F.data == "mottox")
+async def cb_motto_remove(cb: CallbackQuery, player, state: FSMContext):
+    await db.run("UPDATE players SET motto='' WHERE user_id=?", player["user_id"])
+    await alert(cb, "🗑 Shior olib tashlandi.")
+    await cb_motto(cb, player, state)
+
+
+@router.callback_query(is_admin, F.data.regexp(r"^mottodel:\d+$"))
+async def cb_motto_moderate(cb: CallbackQuery):
+    uid = int(cb.data[9:])
+    if await db.change("UPDATE players SET motto='' WHERE user_id=? AND motto!=''", uid):
+        await game.notify(cb.bot, uid, "🗑 Admin shioringizni o'chirdi. Iltimos, odobli shior yozing.")
+    await show(cb, "🗑 Shior o'chirildi.", [[("👤 Kartasi", f"ap:{uid}:view"), ("🛠 Admin panel", "adm")]])
 
 
 # ------------------------------------------------------------------ nom almashtirish

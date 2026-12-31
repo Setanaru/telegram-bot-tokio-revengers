@@ -133,11 +133,12 @@ async def pack_page(cb, uid, key):
                   f"• ⏳ daromad {INCOME_CAP_HOURS} emas, {VIP_CAP_HOURS} soatgacha to'planadi",
                   f"• 🎁 har kuni {game.money(VIP_DAILY_YUAN)} va {VIP_DAILY_FOOD} 🍙 sovg'a" + (f" (keyingisi {game.left(gift)}dan keyin)" if vip and gift > 0 else ""),
                   "• ✨ butun bot va guruhdagi /status premium emojilar bilan",
-                  "• 🎖 VIP unvonlar va 🎭 ism yonida belgi\n"]
+                  "• 🎖 VIP unvonlar va 🎭 ism yonida belgi",
+                  "• 🗣 sardor shiori: /status da turadi, jangda yutsangiz, to'dangiz uni hayqiradi\n"]
         if vip:
             lines.insert(-1, f"• Premium emojilaringiz hozir {'o`chiq' if p['premium_off'] else 'yoniq'}")
             rows = [[("⏳ VIP sovg'a" if gift > 0 else "🎁 VIP sovg'a", "vd"), ("🎭 Belgi", "badge"), ("🎖 Unvon", "titles")],
-                    [("🖼 Rasm", "pm"), ("✏️ Nom", "rename"), (f"✨ Emoji {'⏸' if p['premium_off'] else '✅'}", "premsw")]]
+                    [("🗣 Shior", "motto"), ("🖼 Rasm", "pm"), ("✏️ Nom", "rename")], [(f"✨ Emoji {'⏸' if p['premium_off'] else '✅'}", "premsw")]]
     lines += ["<b>Obuna bilan darrov beriladi:</b>" if key == "vip30" else "<b>Ichida:</b>"] + [f"• {x}" for x in pack_parts(key)]
     if pk.get("girls"):
         lines += ["\n<b>Kim chiqishi mumkin</b> (ehtimoli):"] + [f"• {girls.name(k)} — {girls.skill(k)} · {c:.0f}%" for k, c in girls.odds(await girls.missing(uid)).items()]

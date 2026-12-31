@@ -835,6 +835,7 @@ MIGRATIONS = [
     ("territories", "garrison", "TEXT NOT NULL DEFAULT ''"),       # Don hududini egallagan bosqinchi: {"inv", "don", "city", "units"}
     ("players", "hero_rolls", "INTEGER NOT NULL DEFAULT 0"),     # premium personajni aylantirish huquqi
     ("players", "girl_rolls", "INTEGER NOT NULL DEFAULT 0"),     # support girl'ni aylantirish huquqi
+    ("players", "motto", "TEXT NOT NULL DEFAULT ''"),            # sardor shiori (VIP vaqtida ko'rinadi)
     ("players", "save", "INTEGER NOT NULL DEFAULT 0"),           # support girl'lar bergan xarajat chegirmasi, %
     ("territories", "weak_pct", "INTEGER NOT NULL DEFAULT 0"),    # razvedka zaiflashtirgan himoya, %
     ("territories", "weak_until", "INTEGER NOT NULL DEFAULT 0"),      # egasiz ko'chadagi mahalliy to'daning qolgan foizi

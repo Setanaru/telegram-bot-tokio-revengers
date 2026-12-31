@@ -141,6 +141,11 @@ def is_vip(p) -> bool:
     return bool(p) and (p.get("vip_until") or 0) > now()
 
 
+def motto(p) -> str:
+    """Sardor shiori iqtibosda, qalin harfda. VIP tugasa ko'rinmaydi, qayta olinsa o'zi qaytadi."""
+    return f"<blockquote><b>«{esc(p['motto'])}»</b></blockquote>" if is_vip(p) and p["motto"] else ""
+
+
 async def pack_bought(uid, key) -> bool:
     """Bir martalik pack olinganmi yoki tasdiq kutyaptimi."""
     return bool(await db.val("SELECT 1 FROM orders WHERE user_id=? AND pack=? AND status IN ('approved','pending')",
@@ -1586,6 +1591,10 @@ async def resolve_attack(bot, aid):
             lines.append(f"💰 O'lja: {money(loot)} va {food_str(floot)}")
     if dmg_new > t["damage"]:
         lines.append(f"🏚 Jangda ko'cha zarar ko'rdi: {dmg_new}% vayron. Tuzatilmaguncha daromad kam bo'ladi.")
+
+    hero = def_p if w == D else None if chief["alias"] and not crowned else chief["p"]      # niqobdagi sardorni shiori fosh qilmasin
+    if (st or repelled) and hero and (cry := motto(hero)):
+        lines += ["", f"🗣 <b>{esc(hero['gang'])}</b> bir ovozdan hayqirdi:", cry]
 
     from . import book
     leaders = [(i, h) for i, team in enumerate(teams) for a in team for h in a["h"]] + [(D, boss)]

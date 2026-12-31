@@ -526,6 +526,7 @@ VIP_TITLES = ["🐉 Ajdaho", "🌑 Tun hukmdori", "⚡ Chaqmoq", "🐺 Yolg'iz b
               "🔥 Olovli musht", "🌸 Sakura egasi", "🏍 Yo'l qiroli", "🦅 Osmon lochini", "💀 O'lim elchisi", "💎 Oltin afsona"]
 MEDIA_VIDEO_SEC = 60     # profil videosi ko'pi bilan shuncha soniya
 RENAME_PRICE = 500       # nom almashtirish narxi (VIP obunada bepul, packlarda 1 martalik)
+MOTTO_LEN = (3, 80)      # sardor shiorining uzunligi, belgi
 RENAME_VIP_HOURS = 24    # VIP obunada bepul almashtirish oralig'i
 # Boshlang'ich profil belgilari. Keyin ro'yxatni admin yuritadi: /admin → 🎭 Profil belgilari
 VIP_BADGES = ["👑", "🔥", "⚡", "🐉", "🐺", "🦅", "🌸", "💀", "🗡", "🎭"]

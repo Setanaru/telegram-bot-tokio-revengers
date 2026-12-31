@@ -286,11 +286,11 @@ TOPICS = {
     "vip": ("💎 VIP va packlar",
         "To'lov kartaga qilinadi: 💎 VIP do'kon → pack → pulni o'tkazing → chek rasmini yuboring. Admin tasdiqlagach, pack o'zi keladi.\n\n" + pack_text()
         + f"\n\nBoshlang'ich packdan boshqasini xohlagancha qayta olsa bo'ladi. Muddati tugamagan packni qayta olsangiz, faqat mukofotlari beriladi, muddat uzaytirilmaydi. 1-toifa hudud uchun joyingiz bo'lmasa, u 🗺 Hududlar sahifasida kutib turadi. Pack himoyasi birovga yoki egasiz ko'chaga hujum qilsangiz yechiladi, Don hududini saqlamaydi.\n\n<b>👑 VIP obuna imkoniyatlari</b>\n• Ko'chalardan +{pct(VIP_INCOME_BONUS)} pul va oziq\n• Daromad {VIP_CAP_HOURS} soatgacha to'planadi (oddiy: {INCOME_CAP_HOURS})\n"
-        f"• Har kuni {VIP_DAILY_YUAN} ¥ va {VIP_DAILY_FOOD} 🍙\n• ✨ Premium emojilar, 🎖 unvon, 🎭 belgi\n• ✏️ Nomni {RENAME_VIP_HOURS} soatda bir marta bepul almashtirish",
+        f"• Har kuni {VIP_DAILY_YUAN} ¥ va {VIP_DAILY_FOOD} 🍙\n• ✨ Premium emojilar, 🎖 unvon, 🎭 belgi\n• 🗣 Sardor shiori: /status da turadi, jangda yutsangiz, to'dangiz uni hayqiradi\n• ✏️ Nomni {RENAME_VIP_HOURS} soatda bir marta bepul almashtirish",
         [("💎 VIP do'kon", "vip")]),
     "prof": ("👤 Profil va guruh",
         "<b>👤 Profil</b>\n• 🖼 Rasm yoki video: 🥈 Kumush pack — rasm, 🥇 Oltin va 👑 VIP obuna — rasm va video "
-        f"({MEDIA_VIDEO_SEC} soniyagacha)\n• 🎖 Unvon va 🎭 belgi — VIP obunada\n• ✏️ Ism yoki to'da nomini almashtirish: {RENAME_PRICE} ¥, packlarda bepul almashtirish bor\n\n"
+        f"({MEDIA_VIDEO_SEC} soniyagacha)\n• 🎖 Unvon, 🎭 belgi va 🗣 shior — VIP obunada\n• ✏️ Ism yoki to'da nomini almashtirish: {RENAME_PRICE} ¥, packlarda bepul almashtirish bor\n\n"
         "<b>💬 Guruhda</b>\n• /status — profilingiz. Birovning xabariga javob qilib yozsangiz, uning profili chiqadi. Guruhda odamlaringiz, hududlaringiz, mashg'ulotingiz, mototsikl va kuchingiz ko'rinmaydi\n• /top — reyting. Masalan: <code>/top daraja</code>, <code>/top boylik</code>, <code>/top kuch</code>\n\n"
         "<b>🤖 Botda</b>\n• /menu — bosh menyu\n• /help — shu qo'llanma\n• /promo KOD — promokod\n\n🔔 Mayda xabarlarni ⚙️ Yana bo'limida o'chirish mumkin. Hujum xabari doim keladi.",
         [("👤 Profil", "profile"), ("⚙️ Yana", "more")]),

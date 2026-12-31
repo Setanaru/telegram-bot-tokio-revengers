@@ -303,7 +303,7 @@ async def status_text(uid, public=False):
         text += "\n🏆 " + ", ".join(f"{c['season']}-mavsum {'🥇🥈🥉'[c['place'] - 1]}" for c in champ[-5:])
     if p["betrayals"] and ALLIANCE_ON:
         text += f"\n🗡 Xiyonatlar: {p['betrayals']}"
-    return text
+    return text + (f"\n{cry}" if (cry := game.motto(p)) else "")
 
 
 @router.message(Command("status"), F.chat.type.in_({"group", "supergroup"}))

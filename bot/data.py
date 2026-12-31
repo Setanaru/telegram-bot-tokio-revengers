@@ -5,7 +5,7 @@ import os
 # --- Jangchilar -----------------------------------------------------------
 # Muvozanat: bir xil pulga olingan qo'shinlar taxminan teng, g'olibni ustunlik aylanasi hal qiladi (arzonini ko'paytirish foyda bermaydi)
 UNITS = {
-    "talaba":    {"name": "Talaba",          "emoji": "🎒", "atk": 15, "hp": 100, "def": 35, "agi": 25, "price": 125, "price_hi": 150, "food": 40},
+    "talaba":    {"name": "Talaba",          "emoji": "🎒", "atk": 20, "hp": 130, "def": 40, "agi": 25, "price": 125, "price_hi": 150, "food": 40},
     "bezori":    {"name": "Ko'cha bezorisi", "emoji": "👊", "atk": 30, "hp": 190, "def": 45, "agi": 15, "price": 200, "price_hi": 230, "food": 60},
     "mopedchi":  {"name": "Mopedchi",        "emoji": "🛵", "atk": 40, "hp": 260, "def": 30, "agi": 40, "price": 300, "price_hi": 330, "food": 80},
     "kaltakchi": {"name": "Kaltakchi",       "emoji": "🏏", "atk": 58, "hp": 350, "def": 50, "agi": 10, "price": 400, "price_hi": 440, "food": 100},

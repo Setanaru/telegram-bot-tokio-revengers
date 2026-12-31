@@ -6,7 +6,7 @@ from aiogram import F, Router
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 
-from .. import book, db, don, game, heroes, invasion, kisaki, progress, raiders, season
+from .. import book, db, don, game, heroes, invasion, progress, raiders, season
 from .. import msg as msg_
 from ..data import *  # noqa: F401,F403
 from ..progress import day_key
@@ -168,8 +168,7 @@ async def cb_don(cb: CallbackQuery, player, state: FSMContext):
         lines += [f"🐍 <b>{esc(hq['name'])}</b>ni <b>Kisaki</b> xiyonat bilan egalladi!" if held.get("kis") else f"🥷 <b>{esc(hq['name'])}</b>ni bosqinchi <b>{esc(held['don'])}</b> ({esc(held['city'])}) egallab turibdi!",
                   f"👥 Himoyasida: <b>{num(sum(held['units'].values()))} kishi</b>",
                   "\nTokioning Doni yo'q. Ularni yengib, chorrahani ozod qilgan sardor yangi Don bo'ladi.\n"
-                  "Urushda yiqilganlar o'rniga yangisi kelmaydi: navbatma-navbat hujum qilib charchatish" + (" yoki ittifoq bilan birga urish" if ALLIANCE_ON else "") + " mumkin."
-                  + ("\n🥷 Urush boshlanguncha Kisakiga <b>har soatda yangi odamlar qo'shilyapti</b>!" if held.get("kis") and kisaki.growing() else "")]
+                  "Urushda yiqilganlar o'rniga yangisi kelmaydi: navbatma-navbat hujum qilib charchatish" + (" yoki ittifoq bilan birga urish" if ALLIANCE_ON else "") + " mumkin."]
         war = await game.war_enabled()
         rows.append(([("⚔️ OZOD QILISH!", f"ac:{hq['id']}:0:0:0:0")] if war else []) + [("🕵️ Josus yuborish", f"spv:{hq['id']}")])
         if not war:

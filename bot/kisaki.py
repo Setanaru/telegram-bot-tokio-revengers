@@ -653,16 +653,11 @@ async def income(t) -> tuple:
     return await game.grab_income(t)
 
 
-def growing() -> bool:
-    """Kisakiga hozir har soat odam qo'shilyaptimi."""
-    return KIS_MORE_AT <= now() < KIS_MORE_AT + KIS_MORE_HOURS * 3600
-
-
 @db.whole
 async def reinforce(hq) -> None:
-    """Belgilangan kuni har soat boshida taxtdagi Kisakiga odam qo'shiladi. Bot o'chib turgan soatlarniki yonganda birdan keladi."""
+    """Belgilangan kuni har soat boshida taxtdagi Kisakiga odam qo'shiladi, o'yinchilarga aytilmaydi. Bot o'chib turgan soatlarniki yonganda birdan keladi."""
     due, had = (now() - KIS_MORE_AT) // 3600 + 1, int(await db.get_setting("kis_more", 0) or 0)
-    if not growing() or due <= had:
+    if not had < due <= KIS_MORE_HOURS:
         return
     g = game.garrison(hq)
     units = g["units"] | {u: g["units"].get(u, 0) + n * (due - had) for u, n in KIS_MORE.items()}

@@ -540,6 +540,9 @@ async def check_goods():
         if not v[5] or MUTED.get((uid, src), 0) > time.time():
             continue
         free = v[5] if src not in GOODS_OK else v[5] - v[1] if src in ("recruit", "bike") else 0
+        if free > 0 and src in ("recruit", "bike"):         # support girl chegirmasi bilan olgan — tekin emas
+            cut = await db.val("SELECT save FROM players WHERE user_id=?", uid) or 0
+            free = int(v[5] * (100 - cut) / 100) - v[1]
         if free <= 0:
             continue
         found.add((uid, src))

@@ -375,6 +375,7 @@ CASINO_STAKES = (100, 200, 300, 500, 700, 1000)
 # --- o'yinli sovg'a (giveaway.py)
 GIFT_HOURS = (6, 12, 24, 46)      # muddati; 47 soatdan oshsa, Telegram xabarni o'chirishga ruxsat bermaydi
 GIFT_ALIKE_MAX = 3               # ko'rinishi bir xil telefon shundan ko'p odamda bo'lsa, shubha qilinmaydi: keng tarqalgan model
+GIFT_MAIN_GAP = 0.7                # ikkinchi akkaunt obro'si birinchisinikining shuncha qismidan ko'p bo'lsa, qaysi biri asosiyligi aytilmaydi
 # --- Kisaki 🐍 (kisaki.py): kuchlilarga yashirin yordam, Donga fitna va xiyonat ------
 KIS_ACTIVE_DAYS = 3               # shuncha kundan beri kirmaganlarga taklif bormaydi
 KIS_OFFER_H = 12                  # taklif shuncha soat turadi, keyin navbatdagi kuchliga yuboriladi

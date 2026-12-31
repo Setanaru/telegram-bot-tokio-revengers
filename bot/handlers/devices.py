@@ -8,9 +8,10 @@ from aiogram.types import CallbackQuery
 from .. import device
 from ..config import ADMIN_IDS
 from ..staff import Can
-from ..ui import alert, show, toast
+from ..ui import alert, cut, show, toast
 
 router = Router()
+SHOWN = 8        # bitta sahifada ko'pi bilan shuncha akkaunt (xabar sig'ishi uchun)
 ADM = ("🛠 Admin panel", "adm")
 
 
@@ -26,28 +27,39 @@ async def twins_page(me, page=0, checked=False) -> tuple:
         rows += [(f"↩️ {i}-ni qaytarish", f"adm_gw:un:{device.key(g)}")] if checked else [(f"📱 {i}", f"adm_gw:d:{i}"), (f"✅ {i}", f"adm_gw:ok:{device.key(g)}")]
     if all_:
         text.append("↩️ Qaytarsangiz, qurilma yana asosiy ro'yxatda turadi." if checked else
-                    "🔴 aynan bitta telefon\n🟡 juda o'xshash telefon, aniq dalil emas\n\n📱 — akkauntlar kartasi\n✅ — tekshirdim, ro'yxatdan olinsin. Shu telefonga yangi akkaunt qo'shilsa, yana chiqadi.")
+                    "🔴 aynan bitta telefon\n🟡 juda o'xshash telefon, aniq dalil emas\n\n📱 — akkauntlarni solishtirish\n✅ — tekshirdim, ro'yxatdan olinsin. Shu telefonga yangi akkaunt qo'shilsa, yana chiqadi.")
     nav = ([("◀️", f"adm_gw:{go}:{page - 1}")] if page else []) + ([("▶️", f"adm_gw:{go}:{page + 1}")] if (page + 1) * per < len(all_) else [])
     w = 2 if checked else 4
     more = [("🕵️ Hamma qurilmalar", "adm_gw:tw")] if checked else [(f"🗂 Tekshirilgan ({old})", "adm_gw:old")] if old else []
     return "\n\n".join(text), [*(rows[i:i + w] for i in range(0, len(rows), w)), nav, more, [("🎮 O'yinli sovg'a", "adm_gw"), ("🎰 Kazino", "adm_cz"), ADM] if me in ADMIN_IDS else [("🚫 Bloklash", "st_ban"), ADM]]
 
 
-async def device_page(me, n) -> tuple:
+async def device_page(me, n=0, k="") -> tuple:
+    """Bitta qurilma: akkauntlarining holati yonma-yon, qaysi biri 2-akkaunt ekanini aniqlash uchun. n — ro'yxatdagi raqami yoki k — belgisi."""
     all_ = await device.groups(viewer=me)
-    if not 1 <= n <= len(all_):
+    g = next((g for g in all_ + await device.groups(True, me) if device.key(g) == k), None) if k else all_[n - 1] if 1 <= n <= len(all_) else None
+    if not g:
         return await twins_page(me)
-    sure, kind, users = all_[n - 1]
-    text, btn = await device.block(f"{'🔴' if sure else '🟡'} <b>{n}. 📱 {kind}</b> — {len(users)} ta akkaunt birga", users)
-    return text + ("\n\nAynan bitta telefon." if sure else "\n\nJuda o'xshash telefon, aniq dalil emas."), [
-        [("✅ Tekshirdim, yopish", f"adm_gw:ok:{device.key(all_[n - 1])}")], *([b] for b in device.cards(btn, me)), [("🕵️ Hamma qurilmalar", "adm_gw:tw"), ADM]]
+    sure, kind, users = g
+    got = [p for u in users[:SHOWN] if (p := await device.facts(u))]
+    text = [f"{'🔴' if sure else '🟡'} <b>📱 {kind}</b> — {len(users)} ta akkaunt birga\n" + ("Aynan bitta telefon." if sure else "Juda o'xshash telefon, aniq dalil emas.")]
+    text += [f"{i}. {device.profile(p)}" for i, p in enumerate(got, 1)] + ["\n".join(x) for x in [await device.ties(users)] if x] + list(filter(None, [device.verdict(got)]))
+    if len(users) > SHOWN:
+        text.append(f"… yana {len(users) - SHOWN} ta akkaunt")
+    btn = device.cards([(cut(f"{'🚫' if p['banned'] else '👤'} {i}. {p['gang']}"), f"ap:{p['user_id']}:view") for i, p in enumerate(got, 1)], me)
+    return "\n\n".join(text), [*(btn[i:i + 2] for i in range(0, len(btn), 2)), [("✅ Tekshirdim, yopish", f"adm_gw:ok:{device.key(g)}")] if g in all_ else [],
+                                [("🕵️ Hamma qurilmalar", "adm_gw:tw"), ADM]]
 
 
-@router.callback_query(Can("ban"), F.data.regexp(r"^adm_gw:((tw|old)(:\d{1,4})?|d:\d{1,4})$"))
+@router.callback_query(Can("ban"), F.data.regexp(r"^adm_gw:((tw|old)(:\d{1,4})?|d:\d{1,4}|k:[0-9a-f]{10})$"))
 async def cb_devices(cb: CallbackQuery, state: FSMContext):
     await state.clear()
     _, act, arg = (cb.data.split(":") + [""])[:3]
-    me, n = cb.from_user.id, int(arg or 0)
+    me = cb.from_user.id
+    if act == "k":
+        await show(cb, *await device_page(me, k=arg))
+        return
+    n = int(arg or 0)
     await show(cb, *(await device_page(me, n) if act == "d" else await twins_page(me, n, act == "old")))
 
 

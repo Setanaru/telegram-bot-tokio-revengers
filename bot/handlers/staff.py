@@ -202,13 +202,18 @@ async def cb_ban(cb: CallbackQuery, state: FSMContext):
                grid([(cut(f"{i}. {p['gang']}"), f"st_ban:{p['user_id']}") for i, p in enumerate(rows, 1)]) + [[(f"🕵️ Bir qurilmadagilar ({twins})", "adm_gw:tw")], [("🛠 Admin panel", "adm")]])
 
 
-async def ban_view(uid) -> tuple:
-    p = await game.get_player(uid)
+async def ban_view(uid, me) -> tuple:
+    p = await device.facts(uid)
     if not p:
         return "O'yinchi topilmadi.", [[("⬅️ Orqaga", "st_ban")]]
-    return (f"👤 <b>{esc(p['gang'])}</b> ({esc(p['name'])})\n🆔 <code>{uid}</code>" + (f"  @{esc(p['username'])}" if p["username"] else "")
-            + f"\n🕒 Oxirgi faollik: {game.left(game.now() - p['last_seen'])} oldin\n\n" + ("⛔ <b>Bloklangan</b>" if p["banned"] else "✅ Bloklanmagan"),
-            [[("✅ Blokdan chiqarish", f"st_ban:{uid}:0") if p["banned"] else ("🚫 Bloklash", f"st_ban:{uid}:1")], [("🕵️ Qurilmalar", "adm_gw:tw"), ("⬅️ Orqaga", "st_ban"), ("🛠 Admin panel", "adm")]])
+    # to'liq holati faqat 2-akkauntlikda gumon qilinganda ko'rinadi: yordamchi raqiblarini kuzatib o'tirmasin
+    twins = [g for g in await device.groups(viewer=me) + await device.groups(True, me) if uid in g[2]]
+    info = device.profile(p) if twins else (f"<b>{esc(p['gang'])}</b> ({esc(p['name'])})\n🆔 <code>{uid}</code>" + (f"  @{esc(p['username'])}" if p["username"] else "")
+                                           + f"\n🕒 Oxirgi faollik: {game.left(game.now() - p['last_seen'])} oldin")
+    return (f"👤 {info}\n\n" + ("⛔ <b>Bloklangan</b>" if p["banned"] else "✅ Bloklanmagan"),
+            [[("✅ Blokdan chiqarish", f"st_ban:{uid}:0") if p["banned"] else ("🚫 Bloklash", f"st_ban:{uid}:1")]]
+            + [[(f"🔍 Shu qurilmadagi {len(g[2])} ta akkaunt", f"adm_gw:k:{device.key(g)}")] for g in twins[:3]]
+            + [[("🕵️ Qurilmalar", "adm_gw:tw"), ("⬅️ Orqaga", "st_ban"), ("🛠 Admin panel", "adm")]])
 
 
 @router.message(Can("ban"), Admin.staff_ban, F.text, ~F.text.startswith("/"))
@@ -216,7 +221,7 @@ async def msg_ban(msg: Message, state: FSMContext):
     rows = await lookup(msg.text)
     if len(rows) == 1:
         await state.clear()
-        text, btn = await ban_view(rows[0]["user_id"])
+        text, btn = await ban_view(rows[0]["user_id"], msg.from_user.id)
         await msg.answer(text, reply_markup=kb(btn))
         return
     await msg.answer(found_text(rows), reply_markup=kb(grid([(cut(f"{i}. {p['gang']}"), f"st_ban:{p['user_id']}") for i, p in enumerate(rows, 1)]) + [[("🛠 Admin panel", "adm")]]))
@@ -236,4 +241,4 @@ async def cb_ban_one(cb: CallbackQuery, state: FSMContext):
             done = "bloklandi" if act == "1" else "blokdan chiqarildi"
             await log(me, f"{p['gang']}: {done}")
             await acts.did(cb.bot, me, "ban" if act == "1" else "free", p["gang"], uid, f"<b>{esc(p['gang'])}</b> {done}.", [[("👤 O'yinchi kartasi", f"ap:{uid}:view")]])
-    await show(cb, *await ban_view(uid))
+    await show(cb, *await ban_view(uid, me))

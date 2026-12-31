@@ -2,7 +2,7 @@
 import hashlib
 import json
 
-from . import db, game, msg
+from . import db, game, msg, progress
 from .config import ADMIN_IDS
 from .data import *  # noqa: F401,F403
 from .staff import STAFF, can
@@ -42,10 +42,49 @@ async def seen(bot, uid, dev, look, model, where) -> None:
             btn += [x for x in b if x not in btn]
     head = "🕵️ <b>Bitta qurilmadan bir necha akkaunt!</b>" if 1 in fresh.values() else "🕵️ <b>Qurilmasi juda o'xshash akkauntlar</b>"
     keys = [key(g) for g in await groups() if uid in g[2] and set(fresh) & set(g[2])][:4]
-    done = [[("✅ Tekshirdim, yopish", "adm_gw:x:" + ".".join(keys))]] if keys else []
+    done = [[("🔍 Solishtirish", f"adm_gw:k:{keys[0]}")], [("✅ Tekshirdim, yopish", "adm_gw:x:" + ".".join(keys))]] if keys else []
     crew = [u for u in STAFF if u not in ADMIN_IDS and can(u, "ban") and u not in {uid} | same | alike]        # o'zi shu telefonda bo'lsa, bilmaydi
     for a in [*ADMIN_IDS, *crew]:
         await msg.notify(bot, a, "\n\n".join([head, *text, f"<i>{where} aniqlandi. O'yinchilarga bu haqda aytilmadi.</i>"]), kb(done + [[x] for x in cards(btn[:8], a)] + [[("🕵️ Hamma qurilmalar", "adm_gw:tw")]]))
+
+
+async def facts(uid):
+    """Akkauntni solishtirish uchun ma'lumotlar. Qo'riqchilar joyi va himoya yozilmaydi: yordamchi admin ham o'yinchi. None — o'chirilgan."""
+    p = await game.get_player(uid)
+    return p and p | {
+        "men": await db.val("SELECT COUNT(*) FROM members WHERE owner_id=? AND secret=0", uid), "land": await game.territory_count(uid),
+        "crew": await db.val("SELECT COUNT(*) FROM heroes WHERE user_id=?", uid),
+        "paid": await db.val("SELECT COALESCE(SUM(price), 0) FROM orders WHERE user_id=? AND status='approved'", uid),
+        "casino": await db.one("SELECT COUNT(*) n, TOTAL(win - stake) d FROM casino WHERE user_id=?", uid)}
+
+
+def profile(p) -> str:
+    """Bitta akkauntning qisqa holati."""
+    return (f"<b>{esc(p['gang'])}</b> — {esc(p['name'])}" + (f", @{esc(p['username'])}" if p["username"] else "") + f" <code>{p['user_id']}</code>" + (" 🚫" if p["banned"] else "")
+            + f"\n🎖 {progress.level_of(p['xp'])}-daraja, {game.num(p['xp'])} obro'\n👥 {game.num(p['men'])} odam · 🏙 {p['land']} hudud · 🦸 {p['crew']} personaj"
+              f"\n💴 {game.money(p['yuan'] + p['safe'])} · 💳 to'lagan {game.num(p['paid'])} so'm" + (f"\n🎰 {p['casino']['n']} ta o'yin, {'+' if p['casino']['d'] > 0 else ''}{game.money(p['casino']['d'])}" if p["casino"]["n"] else "") +
+              f"\n📅 {progress.local(p['created'] or 0):%d.%m.%Y} da qo'shilgan · 🕒 {game.left(now() - p['last_seen'])} oldin kirgan")
+
+
+def verdict(all_) -> str:
+    """Qaysi biri asosiy akkauntga o'xshaydi: pul to'lagani, keyin obro'si ko'pi."""
+    if len(all_) < 2:
+        return ""
+    a, b, *_ = sorted(all_, key=lambda p: (-(p["paid"] > 0), -p["xp"], p["created"] or 0))
+    if (a["paid"] > 0) == (b["paid"] > 0) and b["xp"] >= a["xp"] * GIFT_MAIN_GAP:
+        return "🤔 Qaysi biri asosiy ekani aniq emas: bir nechtasi deyarli teng o'ynalgan. Bitta telefondagi aka-uka yoki do'st ham bo'lishi mumkin."
+    return (f"👑 <b>{esc(a['gang'])}</b> asosiy akkauntga o'xshaydi: " + ("pul to'lagan" if a["paid"] > b["paid"] == 0 else "obro'si eng ko'p")
+            + ". Qolgani 2-akkaunt bo'lishi mumkin.\n⚠️ Bu taxmin: bitta telefondan aka-uka ham o'ynashi mumkin.")
+
+
+async def ties(users) -> list:
+    """Akkauntlar orasidagi bog'liqlik: kim kimni taklif qilgan, bir-biriga hudud sotganmi."""
+    ids, nm = json.dumps(list(users)), {r["user_id"]: esc(r["gang"]) for r in await db.all("SELECT user_id, gang FROM players WHERE user_id IN (SELECT value FROM json_each(?))", json.dumps(list(users)))}
+    both = "IN (SELECT value FROM json_each(?))"
+    return [f"📨 <b>{nm[r['inviter']]}</b> taklif havolasi bilan <b>{nm[r['user_id']]}</b> kirgan" for r in await db.all(f"SELECT inviter, user_id FROM referrals WHERE inviter {both} AND user_id {both}", ids, ids)
+            if r["inviter"] in nm and r["user_id"] in nm] + [
+            f"🏙 <b>{nm[r['seller']]}</b> → <b>{nm[r['buyer']]}</b>: {r['n']} ta hudud, {game.money(r['price'])} (qiymati {game.money(r['value'])})"
+            for r in await db.all(f"SELECT seller, buyer, COUNT(*) n, SUM(price) price, SUM(value) value FROM sales WHERE seller {both} AND buyer {both} GROUP BY seller, buyer", ids, ids) if r["seller"] in nm and r["buyer"] in nm]
 
 
 async def closed_by(g) -> str:

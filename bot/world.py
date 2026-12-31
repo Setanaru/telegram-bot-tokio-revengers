@@ -317,6 +317,7 @@ async def startup(bot):
 async def tidy(bot):
     if not await db.val("SELECT 1 FROM players LIMIT 1"):       # faqat yangi bazada; keyin egasiz ko'chani admin ochadi
         await game.refill_pool()
+    await db.run("UPDATE players SET title='👹 Iblis' WHERE title LIKE '%Shayton'")         # unvon nomi almashdi
     # tinchlik vaqti sozlamada qisqartirilgan bo'lsa, eski janglardan bazada qolgani ham qisqaradi
     longest = now() + max(CAPTURE_SHIELD_MIN, DEFENDED_SHIELD_MIN) * 60
     await db.run("UPDATE territories SET shield_until=? WHERE shield_until>? AND id NOT IN (SELECT territory_id FROM sales WHERE at>?)",

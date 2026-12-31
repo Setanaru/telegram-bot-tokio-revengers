@@ -653,12 +653,30 @@ async def income(t) -> tuple:
     return await game.grab_income(t)
 
 
+def growing() -> bool:
+    """Kisakiga hozir har soat odam qo'shilyaptimi."""
+    return KIS_MORE_AT <= now() < KIS_MORE_AT + KIS_MORE_HOURS * 3600
+
+
+@db.whole
+async def reinforce(hq) -> None:
+    """Belgilangan kuni har soat boshida taxtdagi Kisakiga odam qo'shiladi. Bot o'chib turgan soatlarniki yonganda birdan keladi."""
+    due, had = (now() - KIS_MORE_AT) // 3600 + 1, int(await db.get_setting("kis_more", 0) or 0)
+    if not growing() or due <= had:
+        return
+    g = game.garrison(hq)
+    units = g["units"] | {u: g["units"].get(u, 0) + n * (due - had) for u, n in KIS_MORE.items()}
+    await db.run("UPDATE territories SET garrison=? WHERE id=?", json.dumps(g | {"units": units}), hq["id"])
+    await db.set_setting("kis_more", due)
+
+
 @db.whole
 async def rule(bot, s):
     """Kisaki taxtda: chorraha ozod bo'lsa, hikoya tugaydi."""
     await withdraw()
     hq = await game.get_hq()
     if (game.garrison(hq) or {}).get("kis"):
+        await reinforce(hq)
         return
     p = await game.get_player(hq["owner_id"]) if hq["owner_id"] else None
     if p:

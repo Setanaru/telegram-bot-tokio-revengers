@@ -400,6 +400,8 @@ KIS_MASKS = ("Qora Niqob", "Tungi Qarg'alar", "Kumush Ilon", "Qizil Chayon", "Ku
 KIS_TRIES = 3                     # Don shuncha urushda turib bersa, Kisaki qochadi
 KIS_BETRAY_MIN = 10               # yangi Don taxtda shuncha o'tiradi
 KIS_TURN = 0.25                   # xiyonatda har sherikning o'z odamlaridan shuncha qismi Kisaki tomonga o'tib, chorrahani qo'riqlaydi
+# bir martalik: 2027-01-01 00:00 dan 20:00 gacha (Toshkent) taxtdagi Kisakiga har soat boshida shuncha odam qo'shiladi (20 marta, jami 200)
+KIS_MORE_AT, KIS_MORE_HOURS, KIS_MORE = 1798743600, 20, {"kaltakchi": 6, "mopedchi": 4}
 KIS_THRONE_PART, KIS_THRONE_MIN = 0.15, 60      # o'z odamlariga qo'shimcha yig'adigani: shahar odamlarining shuncha ulushicha, kamida shuncha
 
 # --- Mavsum ---------------------------------------------------------------
@@ -522,7 +524,7 @@ VIP_INCOME_BONUS = 0.15   # VIP: hududlardan +15% yuan va oziq
 VIP_CAP_HOURS = 24        # VIP: daromad 12 emas, 24 soatgacha to'planadi
 VIP_DAILY_YUAN = 200      # VIP: kunlik sovg'a
 VIP_DAILY_FOOD = 200
-VIP_TITLES = ["🐉 Ajdaho", "🌑 Tun hukmdori", "⚡ Chaqmoq", "🐺 Yolg'iz bo'ri", "👹 Shayton", "🗡 Soya qotili",
+VIP_TITLES = ["🐉 Ajdaho", "🌑 Tun hukmdori", "⚡ Chaqmoq", "🐺 Yolg'iz bo'ri", "👹 Iblis", "🗡 Soya qotili",
               "🔥 Olovli musht", "🌸 Sakura egasi", "🏍 Yo'l qiroli", "🦅 Osmon lochini", "💀 O'lim elchisi", "💎 Oltin afsona"]
 MEDIA_VIDEO_SEC = 60     # profil videosi ko'pi bilan shuncha soniya
 RENAME_PRICE = 500       # nom almashtirish narxi (VIP obunada bepul, packlarda 1 martalik)

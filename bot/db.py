@@ -13,7 +13,7 @@ from contextvars import ContextVar
 
 import aiosqlite
 
-from .data import BIKES, DON_STREET, FAMOUS, STREETS, TIER_SHARE, UNITS
+from .data import BIKES, BOSS_FULL, DON_STREET, FAMOUS, STREETS, TIER_SHARE, UNITS
 
 log = logging.getLogger(__name__)
 
@@ -277,6 +277,9 @@ async def each(name, rows, job, spare=None, key="id"):
                     log.exception("%s %s: zaxira yo'li ham chiqmadi", *k)
 
 
+BOSS: set = set()         # ♾ cheksiz rejimdagi bosh admin hisoblari (boss.py): kunlik cheklovsiz, reytingsiz
+
+
 async def _install_watch():
     """Vaqtinchalik (TEMP) triggerlar: faqat shu ulanishda yashaydi, baza faylining tuzilishiga tegmaydi."""
     raw = conn._conn
@@ -296,9 +299,11 @@ async def _install_watch():
     # safe va ombor ham qo'shib hisoblanadi: o'z pulini safega solish — daromad emas
     await conn.executescript(f"""
         CREATE TEMP TRIGGER w_player AFTER UPDATE ON main.players
-        WHEN {d('yuan', 'safe')}!=0 OR {d('food', 'stock')}!=0 OR NEW.xp!=OLD.xp OR {bikes}>0
+        WHEN NEW.boss=0 AND OLD.boss=0 AND ({d('yuan', 'safe')}!=0 OR {d('food', 'stock')}!=0 OR NEW.xp!=OLD.xp OR {bikes}>0)
         BEGIN SELECT w_ev(NEW.user_id, {d('yuan', 'safe')}, {d('food', 'stock')}, NEW.xp-OLD.xp, {bikes}); END;
-        CREATE TEMP TRIGGER w_member AFTER INSERT ON main.members
+        CREATE TEMP TRIGGER w_boss AFTER UPDATE ON main.players WHEN NEW.boss=1 AND (NEW.yuan!={BOSS_FULL} OR NEW.food!={BOSS_FULL})
+        BEGIN UPDATE players SET yuan={BOSS_FULL}, food={BOSS_FULL} WHERE user_id=NEW.user_id; END;
+        CREATE TEMP TRIGGER w_member AFTER INSERT ON main.members WHEN NOT EXISTS (SELECT 1 FROM main.players WHERE user_id=NEW.owner_id AND boss=1)
         BEGIN SELECT w_ev(NEW.owner_id, 0, 0, 0, {price}); END;
         CREATE TEMP TRIGGER w_seq AFTER DELETE ON main.members
         BEGIN UPDATE member_seq SET last=OLD.id WHERE last<OLD.id; END;
@@ -836,6 +841,7 @@ MIGRATIONS = [
     ("players", "hero_rolls", "INTEGER NOT NULL DEFAULT 0"),     # premium personajni aylantirish huquqi
     ("players", "girl_rolls", "INTEGER NOT NULL DEFAULT 0"),     # support girl'ni aylantirish huquqi
     ("players", "motto", "TEXT NOT NULL DEFAULT ''"),            # sardor shiori (VIP vaqtida ko'rinadi)
+    ("players", "boss", "INTEGER NOT NULL DEFAULT 0"),           # ♾ cheksiz rejim: pul tugamaydi, reytinglarda ko'rinmaydi (boss.py)
     ("players", "save", "INTEGER NOT NULL DEFAULT 0"),           # support girl'lar bergan xarajat chegirmasi, %
     ("territories", "weak_pct", "INTEGER NOT NULL DEFAULT 0"),    # razvedka zaiflashtirgan himoya, %
     ("territories", "weak_until", "INTEGER NOT NULL DEFAULT 0"),      # egasiz ko'chadagi mahalliy to'daning qolgan foizi
@@ -881,6 +887,8 @@ async def init(path: str):
     _fresh.clear()
     _after.clear()
     await _install_watch()
+    BOSS.clear()
+    BOSS.update([r["user_id"] for r in await all("SELECT user_id FROM players WHERE boss=1")])
 
 
 async def fill_tiers():

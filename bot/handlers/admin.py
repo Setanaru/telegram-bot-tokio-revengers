@@ -9,7 +9,7 @@ from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, FSInputFile, Message
 
-from .. import bank, clash, db, demote, discount, festival, flash, game, girls, heroes, news, progress, raiders, season, staff, stroll, warplan, world
+from .. import bank, boss, clash, db, demote, discount, festival, flash, game, girls, heroes, news, progress, raiders, season, staff, stroll, warplan, world
 from .. import msg as msg_
 from ..config import ADMIN_IDS
 from ..data import *  # noqa: F401,F403
@@ -93,8 +93,28 @@ async def section(k) -> tuple:
                  "🔧 Texnik ishlar: " + ("<b>YONIQ</b> — o'yinchilar kira olmaydi" if maint else "o'chiq")]
         btn = [("📢 Obuna", "adm_subs"), ("🖼 Rasmlar", "adm_hp"), ("✨ Emoji", "adm_prem"), ("🎭 Belgilar", "adm_badge"), (f"🔵 Effekt {onoff(flash.enabled)}", "adm_flash"),
                (f"🔴 Jonli {onoff(clash.enabled)}", "adm_clash"), ("👮 Yordamchilar" + (f" ({len(staff.STAFF)})" if staff.STAFF else ""), "adm_st"),
-               ("🔧 Texnik ❗" if maint else "🔧 Texnik ish", "adm_maint"), ("♻️ Mavsum", "adm_season")]
+               ("🔧 Texnik ❗" if maint else "🔧 Texnik ish", "adm_maint"), ("♻️ Mavsum", "adm_season"), ("♾ Cheksiz rejim", "adm_boss")]
     return f"<b>{SECTIONS[k][0]}</b>\n\n" + "\n".join(lines), rows + grid(btn) + [[last]]
+
+
+@router.callback_query(F.data.in_({"adm_boss", "adm_boss:1", "adm_boss:0"}))
+async def cb_boss(cb: CallbackQuery):
+    """♾ Faqat tugmani bosgan bosh adminning o'z hisobi."""
+    uid, act = cb.from_user.id, cb.data.partition(":")[2]
+    if not await game.get_player(uid):
+        await alert(cb, "Avval o'yinda ro'yxatdan o'ting: /start")
+        return
+    if act == "0" and await boss.busy(uid):
+        await alert(cb, "Personajingiz hujumda yoki chegarada. U qaytgach o'chiring.")
+        return
+    if act and await (boss.on if act == "1" else boss.off)(uid):
+        await log(uid, "Cheksiz rejim " + ("yoqildi" if act == "1" else "o'chirildi"))
+    now_on = (await game.get_player(uid))["boss"]
+    await show(cb, f"♾ <b>Cheksiz rejim</b> — {'yoniq ✅' if now_on else 'o‘chiq ⏸'}\n\nFaqat sizning hisobingizga ta'sir qiladi:\n"
+               f"💴 Yuan va 🍙 oziq tugamaydi\n👑 VIP doimiy, {MAX_PLAYER_LEVEL}-daraja\n🦸 Hamma premium personaj va 🎀 support girl\n🥷 {BOSS_PASS} ta maxsus josus va nom almashtirish\n"
+               "🎟 Ish, arena, poyga, ko'cha va kazinoda kunlik cheklov yo'q\n\n🙈 Hech bir reytingda ko'rinmaysiz, o'yinchilar mukofotidan ulush ham olmaysiz.\n\n"
+               + ("O'chirsangiz, avvalgi pulingiz, darajangiz va personajlaringiz qaytadi." if now_on else "Hozirgi holatingiz saqlab qo'yiladi: o'chirsangiz, qaytadi."),
+               [[("⏸ O'chirish", "adm_boss:0") if now_on else ("♾ Yoqish", "adm_boss:1")], [("⬅️ Sozlamalar", "adm_g:set")]])
 
 
 @router.callback_query(F.data.startswith("adm_g:"))

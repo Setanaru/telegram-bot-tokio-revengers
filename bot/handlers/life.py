@@ -123,10 +123,11 @@ async def cb_mission_start(cb: CallbackQuery, player):
 async def cb_arena(cb: CallbackQuery, player, note=""):
     p = await game.get_player(player["user_id"])
     used = await progress.today(p["user_id"], "arena")
-    rank = await db.val("SELECT COUNT(*)+1 FROM players WHERE arena>? AND banned=0", p["arena"])
+    rank = await db.val("SELECT COUNT(*)+1 FROM players WHERE arena>? AND banned=0 AND boss=0", p["arena"])
+    place = "reytingda ko'rinmaydi" if p["boss"] else f"{rank}-o'rin"
     text = ("🥊 <b>Arena</b>\n\nUrush bo'lmasa ham jang bor! Eng kuchli "
             f"{ARENA_SQUAD} yigitingiz o'zingizga teng raqib bilan sinashadi. Hech kim o'lmaydi va yaralanmaydi.\n\n"
-            f"📈 Reyting: <b>{p['arena']}</b> ({rank}-o'rin)\n🎟 Bugun: {used}/{ARENA_DAILY}\n"
+            f"📈 Reyting: <b>{p['arena']}</b> ({place})\n🎟 Bugun: {used}/{ARENA_DAILY}\n"
             f"🏆 G'alaba: {ARENA_WIN[0]}¥ {ARENA_WIN[1]}✨   Mag'lubiyat: {ARENA_LOSE[0]}¥ {ARENA_LOSE[1]}✨" + note)
     rows = [[("🥊 Jang!", "arenago")]] if used < ARENA_DAILY else []
     await show(cb, text, rows + [[("🏆 Arena reytingi", "top:a"), BACK]])

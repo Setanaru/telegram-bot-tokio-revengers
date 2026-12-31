@@ -120,7 +120,7 @@ async def game_page() -> str:
     keys = [k for k, v in watch.GAINS.items() if v[1] == "earn"]
     used = await db.all(f"SELECT src, COUNT(DISTINCT user_id) c FROM flow WHERE hour>? AND n>0 AND src IN ({','.join('?' * len(keys))}) GROUP BY src ORDER BY c DESC", ts // HOUR - 7 * 24, *keys)
     don = await game.get_player((await game.get_hq())["owner_id"] or 0)
-    tops = await db.all("SELECT p.gang, SUM(c.n) n FROM counters c JOIN players p ON p.user_id=c.user_id WHERE c.event='battle_win' AND c.period>=? AND c.period LIKE 'd:%' "
+    tops = await db.all("SELECT p.gang, SUM(c.n) n FROM counters c JOIN players p ON p.user_id=c.user_id WHERE c.event='battle_win' AND c.period>=? AND c.period LIKE 'd:%' AND p.boss=0 "
                         "GROUP BY c.user_id ORDER BY n DESC LIMIT 3", "d:" + local(ts - 6 * DAY).strftime("%Y-%m-%d"))
     people = await db.val("SELECT COUNT(DISTINCT f.user_id) FROM flow f JOIN players p ON p.user_id=f.user_id WHERE f.src='~click' AND f.hour>?", ts // HOUR - 7 * 24)
     return ("🎮 <b>O'YIN</b>\n\n<b>Har kungi janglar</b>\n" + chart(fights)
@@ -132,13 +132,13 @@ async def game_page() -> str:
 
 
 async def economy_page() -> str:
-    total = await db.one("SELECT COALESCE(SUM(yuan),0) y, COALESCE(SUM(safe),0) s, COUNT(*) c FROM players WHERE banned=0")
+    total = await db.one("SELECT COALESCE(SUM(yuan),0) y, COALESCE(SUM(safe),0) s, COUNT(*) c FROM players WHERE banned=0 AND boss=0")
     dep = await db.val("SELECT COALESCE(SUM(amount),0) FROM bank WHERE kind='dep'")
     debt = await db.one("SELECT COUNT(*) c, COALESCE(SUM(due),0) s, COALESCE(SUM(late>0),0) l FROM bank WHERE kind='loan'")
     rows = await earned(24)
     made = sum(r["y"] for r in rows)
     spent = await db.val("SELECT COALESCE(SUM(yout),0) FROM flow WHERE hour>? AND src NOT IN ('loan','dep','admin','season','market','watch')", game.now() // HOUR - 24)
-    rich = await db.all("SELECT gang, yuan+safe m FROM players WHERE banned=0 ORDER BY m DESC LIMIT 5")
+    rich = await db.all("SELECT gang, yuan+safe m FROM players WHERE banned=0 AND boss=0 ORDER BY m DESC LIMIT 5")
     all_ = total["y"] + total["s"] + dep
     mood = ("Hali ma'lumot kam." if made < 1000 else "⚠️ Pul tez ko'payyapti: narxlar arzonlashib ketadi." if made > spent * 1.6 else
             "⚠️ Sarf topishdan ko'p: o'yinchilar kambag'allashyapti." if spent > made * 1.6 else "✅ Topish va sarflash muvozanatda.")

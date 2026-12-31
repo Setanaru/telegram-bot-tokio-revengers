@@ -562,6 +562,9 @@ VIP_PACKS = {
                 "yuan": 0, "food": 0, "units": {}, "bikes": {}, "beds": 0, "vip_days": 0,
                 "media": None, "renames": 0, "girls": 1},      # support girl'ni shuncha marta aylantirish
 }
+# ♾ cheksiz rejim (boss.py): bosh admin hisobidagi yuan va oziq doim shuncha turadi
+BOSS_FULL = 999_999_999
+BOSS_PASS = 9999                 # maxsus josus va nom almashtirish
 # do'kon sahifasidagi bo'limlar (VIP obuna alohida turadi)
 PACK_SHELVES = ("🎁 <b>To'da packlari</b>", ("start", "bronza", "kumush", "oltin")), ("🎯 <b>Maxsus packlar</b>", ("josus", "qahramon", "support"))
 # sotuvdan olingan, lekin to'lovi hali tasdiqlanmagan buyurtma bo'lishi mumkin

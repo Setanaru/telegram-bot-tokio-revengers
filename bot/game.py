@@ -32,6 +32,8 @@ def num(n) -> str:
 def left(sec: int) -> str:
     sec = max(0, int(sec))
     h, m = divmod(sec // 60, 60)
+    if h > 20 * 365 * 24:
+        return "cheksiz muddat"
     if h >= 48:
         return f"{h // 24} kun"
     return (f"{h} soat" + (f" {m} daqiqa" if m else "")) if h else f"{m} daqiqa"

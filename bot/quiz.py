@@ -229,7 +229,7 @@ async def _finish(bot, chat_id):
     lines, place, best, paid = [], 0, None, []
     for u in rank:
         p = await game.get_player(u)
-        if p and p["banned"]:
+        if p and (p["banned"] or p["boss"]):
             continue
         best = best or u
         won, prize = "", 0

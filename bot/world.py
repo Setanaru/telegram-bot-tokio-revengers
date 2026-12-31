@@ -21,6 +21,8 @@ async def active_missions(uid):
 
 async def missions_today(uid) -> dict:
     """Bugun (Toshkent vaqti) boshlangan ishlar: {ish: necha marta}"""
+    if uid in db.BOSS:
+        return {}
     ts = now()
     midnight = ts - (ts + TZ_OFFSET) % 86400
     out = {}
@@ -154,7 +156,7 @@ async def stop_war(bot):
     caps = await db.val("SELECT COUNT(*) FROM attacks WHERE created>=? AND result IN ('att','free')", since)
     best = await db.all("SELECT p.gang, COUNT(*) c FROM (SELECT attacker_id u FROM attacks WHERE created>=? AND result='att' AND alias='' "
                         "UNION ALL SELECT defender_id FROM attacks WHERE created>=? AND result='def') w "
-                        "JOIN players p ON p.user_id=w.u GROUP BY p.user_id ORDER BY c DESC LIMIT 5", since, since)
+                        "JOIN players p ON p.user_id=w.u WHERE p.boss=0 GROUP BY p.user_id ORDER BY c DESC LIMIT 5", since, since)
     await book.add("peace", n=n, caps=caps, dead=dead)
     text = f"🕊 <b>Urush tugadi!</b>\n\n⚔️ Hujumlar: {n}\n🏴 Qo'lga kiritilgan ko'chalar: {caps}\n☠️ Halok bo'lgan va ketganlar: {dead}"
     if best:
@@ -186,7 +188,7 @@ async def war_schedule(bot):
 @db.tagged("week")
 @db.whole
 async def weekly_prizes(bot):
-    top = await db.all("SELECT user_id, gang, week_xp FROM players WHERE week_xp>0 AND banned=0 "
+    top = await db.all("SELECT user_id, gang, week_xp FROM players WHERE week_xp>0 AND banned=0 AND boss=0 "
                        "ORDER BY week_xp DESC, user_id LIMIT ?", len(WEEK_PRIZES))
     await db.run("UPDATE players SET week_xp=0")
     lines = []

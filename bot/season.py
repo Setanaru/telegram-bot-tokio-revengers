@@ -2,7 +2,7 @@
 import logging
 import time
 
-from . import bank, book, db, game, girls, heroes, msg, twist, watch
+from . import bank, book, boss, db, game, girls, heroes, msg, twist, watch
 from .config import ADMIN_IDS
 from .data import *  # noqa: F401,F403
 
@@ -32,7 +32,7 @@ async def score_rows(fresh=False):
         "CAST(COALESCE(m.pw,0) AS INTEGER) pw FROM players p "
         "LEFT JOIN (SELECT owner_id, SUM(special=0) c, SUM(special) d FROM territories GROUP BY owner_id) t ON t.owner_id=p.user_id "
         f"LEFT JOIN (SELECT owner_id, SUM({game.POWER_SQL}) pw FROM members m WHERE secret=0 GROUP BY owner_id) m ON m.owner_id=p.user_id "
-        "WHERE p.banned=0")
+        "WHERE p.banned=0 AND p.boss=0")
     crew = await heroes.home_power()
     for r in rows:
         r["pw"] += crew.get(r["user_id"], (0, 0))[1]
@@ -44,18 +44,18 @@ async def score_rows(fresh=False):
 
 async def record(event, limit=1):
     return await db.all("SELECT c.user_id, p.gang, c.n FROM counters c JOIN players p ON p.user_id=c.user_id "
-                        "WHERE c.period='all' AND c.event=? AND p.banned=0 ORDER BY c.n DESC, c.user_id LIMIT ?", event, limit)
+                        "WHERE c.period='all' AND c.event=? AND p.banned=0 AND p.boss=0 ORDER BY c.n DESC, c.user_id LIMIT ?", event, limit)
 
 
 async def reigns(season, limit=5):
     """Shu mavsumda taxtda eng uzoq o'tirganlar."""
-    return await db.all("SELECT user_id, MAX(gang) gang, SUM(COALESCE(until, ?)-since) s, COUNT(*) c FROM don_log WHERE season=? "
+    return await db.all("SELECT user_id, MAX(gang) gang, SUM(COALESCE(until, ?)-since) s, COUNT(*) c FROM don_log WHERE season=? AND user_id NOT IN (SELECT user_id FROM players WHERE boss=1) "
                         "GROUP BY user_id ORDER BY s DESC LIMIT ?", now(), season, limit)
 
 
 async def top_alliance():
     return await db.one("SELECT c.user_id, c.gang, (SELECT COUNT(*) FROM territories t JOIN players k ON k.user_id=t.owner_id "
-                        "WHERE k.commander_id=c.user_id) n FROM players c WHERE c.role='qomondon' AND c.banned=0 "
+                        "WHERE k.commander_id=c.user_id) n FROM players c WHERE c.role='qomondon' AND c.banned=0 AND c.boss=0 "
                         "ORDER BY n DESC LIMIT 1")
 
 
@@ -75,7 +75,7 @@ async def ensure_don(bot):
     if ts < int(await db.get_setting("don_from", 0) or 0) or await game.active_attack_on(hq["id"]):
         return
     cand = await db.all(f"SELECT p.*, (SELECT COALESCE(SUM({game.POWER_SQL}),0) FROM members m WHERE m.owner_id=p.user_id AND m.secret=0) pw "
-                        "FROM players p WHERE p.banned=0 AND p.last_seen>? AND p.user_id IS NOT ? ORDER BY pw DESC, p.xp DESC, p.user_id",
+                        "FROM players p WHERE p.banned=0 AND p.boss=0 AND p.last_seen>? AND p.user_id IS NOT ? ORDER BY pw DESC, p.xp DESC, p.user_id",
                         active, old)
     if len(cand) < DON_MIN_PLAYERS:
         return
@@ -113,7 +113,7 @@ async def close_season(ended) -> str:
         for r in await record(kind):
             await save(kind, 1, r["user_id"], r["gang"], num(r["n"]))
             lines.append(f"{title}: {esc(r['gang'])} — {num(r['n'])}")
-    r = await db.one("SELECT user_id, gang, arena FROM players WHERE banned=0 AND arena>1000 ORDER BY arena DESC LIMIT 1")
+    r = await db.one("SELECT user_id, gang, arena FROM players WHERE banned=0 AND boss=0 AND arena>1000 ORDER BY arena DESC LIMIT 1")
     if r:
         await save("arena", 1, r["user_id"], r["gang"], r["arena"])
         lines.append(f"🥊 Arena chempioni: {esc(r['gang'])} — {r['arena']}")
@@ -164,6 +164,7 @@ async def reset() -> tuple:
     for p in players:
         t = await game.grant_street(p["user_id"])
         await game.add_members(p["user_id"], "talaba", START_MEMBERS, "guard", t["id"], ts + GUARD_HOURS * 3600)
+    await boss.renew()
     await game.set_free_pool(FREE_POOL)
     await watch.new_season()
     await db.set_setting("book_due", f"{await game.season_no() - 1}:0")

@@ -85,7 +85,7 @@ async def enabled() -> bool:
 
 
 async def used(uid) -> int:
-    return await db.val("SELECT COUNT(*) FROM casino WHERE user_id=? AND day=?", uid, day_key())
+    return 0 if uid in db.BOSS else await db.val("SELECT COUNT(*) FROM casino WHERE user_id=? AND day=?", uid, day_key())
 
 
 async def free_yuan(p) -> int:
@@ -146,7 +146,7 @@ async def table(uid) -> str:
         rows = []
         for since in ("", day_key()):
             rows.append(await db.all("SELECT c.user_id, p.gang, COUNT(*) n, SUM(c.stake) s, SUM(c.win) w FROM casino c JOIN players p ON p.user_id=c.user_id "
-                                     "WHERE c.day>=? AND p.banned=0 GROUP BY c.user_id ORDER BY w DESC, s DESC, c.user_id", since))
+                                     "WHERE c.day>=? AND p.banned=0 AND p.boss=0 GROUP BY c.user_id ORDER BY w DESC, s DESC, c.user_id", since))
         _top.update(till=time.monotonic() + 60, day=day_key(), rows=rows, at=now())
     lists = [[[r["gang"][:16], r["n"], r["s"], r["w"]] for r in rows[:10]] for rows in _top["rows"]]
     mine = [next(([i, r["n"], r["s"], r["w"]] for i, r in enumerate(rows, 1) if r["user_id"] == uid), 0) for rows in _top["rows"]]

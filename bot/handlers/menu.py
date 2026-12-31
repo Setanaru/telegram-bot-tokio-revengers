@@ -349,7 +349,7 @@ async def top_rows(tab):
         rows = await db.all(
             "SELECT p.user_id, p.gang, p.badge, p.vip_until, COALESCE(m.n,0) n, CAST(COALESCE(m.pw,0) AS INTEGER) pw FROM players p "
             f"LEFT JOIN (SELECT owner_id, COUNT(*) n, SUM({pw}) pw FROM members m WHERE status='home' AND secret=0 GROUP BY owner_id) m "
-            "ON m.owner_id=p.user_id WHERE p.banned=0")
+            "ON m.owner_id=p.user_id WHERE p.banned=0 AND p.boss=0")
         crew = await heroes.home_power()
         for r in rows:
             r["pw"] += crew.get(r["user_id"], (0, 0))[1]
@@ -360,22 +360,22 @@ async def top_rows(tab):
             f"SELECT c.user_id, c.gang, c.badge, c.vip_until, (SELECT COUNT(*) FROM players k WHERE k.commander_id=c.user_id) n, "
             f"(SELECT COUNT(*) FROM territories t JOIN players k ON k.user_id=t.owner_id WHERE k.commander_id=c.user_id) tc, "
             f"(SELECT CAST(COALESCE(SUM({pw}),0) AS INTEGER) FROM members m JOIN players k ON k.user_id=m.owner_id "
-            f"WHERE k.commander_id=c.user_id) pw FROM players c WHERE c.role='qomondon' ORDER BY tc DESC, pw DESC")
+            f"WHERE k.commander_id=c.user_id) pw FROM players c WHERE c.role='qomondon' AND c.boss=0 ORDER BY tc DESC, pw DESC")
         for r in rows:
             r["val"] = f"👥 {r['n']}  🗺 {r['tc']}  💪 {r['pw']}"
     elif tab == "b":
         rows = await db.all("SELECT p.user_id, gang, badge, vip_until, MAX(0, yuan-COALESCE(b.due,0)) yuan FROM players p LEFT JOIN bank b "
-                            "ON b.user_id=p.user_id AND b.kind='loan' WHERE banned=0 ORDER BY 5 DESC, p.user_id")
+                            "ON b.user_id=p.user_id AND b.kind='loan' WHERE banned=0 AND boss=0 ORDER BY 5 DESC, p.user_id")
         for r in rows:
             r["val"] = money(r["yuan"])
     elif tab == "l":
-        rows = await db.all("SELECT user_id, gang, badge, vip_until, xp FROM players WHERE banned=0 ORDER BY xp DESC, user_id")
+        rows = await db.all("SELECT user_id, gang, badge, vip_until, xp FROM players WHERE banned=0 AND boss=0 ORDER BY xp DESC, user_id")
         for r in rows:
             lvl = progress.level_of(r["xp"])
             r["val"] = f"{lvl}-daraja, {progress.title_of(lvl)} ({game.num(r['xp'])} ✨)"
     else:
         col = "week_xp" if tab == "w" else "arena"
-        rows = await db.all(f"SELECT user_id, gang, badge, vip_until, {col} v FROM players WHERE banned=0 "
+        rows = await db.all(f"SELECT user_id, gang, badge, vip_until, {col} v FROM players WHERE banned=0 AND boss=0 "
                             f"ORDER BY {col} DESC, user_id")
         for r in rows:
             r["val"] = f"{r['v']}{' ✨' if tab == 'w' else ''}"
@@ -477,7 +477,7 @@ async def cb_work(cb: CallbackQuery, player):
     if await game.territory_count(uid):
         await alert(cb, "Ishga faqat hududi yo'q to'dalar boradi — sizda daromad bor.")
         return
-    wait = player["last_work"] + WORK_COOLDOWN - game.now()
+    wait = 0 if player["boss"] else player["last_work"] + WORK_COOLDOWN - game.now()
     if wait > 0:
         await alert(cb, f"😮‍💨 Charchadingiz. Yana {game.left(wait)}dan keyin ishlash mumkin.")
         return

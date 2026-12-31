@@ -116,7 +116,7 @@ async def partners() -> list:
 async def candidates(n) -> list:
     """Dondan tashqari eng kuchli faol sardorlar. Yaqinda taklif olganlar navbat oxirida: har hafta boshqa odamlarga boradi."""
     rows = await db.all(f"SELECT p.user_id, p.gang, (SELECT COALESCE(SUM({game.POWER_SQL}),0) FROM members m WHERE m.owner_id=p.user_id AND m.secret=0) pw FROM players p "
-                        "WHERE p.banned=0 AND p.last_seen>? AND p.user_id IS NOT ? AND NOT EXISTS(SELECT 1 FROM kisaki_deals d WHERE d.user_id=p.user_id) "
+                        "WHERE p.banned=0 AND p.boss=0 AND p.last_seen>? AND p.user_id IS NOT ? AND NOT EXISTS(SELECT 1 FROM kisaki_deals d WHERE d.user_id=p.user_id) "
                         "ORDER BY pw DESC, p.xp DESC, p.user_id", now() - KIS_ACTIVE_DAYS * 86400, (await game.get_hq())["owner_id"])
     seen = json.loads(await db.get_setting("kisaki_seen") or "{}")
     recent = lambda t: t if t > now() - KIS_SEEN_DAYS * 86400 else 0

@@ -73,7 +73,7 @@ async def chronicle(since, until) -> str:
              f"🏙 Egasiz ko'chalardan olingan: {a['free']}\n☠️ Halok bo'lgan va ketganlar: {a['dead']}")
 
     async def top(sql, title, unit):
-        rows = await db.all(f"SELECT p.gang, x.c FROM ({sql}) x JOIN players p ON p.user_id=x.u WHERE x.c>0 "
+        rows = await db.all(f"SELECT p.gang, x.c FROM ({sql}) x JOIN players p ON p.user_id=x.u WHERE x.c>0 AND p.boss=0 "
                             "ORDER BY x.c DESC, p.user_id LIMIT 3", since)
         return f"\n\n{title}\n" + "\n".join(f"{'🥇🥈🥉'[i]} {esc(r['gang'])} — {r['c']} {unit}" for i, r in enumerate(rows)) if rows else ""
     text += await top("SELECT attacker_id u, COUNT(*) c FROM attacks WHERE created>=? AND result='att' AND alias='' GROUP BY attacker_id",

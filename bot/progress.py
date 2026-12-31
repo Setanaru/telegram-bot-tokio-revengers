@@ -121,6 +121,8 @@ async def track(uid, event, n=1):
 
 
 async def today(uid, event) -> int:
+    if uid in db.BOSS and event != "guard":         # ♾ cheksiz hisobda kunlik cheklov yo'q
+        return 0
     return await db.val("SELECT n FROM counters WHERE user_id=? AND period=? AND event=?",
                         uid, f"d:{day_key()}", event) or 0
 

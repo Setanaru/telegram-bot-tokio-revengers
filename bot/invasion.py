@@ -129,7 +129,7 @@ async def our_power(inv) -> int:
 
 async def top_senders(inv, uid=None, most=10) -> str:
     """Eng ko'p kuch yuborganlar ro'yxati (uid — ro'yxatga kirmagan bo'lsa, o'z o'rni ham chiqadi)."""
-    rows = await senders(inv)
+    rows = [r for r in await senders(inv) if r["user_id"] not in db.BOSS]
     if not rows:
         return "🎖 <b>Eng ko'p yuborganlar</b>\nHozircha hech kim odam yubormadi. Birinchi bo'ling!"
     lines = [f"🎖 <b>Eng ko'p yuborganlar</b> ({len(rows)} ta to'da)"]
@@ -467,6 +467,7 @@ async def battle(bot, inv, rec):
     for u in mates:
         power[u["hero"]["user_id"]] += int(u["gain"])
     rank = sorted(power, key=lambda u: -power[u])
+    shown = [u for u in rank if u not in db.BOSS]          # cheksiz hisob reytingga ham, o'lja ulushiga ham kirmaydi
     dead = sum(d + l for d, _, l in losses.values())
     head = (f"🏆 <b>TOKIO HIMOYA QILINDI!</b>\n\n{esc(inv['don'])} ({esc(inv['city'])}) yengildi, qo'shini qochib ketdi!" if win else
             f"💀 <b>TOKIO MAG'LUB BO'LDI!</b>\n\n{esc(inv['don'])} ({esc(inv['city'])}) chegarani yorib o'tdi!")
@@ -475,7 +476,7 @@ async def battle(bot, inv, rec):
     epilog = saga.epilog(inv, win, dead, (await saga.load(inv["id"])).get("who") or {}, face)
     head += "\n\n" + end
     await book.add("inv", iid=inv["id"], city=inv["city"], don=inv["don"], win=bool(win), ours=len(ours), foe=len(men(foe_u)), dead=dead, foe_dead=foe_down,
-                   top=[[owners[u]["gang"], sent[u]] for u in rank[:5]], end=end, epilog=epilog.split("\n", 1)[-1])
+                   top=[[owners[u]["gang"], sent[u]] for u in shown[:5]], end=end, epilog=epilog.split("\n", 1)[-1])
     head += (f"\n\n⚔️ Biz: {num(len(ours))} kishi, dushman: {num(len(men(foe_u)))}\n"
              f"☠️ Talofat: bizdan {num(dead)}, dushmandan {num(foe_down)}")
     if bosses:
@@ -484,16 +485,16 @@ async def battle(bot, inv, rec):
         head += f"\nBiz tomonda {len(mates)} ta personaj jang qildi: {heroes.flock(u['hero'] for u in mates)}"
     if st and (st["skills"] or st["tricks"]):
         head += "\n" + "\n".join(heroes.fired(st, ["Dushman", "Tokio"]))
-    if rank:
+    if shown:
         head += "\n\n🎖 <b>Eng ko'p kuch yuborganlar:</b>\n" + "\n".join(
-            f"{i}. {esc(owners[u]['gang'])} — {num(sent[u])} kishi" for i, u in enumerate(rank[:5], 1))
+            f"{i}. {esc(owners[u]['gang'])} — {num(sent[u])} kishi" for i, u in enumerate(shown[:5], 1))
 
     pool, total = inv["power"] * INV_POOL_PER_POWER, sum(power.values()) or 1
     hq = await game.get_hq()
-    extra, own = {}, {}
+    extra, own = dict.fromkeys(rank, "♾ Cheksiz hisob o'ljadan ulush olmaydi: u boshqalarga bo'lindi."), {}
     if win:
-        for u in rank:
-            gift = pool * .2 / len(rank) + pool * .8 * power[u] / total
+        for u in shown:
+            gift = pool * .2 / len(shown) + pool * .8 * power[u] / (sum(power[x] for x in shown) or 1)
             if hq["owner_id"] == u:
                 gift *= 1.1
             extra[u] = f"🎁 O'ljadan ulush: {money(gift)}, +{INV_XP[0]} obro'"
@@ -547,7 +548,7 @@ async def sack(inv, foes, border, helped, rec) -> tuple:
     o, ts, text, own = opts_of(inv), now(), [], {}
     tell = lambda uid, line: own.setdefault(uid, []).append(line)
     if o["loot"]:
-        for r in await db.all("SELECT user_id, CAST(yuan*? AS INTEGER) y FROM players WHERE banned=0 AND shield_until<?", INV_LOOT, ts):
+        for r in await db.all("SELECT user_id, CAST(yuan*? AS INTEGER) y FROM players WHERE banned=0 AND boss=0 AND shield_until<?", INV_LOOT, ts):
             if r["y"] > 0:
                 rec["yuan"][r["user_id"]] = -r["y"]
                 tell(r["user_id"], f"💸 Sizdan talangan naqd pul: {money(r['y'])}")

@@ -67,8 +67,8 @@ async def cb_admin(cb: CallbackQuery):
         await log(cb.from_user.id, "Kazino " + ("ochildi" if on else "yopildi"))
     on, lines, twins = await casino.enabled(), [], len(await device.groups())
     for name, since in (("Bugun", day_key()), ("7 kun", day_key(game.now() - 6 * 86400)), ("Jami", "")):
-        r = await db.one("SELECT COUNT(*) n, COUNT(DISTINCT user_id) u, TOTAL(stake) s, TOTAL(win) w FROM casino WHERE day>=?", since)
+        r = await db.one("SELECT COUNT(*) n, COUNT(DISTINCT user_id) u, TOTAL(stake) s, TOTAL(win) w FROM casino WHERE day>=? AND user_id NOT IN (SELECT user_id FROM players WHERE boss=1)", since)
         lines.append(f"<b>{name}</b>: {r['u']} kishi, {r['n']} ta o'yin\n    tikildi {money(r['s'])}, yutildi {money(r['w'])}, kazinoda qoldi {money(r['s'] - r['w'])}")
-    top = await db.all("SELECT c.user_id, p.gang, SUM(c.win - c.stake) d FROM casino c JOIN players p ON p.user_id=c.user_id WHERE c.day>=? GROUP BY c.user_id ORDER BY d DESC LIMIT 5", day_key(game.now() - 6 * 86400))
+    top = await db.all("SELECT c.user_id, p.gang, SUM(c.win - c.stake) d FROM casino c JOIN players p ON p.user_id=c.user_id WHERE c.day>=? AND p.boss=0 GROUP BY c.user_id ORDER BY d DESC LIMIT 5", day_key(game.now() - 6 * 86400))
     await show(cb, f"🎰 <b>Kazino</b> — {'ochiq ✅' if on else 'yopiq ⏸'}\n\n" + "\n".join(lines) + ("\n\n<b>7 kunda eng ko'p yutganlar</b>\n" + "\n".join(f"• {game.esc(r['gang'])}: {'+' if r['d'] > 0 else ''}{money(r['d'])}" for r in top) if top else "")
                + f"\n\nKuniga {CASINO_DAILY} ta o'yin, bittasiga {CASINO_STAKES[0]}–{CASINO_STAKES[-1]} ¥.\n🕵️ Bitta telefondan kirgan akkauntlar: <b>{twins}</b> ta telefon", [[("⏸ Yopish" if on else "▶️ Ochish", "adm_cz:sw"), (f"🕵️ Bir qurilma ({twins})", "adm_gw:tw")], [("🛠 Admin panel", "adm")]])

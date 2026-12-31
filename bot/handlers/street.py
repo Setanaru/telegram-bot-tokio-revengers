@@ -93,6 +93,8 @@ SCENES = [(t, [(b, ok, (int(_cut(y) * STREET_PAY + .5), f, x), win, _cut(loss), 
 
 async def energy(p):
     """(kuch, keyingi kuchgacha soniya)"""
+    if p["boss"]:
+        return ENERGY_MAX, 0
     ts, step = game.now(), ENERGY_MIN * 60
     e, at = p["energy"], p["energy_at"] or ts
     got = max(0, ts - at) // step

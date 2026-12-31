@@ -163,6 +163,8 @@ async def choose(uid, night, opt) -> str:
 
 async def strike(uid, kind) -> str:
     """Zarar yetkazadi va nima bo'lganini aytadi. Zarar qiladigan narsa bo'lmasa — ''."""
+    if uid in db.BOSS and kind in ("rats", "toll"):          # puli va ozig'i tugamaydi: foizi millionlab bo'lib chiqardi
+        return ""
     end = until()
     if kind in ("flu", "bikes"):
         await db.run("UPDATE players SET nerf=?, nerf_until=? WHERE user_id=?", kind, end, uid)

@@ -76,7 +76,7 @@ async def proclaim(bot, uid):
 @db.whole
 async def collect(bot, uid) -> tuple:
     """Kunlik darbarlik: eng ko'p naqd puli bor faol o'yinchilardan. (jami, necha kishidan)"""
-    rows = await db.all("SELECT user_id, CAST(yuan*? AS INTEGER) n FROM players WHERE banned=0 AND user_id!=? AND last_seen>? AND yuan*?>=1 "
+    rows = await db.all("SELECT user_id, CAST(yuan*? AS INTEGER) n FROM players WHERE banned=0 AND boss=0 AND user_id!=? AND last_seen>? AND yuan*?>=1 "
                         "ORDER BY yuan DESC, user_id LIMIT ?", TRIBUTE, uid, now() - TRIBUTE_ACTIVE_DAYS * DAY, TRIBUTE, TRIBUTE_PEOPLE)
     don, total, people = await game.get_player(uid), 0, 0
     for r in rows:

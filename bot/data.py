@@ -663,7 +663,7 @@ HERO_SELF = {
     "kakucho": {"atk": 342, "hp": 4600, "def": 90, "agi": 14, "iq": 105},
     "mikey": {"atk": 480, "hp": 4060, "def": 85, "agi": 45, "iq": 115},
     "draken": {"atk": 437, "hp": 4800, "def": 105, "agi": 15, "iq": 120},
-    "takemichi": {"atk": 70, "hp": 1300, "def": 60, "agi": 15, "iq": 100},
+    "takemichi": {"atk": 70, "hp": 2900, "def": 40, "agi": 15, "iq": 100},      # kuchi bepullardan 1.5 barobar: zarbasi va himoyasi past, joni esa ~3 barobar ko'p
     "zankuro": {"atk": 3500, "hp": 13000, "def": 130, "agi": 80, "iq": 160},
     "tatsuomi": {"atk": 182, "hp": 1730, "def": 60, "agi": 25, "iq": 125},
     "ganzo": {"atk": 119, "hp": 1830, "def": 85, "agi": 5, "iq": 85},

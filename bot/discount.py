@@ -43,3 +43,15 @@ async def start(pct: int, days: int, name: str, packs: list) -> dict:
 
 async def stop() -> None:
     await db.set_setting("discount", "")
+
+
+@db.whole
+async def startup(bot=None) -> None:
+    """Bir martalik: Support girl pack chegirma yoqilgandan keyin qo'shilgan edi, ketayotgan chegirmaga va qoralamaga kiradi."""
+    if await db.get_setting("sale_support"):
+        return
+    await db.set_setting("sale_support", 1)
+    for key in ("discount", "discount_draft"):
+        d = json.loads(await db.get_setting(key) or "null")
+        if d and "support" not in d.get("packs", ["support"]):
+            await db.set_setting(key, json.dumps(d | {"packs": [*d["packs"], "support"]}))

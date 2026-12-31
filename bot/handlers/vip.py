@@ -8,7 +8,7 @@ from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 
-from .. import db, discount, game, girls, heroes, premium
+from .. import db, discount, game, girls, premium
 from .. import msg as msg_
 from ..config import ADMIN_IDS, PAY_CARD, PAY_CARD_OWNER
 from ..data import *  # noqa: F401,F403
@@ -54,7 +54,7 @@ def pack_parts(key, again=False, shield=True) -> list:
     if pk.get("spies"):
         parts.append(f"🥷 maxsus ko'cha josusi {pk['spies']} marta ({game.money(pk['spies'] * SPIES['pro']['price'])}lik)")
     if pk.get("heroes"):
-        parts.append(f"🦸 {pk['heroes']} ta premium personaj (random, takrorlanmaydi, mavsum oxirigacha)")
+        parts.append(f"🦸 {pk['heroes']} ta premium personaj (random, mavsum oxirigacha). Sizda bori tushsa, o'rniga {game.num(HERO_TWIN_YUAN)} ¥")
     if pk.get("girls"):
         parts.append(f"🎀 {pk['girls']} ta support girl (random, takrorlanmaydi, mavsum oxirigacha)")
     if pk["vip_days"] and not again:
@@ -181,9 +181,6 @@ async def can_order(cb, uid, key) -> bool:
         return False
     if pk.get("girls") and await girls.room(uid) < pk["girls"]:
         await alert(cb, "Sizda hamma support girl bor yoki ochilmagan aylantirishingiz turibdi.")
-        return False
-    if pk.get("heroes") and await heroes.room(uid) < pk["heroes"]:
-        await alert(cb, "Sizda premium personajlar deyarli to'la: bu pack ortiqcha bo'ladi.")
         return False
     today = await db.val("SELECT COUNT(*) FROM orders WHERE user_id=? AND created>? AND price>0 AND status!='approved'",
                          uid, game.now() - 86400)

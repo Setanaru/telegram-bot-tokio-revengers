@@ -256,13 +256,13 @@ async def cb_go(cb: CallbackQuery, player):
     if await game.war_enabled() and await game.attacks_out(p["user_id"]) >= twist.attacks_max():
         await alert(cb, "❌ " + game.ATTACKS_FULL)
         return
-    if len(parts) < 8:          # kim yetaklashi hali tanlanmagan
-        hs = await heroes.ready(p["user_id"])
-        if hs and sum(c.values()):
-            await hero.pick(cb, tid, enc(tid, c)[3:], hs)
-            return
-    hid = int(parts[7]) if len(parts) > 7 else 0
-    ok, msg, aid = await game.launch_attack(p, tid, c, hid)
+    hs = await heroes.ready(p["user_id"])
+    if (len(parts) < 8 or parts[7] == "p") and hs and sum(c.values()):          # kim yetaklashi hali tanlanmagan
+        await hero.pick(cb, enc(tid, c)[3:], hs, parts[8:] != ["0"])
+        return
+    hid = int(parts[7]) if len(parts) > 7 and parts[7].isdigit() else 0
+    extra = next((h["id"] for h in hs if heroes.legend(h) and h["id"] != hid), 0) if parts[8:] == ["1"] else 0
+    ok, msg, aid = await game.launch_attack(p, tid, c, hid, extra=extra)
     if not ok:
         await alert(cb, "❌ " + msg)
         return
@@ -271,7 +271,7 @@ async def cb_go(cb: CallbackQuery, player):
     await game.alarm(cb.bot, p, t, aid)
     await show(cb, f"🏍💨 <b>{esc(p['gang'])}</b> to'dasi yo'lga chiqdi!\n\n" + (f"🎭 Don va boshqalar sizni <b>«{esc(fake)}»</b> deb ko'radi.\n" if fake else "") +
                    f"🎯 {esc(game.tfull(t))}\n👥 {game.count_str(c)}\n"
-                   + (f"Yetakchi: {heroes.name(await heroes.get(p['user_id'], hid))}\n" if hid else "") +
+                   + (f"Yetakchi: {' va '.join(heroes.name(h) for h in hs if h['id'] in (hid, extra))}\n" if hid or extra else "") +
                    f"⏱ {WAR_TRAVEL_MIN} daqiqada yetib boradi, jang {FIGHT_SEC // 60} daqiqa davom etadi.\n"
                    "⚠️ Jang tugaguncha yetib kelgan boshqa to'dalar ham qo'shiladi: hamma hammaga qarshi!",
                [[("⚔️ Urush", "war"), BACK]])

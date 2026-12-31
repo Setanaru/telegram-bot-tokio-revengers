@@ -107,17 +107,18 @@ def men(units) -> list:
 
 
 async def senders(inv) -> list:
-    """Chegaraga odam yuborganlar, kuchi ko'pi birinchi: [{user_id, n, power, hero}]. O'lja ham shu kuchga qarab bo'linadi."""
-    units, lead, out = {}, await heroes.at_border(), []
+    """Chegaraga odam yuborganlar, kuchi ko'pi birinchi: [{user_id, n, power, heroes}]. O'lja ham shu kuchga qarab bo'linadi."""
+    units, lead, extra, out = {}, await heroes.at_border(), await heroes.at_border(True), []
     for r in await db.all("SELECT owner_id, type, COUNT(*) c FROM members WHERE status='border' AND invasion_id=? GROUP BY 1, 2", inv["id"]):
         units.setdefault(r["owner_id"], {})[r["type"]] = r["c"]
     for uid, c in units.items():
-        p, h = counts_power(c), lead.get(uid)
-        if h:
+        p, hs = counts_power(c), [x[uid] for x in (lead, extra) if uid in x]
+        if hs:
             side = [game.make_unit({"id": 0, "owner_id": 0, "type": u}) for u, n in c.items() for _ in range(n)]
-            heroes.join(h, side, raid=True)
-            p += int(side[-1]["gain"])
-        out.append({"user_id": uid, "n": sum(c.values()), "power": p, "hero": h})
+            for h in hs:
+                heroes.join(h, side, raid=True)
+                p += int(side[-1]["gain"])
+        out.append({"user_id": uid, "n": sum(c.values()), "power": p, "heroes": hs})
     return sorted(out, key=lambda r: (-r["power"], -r["n"], r["user_id"]))
 
 
@@ -135,7 +136,7 @@ async def top_senders(inv, uid=None, most=10) -> str:
     for i, r in enumerate(rows, 1):
         if i <= most or r["user_id"] == uid:
             p = await game.get_player(r["user_id"])
-            lines.append(("…\n" if i > most + 1 else "") + f"{'🥇🥈🥉'[i - 1] if i <= 3 else f'{i}.'} <b>{esc(p['gang'])}</b> — {num(r['n'])} kishi" + (f" {heroes.info(r['hero'])['emoji']}" if r["hero"] else "") + f", 💪 {num(r['power'])}" + (" (siz)" if r["user_id"] == uid else ""))
+            lines.append(("…\n" if i > most + 1 else "") + f"{'🥇🥈🥉'[i - 1] if i <= 3 else f'{i}.'} <b>{esc(p['gang'])}</b> — {num(r['n'])} kishi" + (f" {heroes.flock(r['heroes'])}" if r["heroes"] else "") + f", 💪 {num(r['power'])}" + (" (siz)" if r["user_id"] == uid else ""))
     return "\n".join(lines)
 
 
@@ -167,7 +168,7 @@ async def summary(inv) -> str:
     """Chegaradagi holat. Kuchlar va kim ustunligi ataylab yozilmaydi: natija jangda ma'lum bo'ladi."""
     foe, our = units_of(inv), await defenders(inv["id"])
     gangs = await db.val("SELECT COUNT(DISTINCT owner_id) FROM members WHERE status='border' AND invasion_id=?", inv["id"])
-    keys, lead = opts_of(inv)["heroes"], (await heroes.at_border()).values()
+    keys, lead = opts_of(inv)["heroes"], [*(await heroes.at_border()).values(), *(await heroes.at_border(True)).values()]
     return (f"👥 Dushman: <b>{num(sum(foe.values()))} kishi</b>\n"
             + (f"Dushman personajlari: <b>{hero_names(keys)}</b>\n" if keys else "") + (f"{z}\n" if (z := zan_info(inv)) else "")
             + f"🛡 Bizda: <b>{num(sum(our.values()))} kishi</b>" + (f" va {len(lead)} ta personaj ({heroes.flock(lead)})" if lead else "") + f", {gangs} ta to'da\n{UNSURE}")
@@ -316,7 +317,7 @@ async def send_hero(uid, hid) -> tuple:
     h = next((x for x in await hero_choice(uid) if x["id"] == hid), None)
     if not h:
         return False, "Bu personaj hozir band yoki och."
-    if uid in await heroes.at_border():
+    if not await heroes.border_free(uid, [h]):
         return False, "Chegarada personajingiz bor: har to'dadan bittadan."
     if not sum((await defenders(inv["id"], uid)).values()):
         return False, "Avval chegaraga odam yuboring, personaj ularga yetakchi bo'ladi."
@@ -406,12 +407,12 @@ async def muster(inv, face) -> tuple:
     """Chegaradagi ikki saf: (odamlarimiz, egalari, bizning jangchilar, personajlarimiz, dushman). face — yengilmasga qarshi juftlik holati."""
     ours = await db.all("SELECT * FROM members WHERE status='border' AND invasion_id=?", inv["id"])
     owners = {u: await game.get_player(u) for u in {m["owner_id"] for m in ours}}
-    our_u, leads = [], {}
-    for uid, h in {**dict.fromkeys(owners), **await heroes.at_border()}.items():
+    our_u, leads, lead, extra = [], {}, await heroes.at_border(), await heroes.at_border(True)
+    for uid in owners:
         side = [game.make_unit(m, 1.0, owners[uid]) for m in ours if m["owner_id"] == uid]
-        if h and side:
+        for h in (x[uid] for x in (lead, extra) if uid in x):
             heroes.join(h, side, raid=True)
-            leads[uid] = side[-1]
+            leads.setdefault(uid, side[-1])
         our_u += side
     return ours, owners, our_u, leads, foe_units(inv, face)
 
@@ -443,7 +444,8 @@ async def battle(bot, inv, rec):
     from . import clash
     await db.after(clash.finish, -inv["id"], [f"{esc(inv['don'])} ({esc(inv['city'])})", "Tokio"], int(win), st and st["trace"])
     losses = await game.handle_wounded(border_dead(our_u), True, 1)       # chegarada kasalxona yo'q: yiqilgan halok bo'ladi
-    for u in leads.values():        # yiqilgani dam oladi: bosqin bekor qilinsa, darrov tuzaladi va postiga qaytadi
+    mates = [u for u in our_u if u.get("hero")]
+    for u in mates:                 # yiqilgani dam oladi: bosqin bekor qilinsa, darrov tuzaladi va postiga qaytadi
         if u["hp"] <= 0:
             rec["heroes"].append([u["hero"]["id"], u["hero"]["territory_id"], 0])
     hurt = await heroes.after_battle(our_u)
@@ -462,8 +464,8 @@ async def battle(bot, inv, rec):
     for m in ours:
         sent[m["owner_id"]] = sent.get(m["owner_id"], 0) + 1
         power[m["owner_id"]] = power.get(m["owner_id"], 0) + game.unit_power(m["type"])
-    for uid, u in leads.items():
-        power[uid] += int(u["gain"])
+    for u in mates:
+        power[u["hero"]["user_id"]] += int(u["gain"])
     rank = sorted(power, key=lambda u: -power[u])
     dead = sum(d + l for d, _, l in losses.values())
     head = (f"🏆 <b>TOKIO HIMOYA QILINDI!</b>\n\n{esc(inv['don'])} ({esc(inv['city'])}) yengildi, qo'shini qochib ketdi!" if win else
@@ -479,7 +481,7 @@ async def battle(bot, inv, rec):
     if bosses:
         head += f"\nDushman personajlari: {hero_names(bosses)}" + (f", yiqitildi: {hero_names(fell)}" if fell else ", hech biri yiqilmadi")
     if leads:
-        head += f"\nBiz tomonda {len(leads)} ta personaj jang qildi: {heroes.flock(u['hero'] for u in leads.values())}"
+        head += f"\nBiz tomonda {len(mates)} ta personaj jang qildi: {heroes.flock(u['hero'] for u in mates)}"
     if st and (st["skills"] or st["tricks"]):
         head += "\n" + "\n".join(heroes.fired(st, ["Dushman", "Tokio"]))
     if rank:
@@ -507,7 +509,7 @@ async def battle(bot, inv, rec):
         await heroes.back_to_post()
         home = {x: {m["id"] for m in await db.all(f"SELECT id FROM {x} WHERE status='home'")} for x in ("members", "heroes")}
         rec["guards"] += [[m["id"], m["territory_id"], m["until"]] for m in ours if m["territory_id"] and m["id"] in home["members"]]
-        rec["heroes"] += [[h["id"], h["territory_id"], 0] for h in (u["hero"] for u in leads.values()) if h["territory_id"] and h["id"] in home["heroes"]]
+        rec["heroes"] += [[h["id"], h["territory_id"], 0] for h in (u["hero"] for u in mates) if h["territory_id"] and h["id"] in home["heroes"]]
         head += "\n\n" + text
     for u in rank:
         for what, k in (("border", 1), ("kill", round(foe_down * power[u] / total))):
@@ -516,7 +518,7 @@ async def battle(bot, inv, rec):
     await save(inv["id"], rec)
     for u in rank:
         mine = f"☠️ Halok bo'ldi: {num(losses[u][0])} kishi, 💪 sog' qaytdi: {num(sent[u] - losses[u][0])}" if u in losses else "🩸 Hamma odamingiz sog' qaytdi"
-        await msg.notify(bot, u, f"{head}\n\n<b>Sizdan {num(sent[u])} kishi qatnashdi</b>\n{mine}\n" + (f"{heroes.name(leads[u]['hero'])} ularga yetakchilik qildi\n" if u in leads else "")
+        await msg.notify(bot, u, f"{head}\n\n<b>Sizdan {num(sent[u])} kishi qatnashdi</b>\n{mine}\n" + (f"{' va '.join(heroes.name(x['hero']) for x in mates if x['hero']['user_id'] == u)} ularga yetakchilik qildi\n" if u in leads else "")
                          + (hurt[u] + "\n" if u in hurt else "") + extra[u] + "".join(f"\n\n{x}" for x in own.get(u, [])))
     for r in await db.all("SELECT user_id FROM players WHERE banned=0"):
         u = r["user_id"]

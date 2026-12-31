@@ -889,17 +889,17 @@ def arm(a) -> None:
 
 
 async def defenders(t, weak=True):
-    """Ko'cha himoyasi hamma bufflari bilan: (jangchilar, qo'riqchilar qatorlari, {id: egasi}, yetakchi personaj)."""
+    """Ko'cha himoyasi hamma bufflari bilan: (jangchilar, qo'riqchilar qatorlari, {id: egasi}, yetakchi personajlar)."""
     from . import heroes
     if not t["owner_id"]:
-        return npc_units(t), [], {}, None
+        return npc_units(t), [], {}, []
     guards = await guards_at(t["id"])
     owners = {o: await get_player(o) for o in {m["owner_id"] for m in guards}}
     mult = 1 + DEFENSE_BONUS_PER_LEVEL * (t["level"] - 1)
     units = [make_unit(m, mult, owners[m["owner_id"]]) for m in guards]
-    boss = await heroes.guard_of(t)
-    if boss:
-        heroes.join(boss, units)
+    leads = await heroes.guards_of(t)
+    for h in leads:
+        heroes.join(h, units)
     k = 1 - weakness(t) if weak else 1
     if k < 1:               # razvedka: zarba ham, jon ham kamayadi — kuch aynan aytilgan foizga tushadi
         for u in units:
@@ -907,7 +907,7 @@ async def defenders(t, weak=True):
             u["hp"] *= k
             u["max"] *= k
             u["gain"] = u.get("gain", 0) * k
-    return units, guards, owners, boss
+    return units, guards, owners, leads
 
 
 def reckon(name, units, edge) -> str:
@@ -985,8 +985,8 @@ ATTACKS_FULL = f"Birdaniga ko'pi bilan {ATTACKS_MAX} ta hujum yuborsa bo'ladi. Y
 
 
 @db.whole
-async def launch_attack(p, tid, counts, hero=0, force=False):
-    """Hujumni boshlaydi. (ok, xabar, attack_id). force — Kisaki buyrug'i: hujumlar soni va mototsikl cheklamaydi."""
+async def launch_attack(p, tid, counts, hero=0, force=False, extra=0):
+    """Hujumni boshlaydi. (ok, xabar, attack_id). force — Kisaki buyrug'i: hujumlar soni va mototsikl cheklamaydi. extra — yetakchi yoniga qo'shimcha boradigan legendar."""
     uid = p["user_id"]
     if not await war_enabled():
         return False, "Urush hozir yopiq.", None
@@ -1013,8 +1013,11 @@ async def launch_attack(p, tid, counts, hero=0, force=False):
         if n > home[u]:
             return False, f"Uyda {UNITS[u]['name']} yetarli emas.", None
     from . import heroes
-    if hero and hero not in [h["id"] for h in await heroes.ready(uid)]:
+    fit = {h["id"]: h for h in await heroes.ready(uid)}
+    if hero and hero not in fit or extra and extra not in fit:
         return False, "Bu personaj hozir band, dam olyapti yoki och.", None
+    if extra and (extra == hero or not heroes.legend(fit[extra])):
+        return False, "Har hujumga bitta personaj boradi.", None
     need = sum(n for u, n in counts.items() if u != "mopedchi")
     fb = await free_bikes(p)
     if need > sum(fb.values()) and not force:
@@ -1031,8 +1034,8 @@ async def launch_attack(p, tid, counts, hero=0, force=False):
         if n:
             await db.run("UPDATE members SET status='attack', attack_id=? WHERE id IN "
                          "(SELECT id FROM members WHERE owner_id=? AND status='home' AND type=? ORDER BY secret DESC, id LIMIT ?)", aid, uid, u, n)
-    if hero:
-        await db.run("UPDATE heroes SET status='attack', attack_id=? WHERE id=? AND user_id=? AND status='home'", aid, hero, uid)
+    for h in filter(None, (hero, extra)):
+        await db.run("UPDATE heroes SET status='attack', attack_id=? WHERE id=? AND user_id=? AND status='home'", aid, h, uid)
     if owner:       # birovga hujum qilgan to'da himoyadan chiqadi
         await db.run("UPDATE players SET shield_until=0 WHERE user_id=?", uid)
     elif pack_shield(p := await get_player(uid)):       # pack himoyasini egasiz ko'chaga hujum ham yechadi, yangilarniki qoladi
@@ -1358,7 +1361,7 @@ async def resolve_attack(bot, aid):
         arm(a)
         teams.setdefault(a["p"]["commander_id"] or a["p"]["user_id"], []).append(a)
     teams = list(teams.values())
-    def_u, guards, owners, boss = await defenders(t)
+    def_u, guards, owners, leads = await defenders(t)
     helpers = {o for o in owners if def_p and o != def_p["user_id"]}
     npc = None if def_p else garrison(t)
     att_u = [u for a in live for u in a["u"]]
@@ -1380,15 +1383,14 @@ async def resolve_attack(bot, aid):
     for i in range(D):
         lines.append(f"🔥 Hujumchi: <b>{names[i]}</b> — {size0[i]} kishi ({kinds[i]})")
     if def_p:
-        lines.append(f"🛡 Himoyachi: <b>{names[D]}</b> — " + (f"{size0[D]} kishi ({kinds[D]})" if guards else "faqat yetakchi qo'riqlayapti" if boss else "qo'riqchi yo'q!")
+        lines.append(f"🛡 Himoyachi: <b>{names[D]}</b> — " + (f"{size0[D]} kishi ({kinds[D]})" if guards else "faqat yetakchi qo'riqlayapti" if leads else "qo'riqchi yo'q!")
                      + (f", shundan {sum(1 for m in guards if m['owner_id'] in helpers)} tasi ittifoqdoshlardan" if helpers else ""))
     elif def_u:
         lines.append(f"🥷 Ko'chani {names[D]} qo'riqlayotgan edi — {size0[D]} kishi ({kinds[D]})")
     else:
         lines.append("🏙 Ko'cha egasiz edi" if not t["special"] else "🎩 Taxt bo'sh edi")
-    for i, h in [(i, h) for i, team in enumerate(teams) for a in team for h in a["h"]] + [(D, boss)]:
-        if h:
-            lines.append(f"{names[i]} yetakchisi: <b>{heroes.name(h)}</b> ({heroes.level(h)}-daraja)")
+    for i, h in [(i, h) for i, team in enumerate(teams) for a in team for h in a["h"]] + [(D, h) for h in leads]:
+        lines.append(f"{names[i]} yetakchisi: <b>{heroes.name(h)}</b> ({heroes.level(h)}-daraja)")
     if sum(bool(s) for s in sides) > 1:
         lines += ["", "📐 <b>Kuchlar hisobi</b> (hujum · chidam · kuch)"] + [
             reckon(f"{'🔥' if i < D else '🛡' if def_p else '🥷'} {names[i]}", s, edge[i])
@@ -1597,7 +1599,7 @@ async def resolve_attack(bot, aid):
         lines += ["", f"🗣 <b>{esc(hero['gang'])}</b> bir ovozdan hayqirdi:", cry]
 
     from . import book
-    leaders = [(i, h) for i, team in enumerate(teams) for a in team for h in a["h"]] + [(D, boss)]
+    leaders = [(i, h) for i, team in enumerate(teams) for a in team for h in a["h"]] + [(D, h) for h in leads]
     kind = "kis" if npc and npc.get("kis") else "inv" if npc else "local" if def_u else "empty"
     await book.fight(t, teams, def_p, kind, size0, leaders, w, dead_total, real, st, crowned["p"]["gang"] if crowned and crowned["alias"] else "")
 

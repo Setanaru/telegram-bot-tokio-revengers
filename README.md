@@ -158,11 +158,11 @@ Zipda `.env` va `tokyo.db` yo'q, shuning uchun ustidan ochsangiz ham sozlama va 
 | 🥇 Oltin | 75 000 so'm | 22 000 ¥, 12 800 🍙, 💎 1-toifa hudud, 🛡 48 soat himoya, har turdan 5 tadan yigit, 5 kuchli moto, +18 palata, 5 marta nom, profilga **rasm va video** (30 kun) |
 | 👑 VIP obuna | 25 000 so'm | 3 200 ¥, 2 500 🍙, VIP 30 kun, nomni har kuni bepul almashtirish, profilga **rasm va video** |
 | 🕵️ Josuslar ustasi | 12 000 so'm | 🥷 maxsus ko'cha josusi 30 marta |
-| 🎴 Personaj pack | 20 000 so'm | 1 ta premium personaj (random, takrorlanmaydi, mavsum oxirigacha), 2 000 🍙 |
+| 🎴 Personaj pack | 20 000 so'm | 1 ta premium personaj (random, mavsum oxirigacha; bori yana tushsa, o'rniga 10 000 ¥), 2 000 🍙 |
 | 🎀 Support girl pack | 20 000 so'm | 1 ta support girl (random, takrorlanmaydi, mavsum oxirigacha) |
 
 VIP (faqat 👑 VIP obunada): hududlardan +15% yuan va oziq, daromad 24 soatgacha to'planadi, har kuni 200 ¥ + 200 🍙, ✨ premium emojilar, 🎖 unvonlar, 🎭 belgi, 🗣 sardor shiori (`MOTTO_LEN`; /status ostida va jangda yutganda; admin o'chira oladi).
-Kuchaytirish narxi (`HERO_COST*`): bepul 200 ¥, premium 1 000 ¥, rare 2 000 ¥ × daraja raqami.
+Kuchaytirish narxi (`HERO_COST*`): bepul 200 ¥, premium 1 000 ¥, rare va legendar 2 000 ¥ × daraja raqami.
 🔥 Skillar (`HERO_SKILLS`, `HERO_SKILL_*`): premium personajniki 5-darajada ochiladi, bosqinchilarniki doim ochiq; jang qizigach yonadi, personaj yiqilsa o'chadi. Skill ko'rsatilgan quvvatga qo'shilmaydi.
 
 🧠 Ko'rsatkichlar (`HERO_SELF`): har personajda zarba, himoya, chidamlilik, tezlik va IQ bor, bir toifadagilarning umumiy kuchi teng. Mikey va Drakenning kuchi faqat bosqinda, darajasi oshgan sari keskin ochiladi (`HERO_PEAK`). IQ si raqib personajinikidan baland bo'lsa, kuchsizroq saf (raqibning kamida 60%) ham 35% gacha ehtimol bilan yutish yo'lini topadi (`HERO_IQ_*`, `battle.outwit`).

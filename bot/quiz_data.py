@@ -194,7 +194,7 @@ GAME += [_num(f"Botimizda {lv}-darajali to'siqning mustahkamligi necha HP?", b["
 GAME += [_num(f"Botimizda bankdan {d} kunga olingan kredit foizi qancha?", round(r * 100), 5, 12, 25, 40, unit="%") for d, r in LOANS.items()]
 GAME += [_num(f"Botimizda {d} kunlik omonat necha foiz foyda beradi?", round(r * 100), 1, 3, 8, 20, unit="%") for d, r in DEPOSITS.items()]
 GAME += [_names(f"Botimizda {lv}-darajada qaysi unvon beriladi?", t, _LVL[i + 1:] + _LVL[:i]) for i, (lv, t) in enumerate(TITLES)]
-GAME += [_names(f"Botimizda personaj {h['name']} qaysi turdagi yigitlarni kuchaytiradi?", "Hammasini" if h["rare"] else UNITS[h["unit"]]["name"], _U[:3] if h["rare"] else _U) for h in HEROES.values()]
+GAME += [_names(f"Botimizda personaj {h['name']} qaysi turdagi yigitlarni kuchaytiradi?", "Hammasini" if h["rare"] or h.get("legend") else UNITS[h["unit"]]["name"], _U[:3] if h["rare"] or h.get("legend") else _U) for h in HEROES.values()]
 GAME += [_num(f"Botimizda artefakt «{a['name']}» necha ¥ turadi?", a["price"], 5000, 9000, 15000, 20000) for a in ARTIFACTS.values()]
 GAME += [_num(f"Botimizda «{m['title'].split(' ', 1)[1]}» ishi nechanchi darajadan ochiladi?", m["level"], 1, 3, 7, 11, 15) for m in MISSIONS.values() if m["level"] > 1]
 GAME += [

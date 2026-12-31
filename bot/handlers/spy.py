@@ -126,8 +126,7 @@ async def make_report(p, t, owner, counts, power, g) -> str:
         ally = sum(m["owner_id"] != owner["user_id"] for m in g)
         if ally:
             lines.append(f"    🤝 {ally} tasi ittifoqdoshlardan")
-    boss = await heroes.guard_of(t)
-    if boss:
+    for boss in await heroes.guards_of(t):
         lines.append(f"Yetakchi: <b>{heroes.name(boss)}</b>, {heroes.level(boss)}-daraja")
     lines.append(f"🚧 To'siq: {t['barricade_level']}-daraja, {int(t['barricade_hp'])} HP" if t["barricade_level"] else "🚧 To'siq yo'q")
     if owner:

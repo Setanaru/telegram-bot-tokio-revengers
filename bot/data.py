@@ -587,6 +587,8 @@ HEROES = {
     "kakucho": {"name": "Kakucho", "emoji": "🗿", "pro": True, "rare": False, "base": "wall", "unit": "kaltakchi", "line": "Bergan so'zi uchun oxirigacha turadi."},
     "mikey": {"name": "Mikey", "emoji": "🦁", "pro": True, "rare": True, "base": "rare", "unit": "kaltakchi", "line": "Yengilmas. Bitta tepkisi jangni tugatadi."},
     "draken": {"name": "Draken", "emoji": "🐲", "pro": True, "rare": True, "base": "rare", "unit": "kaltakchi", "line": "To'daning yuragi. Uni yiqitish deyarli imkonsiz."},
+    # legendar: o'zi kuchsiz, lekin hamma turdagi yigitlarga eng katta buffni beradi va boshqa personaj yoniga qo'shimcha bo'lib boradi (heroes.legend)
+    "takemichi": {"name": "Takemichi", "emoji": "🥹", "pro": True, "rare": False, "legend": True, "base": "legend", "unit": "talaba", "line": "Yig'loq, urisholmaydi. Lekin u turganda hech kim yiqilib qolmaydi."},
 }
 # 🎀 Support girl'lar (girls.py): jang qilmaydi. income — turgan ko'chasining daromadi +pct%, save — to'da xarajatlari −pct%, food — ko'chada tursa, butun to'da yeydigan oziq −pct%.
 # w — tushish ulushi (kuchlisi kamroq tushadi). Emojisi botda boshqa hech qayerda ishlatilmaydi: premium emoji qo'yish uchun (em_t tekshiradi)
@@ -626,6 +628,7 @@ HERO_SKILLS = {
     "izana": ("Tun hukmi", 10, 3, 2), "baji": ("Qoplon hamlasi", 10, 3, 2), "hanma": ("Telba raqs", 10, 3, 2), "kazutora": ("Yo'lbars changali", 10, 3, 2),
     "taiju": ("Zanjirli devor", 3, 10, 2), "mitsuya": ("Ipak qalqon", 3, 10, 2), "chifuyu": ("Sadoqat qalqoni", 3, 10, 2), "kakucho": ("So'nggi qasam", 3, 10, 2),
     "mikey": ("Yengilmas tepki", 20, 10, 3), "draken": ("Ajdar yuragi", 10, 20, 3),
+    "takemichi": ("Taslim bo'lma!", 15, 15, 2),
     # bosqinchilar: skilli butun qo'shiniga ta'sir qiladi, shuning uchun foizi kichikroq (uchtasi birga Tokiodan ~15% ko'p kuch talab qiladi)
     "zankuro": ("Chayon nishi", 9, 3, 3), "tatsuomi": ("Qonli to'lqin", 9, 3, 3), "dogen": ("Temir qo'rg'on", 3, 9, 3), "kurogane": ("Po'lat aura", 6, 6, 3),
     "ganzo": ("Tosh to'siq", 2, 6, 2), "shigure": ("Jala zarbasi", 6, 2, 2), "hayate": ("Bo'ron hamlasi", 6, 2, 2), "kirihito": ("Muz tig'i", 6, 2, 2),
@@ -640,9 +643,10 @@ INV_LEADS = (INV_TRIO[0],) + tuple(c["keys"][0] for c in INV_CREWS.values())    
 ZAN_MIGHT = 1.15                         # uchlik sardorining o'z zarbasi va joni shuncha barobar: katta bosqinda o'zi 300 dan ortiq odamni yiqitadi. Buni o'yinchilarga aytmaymiz: botda uning kuchi hech qayerda yozilmaydi
 ZAN_RIVALS = ("mikey", "draken")         # faqat shu ikkisi birga, ikkalasining darajasi ham yetsa, uni to'xtata oladi
 # base -> (zarba buffi, jon buffi), har biri (boshida %, eng yuqorida %). Eng yuqorisi — yetakchilik to'liq va eng zo'r tumor bilan
-HERO_BUFF = {"student": ((2, 6), (2, 6)), "free": ((2, 6), (1, 3)), "hit": ((5, 15), (3, 8)), "wall": ((3, 8), (5, 15)), "rare": ((10, 20), (10, 20))}
+HERO_BUFF = {"student": ((2, 6), (2, 6)), "free": ((2, 6), (1, 3)), "hit": ((5, 15), (3, 8)), "wall": ((3, 8), (5, 15)), "rare": ((10, 20), (10, 20)), "legend": ((15, 25), (15, 25))}
 HERO_LEAD_SHARE = 0.60                   # buff o'sishining shuncha qismi yetakchilikdan, qolgani tumordan
-HERO_RARE_PCT = 2                        # har bir rare personajning tushish ehtimoli, %
+HERO_RARE_PCT, HERO_LEGEND_PCT = 2, 1    # har bir rare va legendar personajning tushish ehtimoli, %
+HERO_TWIN_YUAN = 10000                   # packdan bor personaj yana tushsa, o'rniga shuncha yuan
 # Har personajning o'z ko'rsatkichlari (1-darajada). Bir toifadagilarning umumiy kuchi teng (bepul, premium ≈ 5 ta bepul, rare boshida premiumdan sal kuchli, bosqinda oxirgi darajalarda HERO_PEAK qo'shiladi; bosqinchilarniki alohida), xarakteri har xil (Zankuro bundan mustasno: hammasi hammanikidan baland): biri tez, biri chidamli, biri aqlli
 HERO_SELF = {
     "takuya": {"atk": 81, "hp": 960, "def": 55, "agi": 22, "iq": 105},
@@ -659,6 +663,7 @@ HERO_SELF = {
     "kakucho": {"atk": 342, "hp": 4600, "def": 90, "agi": 14, "iq": 105},
     "mikey": {"atk": 480, "hp": 4060, "def": 85, "agi": 45, "iq": 115},
     "draken": {"atk": 437, "hp": 4800, "def": 105, "agi": 15, "iq": 120},
+    "takemichi": {"atk": 70, "hp": 1300, "def": 60, "agi": 15, "iq": 100},
     "zankuro": {"atk": 3500, "hp": 13000, "def": 130, "agi": 80, "iq": 160},
     "tatsuomi": {"atk": 182, "hp": 1730, "def": 60, "agi": 25, "iq": 125},
     "ganzo": {"atk": 119, "hp": 1830, "def": 85, "agi": 5, "iq": 85},
@@ -684,7 +689,7 @@ HERO_IQ_PLAIN = 80                       # personajsiz safning IQ si
 HERO_IQ_CHANCE, HERO_IQ_MAX = 0.7, 35
 HERO_IQ_REACH = 0.6                      # kuchi raqibnikining kamida shuncha qismi bo'lsagina
 HERO_IQ_WIN, HERO_IQ_BOOST = 1.15, 1.6   # yo'l topilsa, safi raqibdan shuncha barobar kuchli bo'lguncha oshadi, lekin ko'pi bilan 1.6 barobar
-HERO_COST, HERO_COST_PRO, HERO_COST_RARE = 200, 1000, 2000      # bepul, premium, rare: keyingi daraja narxi = shu × daraja raqami
+HERO_COST, HERO_COST_PRO, HERO_COST_RARE = 200, 1000, 2000      # bepul, premium, rare (legendar ham): keyingi daraja narxi = shu × daraja raqami
 HERO_FOOD = 500                          # 0% dan 100% gacha to'ydirish; 100% dan 0% gacha 24 soatda tushadi
 HERO_MIN_FOOD = 35                       # qorni shu foizdan kam bo'lsa, hujum va himoyaga yaramaydi
 HERO_REST_H = 4                          # yiqilgan personaj shuncha soat dam oladi

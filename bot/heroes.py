@@ -28,6 +28,16 @@ def level(h) -> int:
     return 1 + sum(h[s] for s in HERO_STATS)
 
 
+def legend(h) -> bool:
+    """Legendar: bitta yetakchi chegarasiga kirmaydi, boshqa personaj yoniga qo'shimcha boradi."""
+    return bool(info(h).get("legend"))
+
+
+def wide(h) -> bool:
+    """Hamma turdagi yigitlarni kuchaytiradimi (rare va legendar): unga qarshi ustun tur ham yo'q."""
+    return info(h)["rare"] or legend(h)
+
+
 def skill(h, locked=False):
     """🔥 Skilli (nomi, zarba +%, zarar −%, o'z zarbasi ×) yoki None. locked=True — hali ochilmaganini ham qaytaradi."""
     s = HERO_SKILLS.get(h["key"])
@@ -93,7 +103,7 @@ def wits(h, foe=HERO_IQ_PLAIN) -> int:
 
 
 def aura(h) -> tuple:
-    """(zarba, jon) buffi ulushlarda: rare — hamma yigitga, qolganlar faqat o'z turiga."""
+    """(zarba, jon) buffi ulushlarda: rare va legendar — hamma yigitga, qolganlar faqat o'z turiga."""
     k = min(1.0, HERO_LEAD_SHARE * h["lead"] / HERO_STAT_MAX + art(h, "charm"))
     return tuple((lo + (hi - lo) * k) / 100 for lo, hi in HERO_BUFF[info(h)["base"]])
 
@@ -103,7 +113,7 @@ def join(h, units, raid=False) -> None:
     a, d = aura(h)
     before = game.side_power(units)
     for u in units:
-        if not u.get("hero") and (info(h)["rare"] or u["type"] == info(h)["unit"]):
+        if not u.get("hero") and (wide(h) or u["type"] == info(h)["unit"]):
             u["mult"] *= 1 + a
             u["hp"] *= 1 + d
             u["max"] *= 1 + d
@@ -113,8 +123,8 @@ def join(h, units, raid=False) -> None:
         if not u.get("hero"):
             u["led"] = u.get("led", ()) + (tag,)
     # owner=0: palata, politsiya va o'lim personajga tegishli emas
-    # rare personaj hech qaysi turga kirmaydi: unga qarshi ustun tur yo'q
-    units.append({"id": 0, "owner": 0, "type": None if info(h)["rare"] else info(h)["unit"], "hp": s["hp"], "max": s["hp"], "atk": s["atk"], "def": s["def"],
+    # rare va legendar hech qaysi turga kirmaydi: unga qarshi ustun tur yo'q
+    units.append({"id": 0, "owner": 0, "type": None if wide(h) else info(h)["unit"], "hp": s["hp"], "max": s["hp"], "atk": s["atk"], "def": s["def"],
                   "agi": s["agi"], "iq": s["iq"], "mult": 1.0, "hero": h} | ({"led": (tag,), "skill": sk, "tag": tag} if sk else {}))
     units[-1]["gain"] = game.side_power(units) - before         # safga qancha kuch qo'shgani (hisobotda ko'rsatiladi)
 
@@ -157,22 +167,28 @@ async def ready(uid) -> list:
     return [h for h in await mine(uid) if h["status"] == "home" and fit(h)]
 
 
-async def guard_of(t, hungry=False):
-    """Ko'chani qo'riqlayotgan personaj. Och bo'lsa jang qilmaydi (hungry=True — baribir qaytaradi)."""
+async def guards_of(t, hungry=False) -> list:
+    """Ko'chani qo'riqlayotgan personajlar: yetakchi va yonidagi legendar. Ochi jang qilmaydi (hungry=True — baribir qaytaradi)."""
     if not t["owner_id"]:
-        return None
-    h = await db.one("SELECT * FROM heroes WHERE territory_id=? AND status='guard' AND user_id=?", t["id"], t["owner_id"])
-    return h if h and (hungry or fit(h)) else None
+        return []
+    hs = await db.all("SELECT * FROM heroes WHERE territory_id=? AND status='guard' AND user_id=?", t["id"], t["owner_id"])
+    return sorted((h for h in hs if hungry or fit(h)), key=legend)
 
 
 async def crew_of(aid) -> list:
-    """Hujumdagi hamma personaj. Odatda bitta; Kisaki majburlagan hujumda sherikning hammasi boradi."""
+    """Hujumdagi hamma personaj. Odatda bitta (yonida legendar ham bo'lishi mumkin); Kisaki majburlagan hujumda sherikning hammasi boradi."""
     return await db.all("SELECT * FROM heroes WHERE attack_id=? AND status='attack' ORDER BY id", aid)
 
 
-async def at_border() -> dict:
-    """Bosqinga qarshi chegarada turgan personajlar: {egasi: personaj}."""
-    return {h["user_id"]: h for h in await db.all("SELECT * FROM heroes WHERE status='border'")}
+async def at_border(extra=False) -> dict:
+    """Chegarada turgan personajlar: {egasi: personaj}. extra — yetakchilar yoniga qo'shimcha borgan legendarlar."""
+    return {h["user_id"]: h for h in await db.all("SELECT * FROM heroes WHERE status='border' ORDER BY id") if legend(h) == extra}
+
+
+async def border_free(uid, hs) -> list:
+    """hs dan chegaraga hali qo'shilsa bo'ladiganlari: har to'dadan bitta yetakchi va bitta legendar."""
+    busy = [k for k in (False, True) if uid in await at_border(k)]
+    return [h for h in hs if h["status"] != "border" and legend(h) not in busy]
 
 
 async def send_home(cond, *args) -> None:
@@ -181,9 +197,10 @@ async def send_home(cond, *args) -> None:
 
 @db.whole
 async def back_to_post() -> None:
-    """Chegaradan qaytish: ko'chadan borgani postiga (ko'cha hali ham o'ziniki va u yerda boshqa personaj turmagan bo'lsa), qolganlari uyga."""
+    """Chegaradan qaytish: ko'chadan borgani postiga (ko'cha hali ham o'ziniki va u yerda shu toifadagi boshqa personaj turmagan bo'lsa), qolganlari uyga."""
+    k = f"IN ({','.join(repr(k) for k, x in HEROES.items() if x.get('legend'))})"
     await db.run("UPDATE heroes SET status='guard' WHERE status='border' AND EXISTS(SELECT 1 FROM territories t WHERE t.id=heroes.territory_id AND t.owner_id=heroes.user_id) "
-                 "AND NOT EXISTS(SELECT 1 FROM heroes h WHERE h.status='guard' AND h.territory_id=heroes.territory_id)")
+                 f"AND NOT EXISTS(SELECT 1 FROM heroes h WHERE h.status='guard' AND h.territory_id=heroes.territory_id AND (h.key {k})=(heroes.key {k}))")
     await send_home("status='border'")
 
 
@@ -198,7 +215,7 @@ async def after_battle(units) -> dict:
         if u["hp"] <= 0:
             await db.run("UPDATE heroes SET status='rest', territory_id=NULL, attack_id=NULL, until=? WHERE id=?",
                          game.now() + HERO_REST_H * 3600, h["id"])
-            out[h["user_id"]] = f"🤕 {name(h)} yaralandi: {HERO_REST_H} soat dam oladi."
+            out[h["user_id"]] = (out[h["user_id"]] + "\n" if h["user_id"] in out else "") + f"🤕 {name(h)} yaralandi: {HERO_REST_H} soat dam oladi."
         elif h["status"] == "attack":
             await send_home("id=?", h["id"])
     return out
@@ -250,26 +267,29 @@ async def missing(uid) -> list:
 
 @db.whole
 async def roll_pro(uid):
-    """Packdan kelgan aylantirish: hali yo'q premium personajlardan biri, takrorlanmaydi. Rare ehtimoli doim HERO_RARE_PCT;
-    oddiy premiumlarning hammasi olingan bo'lsa, faqat rare qoladi."""
-    left = await missing(uid)
-    if not left or not await db.change("UPDATE players SET hero_rolls=hero_rolls-1 WHERE user_id=? AND hero_rolls>0", uid):
+    """Packdan kelgan aylantirish: hamma premium personajdan biri, ehtimoli doim bir xil (chances). Bori yana tushsa, o'rniga HERO_TWIN_YUAN yuan."""
+    if not await db.change("UPDATE players SET hero_rolls=hero_rolls-1 WHERE user_id=? AND hero_rolls>0", uid):
         return None
-    rare, usual = [k for k in left if HEROES[k]["rare"]], [k for k in left if not HEROES[k]["rare"]]
-    w = [HERO_RARE_PCT] * len(rare) + [(100 - HERO_RARE_PCT * len(rare)) / len(usual)] * len(usual) if usual else [1] * len(rare)
-    key = random.choices(rare + usual, w)[0]
-    await add(uid, key)
+    odds = chances()
+    key = random.choices(list(odds), list(odds.values()))[0]
+    if key in await missing(uid):
+        await add(uid, key)
+    else:
+        with db.source("twin"):
+            await db.run("UPDATE players SET yuan=yuan+? WHERE user_id=?", HERO_TWIN_YUAN, uid)
     return key
 
 
-async def room(uid) -> int:
-    """Yana nechta premium aylantirish sotib olish mumkin."""
-    return len(await missing(uid)) - ((await game.get_player(uid))["hero_rolls"])
+def chances() -> dict:
+    """Premium personajlarning tushish ehtimoli, %."""
+    pro = {k: HERO_LEGEND_PCT if x.get("legend") else HERO_RARE_PCT if x["rare"] else 0 for k, x in HEROES.items() if x["pro"]}
+    usual = (100 - sum(pro.values())) / sum(not v for v in pro.values())
+    return {k: v or usual for k, v in pro.items()}
 
 
 # ------------------------------------------------------------------ kuchaytirish
 def cost(h, stat, p) -> int:
-    return game.less(p, (HERO_COST_RARE if info(h)["rare"] else HERO_COST_PRO if info(h)["pro"] else HERO_COST) * (h[stat] + 1))
+    return game.less(p, (HERO_COST_RARE if wide(h) else HERO_COST_PRO if info(h)["pro"] else HERO_COST) * (h[stat] + 1))
 
 
 def feed_cost(h) -> int:
@@ -343,8 +363,8 @@ async def set_guard(uid, h, tid) -> str:
         return f"Qorni och ({satiety(h)}%). Himoyaga chiqishi uchun kamida {HERO_MIN_FOOD}% kerak — avval to'ydiring."
     if h["status"] == "guard" and await game.fight_end(h["territory_id"]):
         return "U hozir jang qilyapti. Jang tugashini kuting." if await game.fight_end(h["territory_id"], seen=True) else game.BUSY
-    old = await guard_of(t, hungry=True)
-    if old and old["id"] != h["id"]:
+    old = next((x for x in await guards_of(t, hungry=True) if x["id"] != h["id"] and legend(x) == legend(h)), None)
+    if old:
         return f"Bu ko'chada {name(old)} turibdi. Avval uni chaqirib oling."
     if not await db.change("UPDATE heroes SET status='guard', territory_id=? WHERE id=? AND status=?", tid, h["id"], h["status"]):
         return "Personaj hozir band."

@@ -364,13 +364,13 @@ async def cb_invasion(cb: CallbackQuery, player, step=None):
     step = step or (int(cb.data[4:]) if ":" in cb.data else 1)
     step = step if step in STEPS else 1
     home, mine = await game.home_counts(uid), await invasion.defenders(inv["id"], uid)
-    hs, lead = await heroes.mine(uid), (await heroes.at_border()).get(uid)
+    hs = await heroes.mine(uid)
     tr = await db.one("SELECT tr_atk, tr_def FROM players WHERE user_id=?", uid)
     lines = [f"🚨 <b>{esc(inv['don'])} ({esc(inv['city'])}) {'KELYAPTI!' if inv['arrive_at'] > game.now() else 'CHEGARADA!'}</b>\n{invasion.clock(inv)}\n",
              await invasion.summary(inv),
              f"Dushman tarkibi: {game.count_str(invasion.units_of(inv))}" + (f" · {BIKES[bike]['name']} bilan" if (bike := invasion.opts_of(inv)["bike"]) else "")
              + "".join(f"\n{heroes.name({'key': k})}: 🔥 «{HERO_SKILLS[k][0]}»" for k in invasion.opts_of(inv)["heroes"]) + "\n",
-             f"🛡 Chegaradagi odamlaringiz: {game.count_str(mine)}" + (f" va {heroes.name(lead)}" if lead else ""), f"🏠 Uyda: {game.count_str(home)}",
+             f"🛡 Chegaradagi odamlaringiz: {game.count_str(mine)}" + "".join(f" va {heroes.name(h)}" for h in hs if h["status"] == "border"), f"🏠 Uyda: {game.count_str(home)}",
              f"🏋️ Mashg'ulot: {tr['tr_atk']}/{tr['tr_def']}\n",
              await invasion.top_senders(inv, uid) + "\n",
              "🚶 Mototsikl shart emas: uydagi va ko'chalarni qo'riqlayotgan hamma odamni yuborsa bo'ladi.\n🔒 Yuborilgan odamni qaytarib bo'lmaydi: jang tugaguncha chegarada turadi.\n",
@@ -389,7 +389,7 @@ async def cb_invasion(cb: CallbackQuery, player, step=None):
     guards = sum(sum(c.values()) for _, c in await invasion.posts(uid))
     if guards:
         rows.append([(f"🛡 Qo'riqchilardan yuborish ({guards})", "ibg")])
-    if hs and not lead:
+    if await heroes.border_free(uid, hs):
         rows.append([("🦸 Personaj yuborish", "ibh")])
     await show(cb, "\n".join(lines), rows + [[("🔄 Yangilash", f"inv:{step}"), BACK]])
 
@@ -459,20 +459,21 @@ async def cb_border_hero(cb: CallbackQuery, player):
         inv = await invasion.current()
         if ok and inv:
             with msg_.about(inv["id"]):
-                await msg_.group_post(cb.bot, f"<b>{esc(player['gang'])}</b> chegaraga <b>{heroes.name((await heroes.at_border())[uid])}</b>ni yubordi!\n\n" + await invasion.summary(inv), minor=True, kind=None)
+                await msg_.group_post(cb.bot, f"<b>{esc(player['gang'])}</b> chegaraga <b>{heroes.name(await heroes.get(uid, int(cb.data[4:])))}</b>ni yubordi!\n\n" + await invasion.summary(inv), minor=True, kind=None)
         await alert(cb, ("" if ok else "❗ ") + text)
         await cb_invasion(cb, player, 1)
         return
     inv = await invasion.current()
-    if not inv or uid in await heroes.at_border():
+    free = await heroes.border_free(uid, await heroes.mine(uid))
+    if not inv or not free:
         await cb_invasion(cb, player, 1)
         return
     if not sum((await invasion.defenders(inv["id"], uid)).values()):
         await alert(cb, "Avval chegaraga odam yuboring, personaj ularga yetakchi bo'ladi.")
         return
-    ready = await invasion.hero_choice(uid)
-    busy = len(await heroes.mine(uid)) - len(ready)
-    await show(cb, "🦸 <b>Chegaraga qaysi personaj boradi?</b>\n\nU yigitlaringizni kuchaytiradi va o'zi ham jang qiladi. Har to'dadan bittadan, jang tugaguncha qaytmaydi.\n"
+    ready = await heroes.border_free(uid, await invasion.hero_choice(uid))
+    busy = len(free) - len(ready)
+    await show(cb, "🦸 <b>Chegaraga qaysi personaj boradi?</b>\n\nU yigitlaringizni kuchaytiradi va o'zi ham jang qiladi. Har to'dadan bittadan (legendar qo'shimcha boradi), jang tugaguncha qaytmaydi.\n"
                    f"Yiqilsa o'lmaydi, {HERO_REST_H} soat dam oladi." + (f"\n\n⚠️ {busy} ta personajingiz hozir band, dam olyapti yoki och." if busy else ""),
                grid([(f"{heroes.name(h)} 💪{game.num(heroes.stats(h, raid=True)['pw'])}", f"ibh:{h['id']}") for h in ready])
                + [[("🦸 Personajlarim", "hx"), ("⬅️ Chegara", "inv")]])

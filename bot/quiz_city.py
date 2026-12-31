@@ -272,7 +272,7 @@ personajning 🧠 IQ si nimaga yordam beradi? | Kam kuch bilan yutish yo'lini to
 personajning 📣 yetakchiligi nimani oshiradi? | Yigitlarga beradigan buffni | O'z jonini | Daromadni | Oziqni
 📿 tumor artefakti nimani oshiradi? | Yigitlarga buffni | Mototsikl tezligini | Ko'cha darajasini | Palatalar sonini
 🗡 qurol artefakti nimani oshiradi? | Personajning zarbasini | Personajning jonini | To'siq mustahkamligini | Ko'cha daromadini
-personaj packidan bir xil personaj ikki marta chiqadimi? | Yo'q, takrorlanmaydi | Ha, tez-tez | Faqat Mikey | Faqat Draken
+personaj packidan bir xil personaj ikki marta chiqadimi? | Ha, o'rniga yuan beriladi | Yo'q, hech qachon | Faqat Mikey | Faqat Draken
 maxsus josusning oddiy josusdan yana bir afzalligi nima? | Kim yuborgani bilinmaydi | Bepul | Hech qachon ushlanmaydi | Ko'chani egallaydi
 oddiy josusingiz ushlansa, raqib nimani biladi? | To'dangiz nomini | Parolingizni | Pulingizni | Personajingizni
 mahalliy to'dani ko'chadan quvsangiz, ertasi kuni nima bo'ladi? | Guruh bo'lib qaytib keladi | Sizga qo'shiladi | Politsiyaga ketadi | Hech narsa

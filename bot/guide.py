@@ -137,16 +137,16 @@ TOPICS = {
         [("🗺 Hududlarim", "terr"), ("💴 Daromad", "income")]),
     "hero": ("🦸 Personajlar",
         "Personaj hujumni yoki ko'cha himoyasini boshqaradi: yigitlarni kuchaytiradi va o'zi ham jang qiladi.\n\n"
-        f"<b>Olish</b>\n• 🎲 Birinchisi bepul: 4 tadan bittasi random chiqadi\n• 🎴 Personaj packi {sum(x['pro'] for x in HEROES.values())} ta premium personajdan birini ochadi, takrorlanmaydi\n• 🌟 Mikey va Draken juda kam tushadi: har biri {HERO_RARE_PCT}%\n\n<b>Buff</b> (boshida va eng yuqorida)\n• Bepul: 2–6%, premium: 5–15%, faqat o'z turiga\n• 🌟 Rare: 10–20%, hamma turga teng\n• 📣 Yetakchilik va 📿 tumor buffni oshiradi\n\n"
+        f"<b>Olish</b>\n• 🎲 Birinchisi bepul: 4 tadan bittasi random chiqadi\n• 🎴 Personaj packi {sum(x['pro'] for x in HEROES.values())} ta premium personajdan birini ochadi. Sizda bori yana tushsa, o'rniga {game.num(HERO_TWIN_YUAN)} ¥ beriladi\n• 🌟 Mikey va Draken juda kam tushadi: har biri {HERO_RARE_PCT}%\n• ⚜️ Legendar Takemichi: {HERO_LEGEND_PCT}%\n\n<b>Buff</b> (boshida va eng yuqorida)\n• Bepul: 2–6%, premium: 5–15%, faqat o'z turiga\n• 🌟 Rare: 10–20%, hamma turga teng\n• ⚜️ Legendar: 15–25%, hamma turga teng\n• 📣 Yetakchilik va 📿 tumor buffni oshiradi\n\n"
         f"<b>🔥 Yashirin skill</b>\n• Faqat premium personajlarda, {HERO_SKILL_LEVEL}-darajada ochiladi. Rare'niki kuchliroq\n"
         "• Jang qizigach yonadi: butun safi qattiqroq uradi va kamroq zarar ko'radi, personajning o'zi esa ultimativ zarbalar beradi\n• Personaj yiqilsa, skilli o'chadi. 🚨 Bosqinchi personajlarda ham skill bor\n\n"
         "<b>Ishlatish</b>\n• ⚔️ Hujum yuborayotganda yetakchini tanlaysiz, har hujumga bittadan\n• 🛡 Himoyaga qo'ysangiz, chaqirmaguningizcha ko'chada turadi, har ko'chaga bittadan\n"
-        "• Bir nechta bo'lsa, birini hujumga, birini himoyaga qo'yish mumkin\n\n"
-        f"<b>Kuchaytirish</b>\n• {', '.join(HERO_STATS.values())}: har biri {HERO_STAT_MAX} darajagacha. Narxi {HERO_COST} ¥ × daraja (premium {game.num(HERO_COST_PRO)} ¥, 🌟 rare {game.num(HERO_COST_RARE)} ¥)\n"
+        "• ⚜️ Takemichi o'zi kuchsiz, lekin chegaraga kirmaydi: hujumga ham, himoyaga ham, bosqinga ham boshqa personaj yoniga qo'shimcha boradi\n• Bir nechta bo'lsa, birini hujumga, birini himoyaga qo'yish mumkin\n\n"
+        f"<b>Kuchaytirish</b>\n• {', '.join(HERO_STATS.values())}: har biri {HERO_STAT_MAX} darajagacha. Narxi {HERO_COST} ¥ × daraja (premium {game.num(HERO_COST_PRO)} ¥, 🌟 rare va ⚜️ legendar {game.num(HERO_COST_RARE)} ¥)\n"
         "• 💍 Artefakt: qurol, kiyim va tumor\n\n"
         f"<b>Ko'rsatkichlari</b>\n• Har personajniki har xil: biri tez, biri chidamli, biri aqlli\n• 💨 Tezlik: zarbadan qochadi\n• 🧠 IQ: safingiz kuchsizroq bo'lsa ham yutish yo'lini topishi mumkin (ko'pi bilan {HERO_IQ_MAX}%). Buning uchun kuchingiz raqibnikining kamida {pct(HERO_IQ_REACH)} bo'lsin va IQ raqib personajinikidan baland bo'lsin\n\n"
         f"<b>Qorni</b>\n• 0% dan 100% gacha to'ydirish {HERO_FOOD} 🍙, yarmi bo'sh bo'lsa yarmicha. To'la qorin 24 soatda 0% ga tushadi\n• Qorni {HERO_MIN_FOOD}% dan kam bo'lsa, hujumga ham, himoyaga ham chiqolmaydi\n• 🤕 Jangda yiqilsa o'lmaydi, {HERO_REST_H} soat dam oladi\n\n"
-        "Arenada personaj qatnashmaydi. 🚨 Bosqinda chegaraga har to'dadan bitta personaj borishi mumkin. ♻️ Yangi mavsumda hamma personaj va artefaktlar o'chadi, premiumlar ham.",
+        "Arenada personaj qatnashmaydi. 🚨 Bosqinda chegaraga har to'dadan bitta personaj (va Takemichi) borishi mumkin. ♻️ Yangi mavsumda hamma personaj va artefaktlar o'chadi, premiumlar ham.",
         [("🦸 Personajlar", "hx")]),
     "girl": ("🎀 Support girl",
         "Support girl'lar jang qilmaydi, to'dangizga yordam beradi.\n\n<b>Kim nima qiladi</b>\n" + "\n".join(f"• {x['emoji']} {x['name']}: " + (f"turgan hududi {x['pct']}% ko'proq yuan va oziq beradi" if x["kind"] == "income" else f"hududda tursa, butun to'da {x['pct']}% kam oziq yeydi" if x["kind"] == "food" else f"to'da xarajatlarini {x['pct']}% kamaytiradi") for x in GIRLS.values())

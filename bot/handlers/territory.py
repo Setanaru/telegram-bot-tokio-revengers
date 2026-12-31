@@ -126,8 +126,7 @@ async def terr_view(cb, player, t):
              (f"🚧 To'siq: {t['barricade_level']}-daraja — {int(t['barricade_hp'])}/"
               f"{BARRICADE[t['barricade_level']]['hp']} HP" if t["barricade_level"]
               else "🚧 To'siq yo'q — dushman to'g'ridan-to'g'ri kirib keladi")]
-    boss = await heroes.guard_of(t, hungry=True)
-    if boss:
+    for boss in await heroes.guards_of(t, hungry=True):
         lines.append(f"Yetakchi: <b>{heroes.name(boss)}</b>, {heroes.level(boss)}-daraja" + ("" if heroes.fit(boss) else " — ⚠️ och, jang qilmaydi!"))
     if t["id"] in her:
         lines.append(f"🎀 Support girl: <b>{girls.name(her[t['id']])}</b>, {girls.badge(her[t['id']])}")

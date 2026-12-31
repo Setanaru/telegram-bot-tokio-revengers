@@ -45,6 +45,7 @@ GAINS = {
     "race":    ("🏁 Tungi poyga", "earn", RACE_DAILY, max(RACE_PRIZES), 0),
     "fest":    ("🏮 Festival", "earn", len(FESTIVALS), FEST_YUAN[1], FEST_FOOD[1]),
     "night":   ("🎬 Mavsum kechasi", "earn", None, max(CUP_PRIZES[0], TWIST_PRIZE), 0),
+    "twin":    ("🎴 Takror personaj", "earn", None, HERO_TWIN_YUAN, 0),
     "vipday":  ("👑 VIP kunlik sovg'a", "earn", 1, VIP_DAILY_YUAN, VIP_DAILY_FOOD),
     "quiz":    ("🧠 Quiz", "earn", None, QUIZ_PRIZE_MAX, 0),
     "week":    ("🏆 Hafta mukofoti", "earn", 1, max(WEEK_PRIZES), 0),

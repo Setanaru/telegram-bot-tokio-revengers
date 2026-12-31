@@ -107,8 +107,8 @@ async def border(iid, end):
         by.setdefault(m["owner_id"], []).append(m)
     who = {u: await game.get_player(u) for u in by}
     units = {u: [game.make_unit(m, 1.0, who[u]) for m in ms] for u, ms in by.items()}
-    leads = {u: h for u, h in (await heroes.at_border()).items() if u in units}
-    for u, h in leads.items():
+    leads, extra = [{u: h for u, h in (await heroes.at_border(k)).items() if u in units} for k in (False, True)]
+    for u, h in [*leads.items(), *extra.items()]:
         heroes.join(h, units[u], raid=True)
     face = await invasion.rivals(inv)
     foe, mine = invasion.foe_units(inv, face), [x for us in units.values() for x in us]
@@ -117,7 +117,7 @@ async def border(iid, end):
     shut = invasion.shut_at(inv) <= game.now()
     out = await saga.outcome(iid) if shut else None
     return {"inv": inv, "end": end, "names": [f"{game.esc(inv['don'])} ({game.esc(inv['city'])})", "Tokio"],
-            "shut": shut, "face": face, "saga": (await saga.load(iid))["log"], "sizes": [len(invasion.men(foe)), len(ours)], "heroes": (invasion.hero_names(invasion.opts_of(inv)["heroes"]), heroes.flock(leads.values())), "gangs": {u: (who[u]["gang"], len(by[u])) for u in rank}, "guards": 0}
+            "shut": shut, "face": face, "saga": (await saga.load(iid))["log"], "sizes": [len(invasion.men(foe)), len(ours)], "heroes": (invasion.hero_names(invasion.opts_of(inv)["heroes"]), heroes.flock([*leads.values(), *extra.values()])), "gangs": {u: (who[u]["gang"], len(by[u])) for u in rank}, "guards": 0}
 
 
 def render_border(s, f, uid) -> str:

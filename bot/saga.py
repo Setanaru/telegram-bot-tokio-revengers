@@ -321,7 +321,7 @@ async def keep(iid, win, st, ours, foes, face="") -> dict:
     """Natijani yashirin saqlaydi: kim yiqilgani, qolgan jon, skillar va jang borishi."""
     hp = lambda u: round(max(0.0, u["hp"]), 1)
     o = {"id": iid, "win": win, "trace": [[round(x, 1) for x in t] for t in st["trace"]], "skills": [[i, h["key"]] for i, h in st["skills"]], "tricks": [[i, h["key"], iq, k] for i, h, iq, k in st["tricks"]],
-         "ours": {str(u["id"]): hp(u) for u in ours if not u.get("hero")}, "heads": {str(u["hero"]["user_id"]): hp(u) for u in ours if u.get("hero")}, "foes": [hp(u) for u in foes], "boss": boss_kills(foes), "face": face}
+         "ours": {str(u["id"]): hp(u) for u in ours if not u.get("hero")}, "heads": {str(u["hero"]["id"]): hp(u) for u in ours if u.get("hero")}, "foes": [hp(u) for u in foes], "boss": boss_kills(foes), "face": face}
     await db.set_setting("saga_out", json.dumps(o))
     return o
 
@@ -334,7 +334,7 @@ def boss_kills(foes) -> int:
 def replay(o, ours, foes) -> tuple:
     """Saqlangan natijani jangchilarga qo'yadi. (g'alabami, jang ma'lumoti)"""
     for u in ours:
-        u["hp"] = o["heads"].get(str(u["hero"]["user_id"]), u["hp"]) if u.get("hero") else o["ours"].get(str(u["id"]), u["hp"])
+        u["hp"] = o["heads"].get(str(u["hero"]["id"]), u["hp"]) if u.get("hero") else o["ours"].get(str(u["id"]), u["hp"])
     for u, x in zip(foes, o["foes"]):
         u["hp"] = x
     return o["win"], {"trace": o["trace"], "skills": [(i, {"key": k}) for i, k in o["skills"]],

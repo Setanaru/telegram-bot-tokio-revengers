@@ -105,14 +105,14 @@ async def set_out(bot, r):
 async def battle(t, units, siege=True):
     """Bezorilar qo'riqchilar bilan urishadi. (qo'riqchilar yutdimi, xabar satrlari, tirik bezorilar {tur: son}, yiqitilgan bezorilar, yo'qotishlar, qo'riqchilar egalari)"""
     uid = t["owner_id"]
-    mine, guards, owners, boss = await game.defenders(t, weak=False)
+    mine, guards, owners, leads = await game.defenders(t, weak=False)
     foes = [game.make_unit({"id": 0, "owner_id": 0, "type": u}) for u, n in units.items() for _ in range(n)]
     edge = game.matchup([foes, mine])
     foe_pw, my_pw = game.side_power(foes) * edge[0], game.side_power(mine) * edge[1]
     lines = [f"🥷 Bezorilar: {len(foes)} kishi ({game.count_str(units)})",
              f"🛡 Qo'riqchilar: {len(guards)} kishi" + (f" ({game.count_str(game.count_members(guards))})" if guards else "")]
-    if boss:
-        lines.append(f"Yetakchi: <b>{heroes.name(boss)}</b> ({heroes.level(boss)}-daraja)")
+    if leads:
+        lines.append("Yetakchi: " + " va ".join(f"<b>{heroes.name(h)}</b> ({heroes.level(h)}-daraja)" for h in leads))
     if mine:
         lines += ["", "📐 <b>Kuchlar hisobi</b> (hujum · chidam · kuch)", game.reckon("🥷 Bezorilar", foes, edge[0]), game.reckon("🛡 Siz", mine, edge[1])]
         lines += [x for x in [game.buffs(mine, edge[1])] if x]          # bu xabar faqat ko'cha egasiga boradi
@@ -260,7 +260,7 @@ async def roam_step(bot, r):
         await db.run("UPDATE raids SET done=1, result='gone' WHERE id=?", r["id"])
         return
     uid, units, street = p["user_id"], json.loads(r["units"]), esc(game.tname(t))
-    size, guards = sum(units.values()), len(await game.guards_at(t["id"])) + bool(await heroes.guard_of(t))
+    size, guards = sum(units.values()), len(await game.guards_at(t["id"])) + bool(await heroes.guards_of(t))
     send = kb([[("🛡 Qo'riqchi yuborish", f"g:{t['id']}"), ("🗺 Ko'chani ko'rish", f"t:{t['id']}")]])
     over = r["hold_until"] and ts >= r["hold_until"]
 

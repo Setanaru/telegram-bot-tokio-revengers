@@ -212,6 +212,12 @@ async def answer(poll_id, user, option_ids, keys=()):
         s[1] += time.monotonic() - sent
 
 
+def spent(s) -> str:
+    """To'g'ri javoblariga ketgan vaqt: hammasi va o'rtacha bittasiga. s — [to'g'ri javoblar soni, soniya]."""
+    m, sec = divmod(round(s[1], 1), 60)
+    return f"⏱ {f'{m:.0f} daq ' if m else ''}{sec:.1f} s" + (f" (o'rtacha {s[1] / s[0]:.1f} s)" if s[0] > 1 else "")
+
+
 @db.tagged("quiz")
 @db.whole
 async def _finish(bot, chat_id):
@@ -236,15 +242,15 @@ async def _finish(bot, chat_id):
             await db.run("UPDATE players SET yuan=yuan+? WHERE user_id=?", prize, u)
             paid.append((u, prize))
             won = f" → <b>+{money(prize)}</b>"
-            await msg.notify(bot, u, f"🧠 Quizda {place}-o'rin! Mukofot: <b>+{money(prize)}</b>")
+            await msg.notify(bot, u, f"🧠 Quizda {place}-o'rin! Mukofot: <b>+{money(prize)}</b>\n✅ {score[u][0]}/{asked}   {spent(score[u])}")
         if len(lines) < max(15, len(money_for)):
             mark = "🥇🥈🥉"[place - 1] if won and place <= 3 else ("•" if not p else f"{len(lines) + 1}.")
             who = f"<b>{esc(RUN['names'][u][:30])}</b>" + (f" ({esc(p['gang'])})" if p else " — botda ro'yxatdan o'tmagan")
-            lines.append(f"{mark} {who} — {score[u][0]}/{asked}{won}")
+            lines.append(f"{mark} {who} — {score[u][0]}/{asked}{won}\n     {spent(score[u])}")
     if RUN.get("act") and paid:       # quizni yordamchi boshlagan: bosh admin hisobotda mukofotni qaytarib olishi mumkin (acts.py)
         await db.run("UPDATE staff_acts SET info=? WHERE id=?", json.dumps(paid), RUN["act"])
     text = f"🏁 <b>QUIZ TUGADI!</b>\n\n❓ Savollar: {asked}   👥 Qatnashganlar: {people}\n\n"
-    text += "🏆 <b>Eng ko'p to'g'ri javob berganlar</b>\n" + "\n".join(lines) if lines else "Bu safar hech kim to'g'ri javob topa olmadi. 😅"
+    text += "🏆 <b>Eng ko'p to'g'ri javob berganlar</b>\n" + "\n".join(lines) + "\n\n⏱ — to'g'ri javoblariga jami ketgan vaqt. Ball teng bo'lsa, vaqti kami yuqorida turadi." if lines else "Bu safar hech kim to'g'ri javob topa olmadi. 😅"
     await msg.notify(bot, chat_id, text)
     if place:
         from . import news

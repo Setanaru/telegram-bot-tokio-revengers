@@ -587,7 +587,7 @@ HEROES = {
     "mikey": {"name": "Mikey", "emoji": "🦁", "pro": True, "rare": True, "base": "rare", "unit": "kaltakchi", "line": "Yengilmas. Bitta tepkisi jangni tugatadi."},
     "draken": {"name": "Draken", "emoji": "🐲", "pro": True, "rare": True, "base": "rare", "unit": "kaltakchi", "line": "To'daning yuragi. Uni yiqitish deyarli imkonsiz."},
 }
-# 🎀 Support girl'lar (girls.py): jang qilmaydi. income — turgan ko'chasining daromadi +pct%, save — to'da xarajatlari −pct%.
+# 🎀 Support girl'lar (girls.py): jang qilmaydi. income — turgan ko'chasining daromadi +pct%, save — to'da xarajatlari −pct%, food — ko'chada tursa, butun to'da yeydigan oziq −pct%.
 # w — tushish ulushi (kuchlisi kamroq tushadi). Emojisi botda boshqa hech qayerda ishlatilmaydi: premium emoji qo'yish uchun (em_t tekshiradi)
 GIRLS = {
     "hinata": {"name": "Hinata", "emoji": "🌻", "kind": "income", "pct": 5, "w": 30, "line": "Kulib tursa, butun ko'cha jonlanadi."},
@@ -595,6 +595,9 @@ GIRLS = {
     "emma": {"name": "Emma", "emoji": "💄", "kind": "income", "pct": 15, "w": 10, "line": "Toman qizi: u turgan ko'chada savdo to'xtamaydi."},
     "akane": {"name": "Akane", "emoji": "📒", "kind": "save", "pct": 5, "w": 25, "line": "Har bir yuanni daftarga yozib boradi."},
     "sakurako": {"name": "Sakurako", "emoji": "🧺", "kind": "save", "pct": 10, "w": 15, "line": "Katta oilani kam pul bilan ham to'q tutadi."},
+    "yasuda": {"name": "Yasuda", "emoji": "🥟", "kind": "food", "pct": 5, "w": 15, "line": "Oshxonasida bitta guruch donasi ham isrof bo'lmaydi."},
+    "haruka": {"name": "Haruka", "emoji": "🍛", "kind": "food", "pct": 10, "w": 10, "line": "Bitta qozon bilan butun ko'chani to'ydiradi."},
+    "mio": {"name": "Mio", "emoji": "🥘", "kind": "food", "pct": 15, "w": 5, "line": "Uning ovqatidan keyin hech kim ikkinchi kosa so'ramaydi."},
 }
 GIRL_SAVES = ("Arzonlashadi: odam yollash, mototsikl, palata, davolash, garov, mashg'ulot, hudud darajasi, ta'mir va to'siq, personaj kuchaytirish va artefakt.")
 # Bosqinchi Donlarning personajlari: faqat bosqinda dushman safida chiqadi, o'yinchiga tushmaydi. Maydonlari HEROES bilan bir xil

@@ -11,7 +11,7 @@ from collections import defaultdict, deque
 from aiogram.exceptions import (TelegramForbiddenError, TelegramNetworkError, TelegramRetryAfter,
                                 TelegramServerError)
 
-from . import db, game, msg
+from . import db, game, girls, msg
 from .config import ADMIN_IDS, BOT_TOKEN
 from .data import *  # noqa: F401,F403
 from .progress import day_key, local
@@ -458,7 +458,7 @@ async def state() -> dict:
         p = out.get(t["owner_id"])
         if p:
             p["streets"] += 1
-            p["rate"] += int(game.rate(t | {"damage": 0}) * (1 + GIRLS[t["girl"]]["pct"] / 100 if t["girl"] in GIRLS else 1))
+            p["rate"] += int(game.rate(t | {"damage": 0}) * (1 + girls.plus(t["girl"])))
             p["worth"] += game.territory_value(t)
     return out
 

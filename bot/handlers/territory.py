@@ -25,7 +25,7 @@ async def own_territory(cb, player, tid):
 
 def plus(her, t) -> float:
     """Ko'chada turgan support girl daromadni necha barobar qiladi."""
-    return 1 + GIRLS[her[t["id"]]]["pct"] / 100 if t["id"] in her else 1
+    return 1 + girls.plus(her.get(t["id"]))
 
 
 @router.callback_query(F.data == "terr")
@@ -130,7 +130,7 @@ async def terr_view(cb, player, t):
     if boss:
         lines.append(f"Yetakchi: <b>{heroes.name(boss)}</b>, {heroes.level(boss)}-daraja" + ("" if heroes.fit(boss) else " — ⚠️ och, jang qilmaydi!"))
     if t["id"] in her:
-        lines.append(f"🎀 Support girl: <b>{girls.name(her[t['id']])}</b>, daromad +{GIRLS[her[t['id']]]['pct']}%")
+        lines.append(f"🎀 Support girl: <b>{girls.name(her[t['id']])}</b>, {girls.badge(her[t['id']])}")
     if game.weakness(t):
         lines.append(f"🧨 Razvedka himoyangizni {t['weak_pct']}% zaiflashtirdi: {game.left(t['weak_until'] - game.now() + 59)} qoldi")
     if t["shield_until"] > game.now():

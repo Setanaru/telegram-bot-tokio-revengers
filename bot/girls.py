@@ -1,6 +1,7 @@
 """🎀 Support girl'lar: jang qilmaydi, to'daga yordam beradi. Ro'yxati — data.GIRLS.
 
 income — bitta ko'chaga qo'yiladi, shu ko'cha daromadini (yuan va oziq) oshiradi: game.settle → boost().
+food — bitta ko'chaga qo'yiladi, butun to'daning kunlik ovqatini kamaytiradi: game.daily_food → diet().
 save — qo'yish shart emas: to'daning yuan xarajatlari arzonlashadi. Foizi players.save da turadi, narxlar game.less() orqali hisoblanadi."""
 import random
 
@@ -16,7 +17,23 @@ def name(key) -> str:
 
 def skill(key) -> str:
     x = GIRLS[key]
-    return f"turgan hududining daromadi +{x['pct']}%" if x["kind"] == "income" else f"xarajatlar −{x['pct']}%"
+    return f"turgan hududining daromadi +{x['pct']}%" if x["kind"] == "income" else f"hududda tursa, to'da −{x['pct']}% oziq yeydi" if x["kind"] == "food" else f"xarajatlar −{x['pct']}%"
+
+
+def badge(key) -> str:
+    """Hudud yonida: nima berayotgani qisqacha."""
+    x = GIRLS[key]
+    return f"daromad +{x['pct']}%" if x["kind"] == "income" else f"to'da ovqati −{x['pct']}%"
+
+
+def plus(key) -> float:
+    """Shu qiz turgan ko'cha daromadiga qo'shimcha ulush (0.0 — daromadga ta'sir qilmaydi yoki hech kim yo'q)."""
+    return GIRLS[key]["pct"] / 100 if key in GIRLS and GIRLS[key]["kind"] == "income" else 0.0
+
+
+async def diet(uid) -> int:
+    """Ko'chalarda turgan oshpaz qizlar to'da ovqatini necha foizga kamaytiryapti."""
+    return sum(GIRLS[k]["pct"] for k in (await posts(uid)).values() if GIRLS[k]["kind"] == "food")
 
 
 async def mine(uid) -> dict:
@@ -33,7 +50,7 @@ async def posts(uid) -> dict:
 async def boost(uid, tid) -> float:
     """Ko'cha daromadiga qo'shimcha ulush (0.0 — hech kim turmagan)."""
     key = await db.val("SELECT key FROM girls WHERE user_id=? AND territory_id=?", uid, tid)
-    return GIRLS[key]["pct"] / 100 if key in GIRLS else 0.0
+    return plus(key)
 
 
 async def missing(uid) -> list:
@@ -71,9 +88,9 @@ async def roll(uid):
 
 @db.whole
 async def place(uid, key, tid) -> str:
-    """Ko'chaga qo'yadi (tid=0 — uyga qaytaradi). Oldingi daromad eski stavkada hisoblab qo'yiladi. Xato matnini qaytaradi."""
+    """Ko'chaga qo'yadi (tid=0 — uyga qaytaradi). Oldingi daromad va ovqat eski stavkada hisoblab qo'yiladi. Xato matnini qaytaradi."""
     have = await mine(uid)
-    if key not in have or GIRLS[key]["kind"] != "income":
+    if key not in have or GIRLS[key]["kind"] == "save":
         return "Bu qiz sizda yo'q."
     t = await game.get_territory(tid) if tid else None
     if tid and (not t or t["owner_id"] != uid):
@@ -85,6 +102,7 @@ async def place(uid, key, tid) -> str:
     for x in (old, t):
         if x:
             await game.settle(x)
+    await game.consume_food(uid)            # shu paytgacha yeyilgani eski hisobda
     await db.run("UPDATE girls SET territory_id=? WHERE user_id=? AND key=?", tid or None, uid, key)
     return ""
 

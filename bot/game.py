@@ -711,10 +711,11 @@ async def add_members(uid, utype, n, status="home", territory_id=None, until=Non
 
 # ------------------------------------------------------------------ oziq sarfi
 async def daily_food(uid) -> int:
-    """Butun to'da bir kunda yeydigan oziq: qo'riqdagilar to'liq, qolganlar HOME_FOOD qismini yeydi."""
+    """Butun to'da bir kunda yeydigan oziq: qo'riqdagilar to'liq, qolganlar HOME_FOOD qismini yeydi. Ko'chada turgan oshpaz qizlar kamaytiradi."""
+    from . import girls
     rows = await db.all("SELECT type, status='guard' g, COUNT(*) c FROM members WHERE owner_id=? AND secret=0 "
                         "AND status NOT IN ('hospital','jail') GROUP BY type, g", uid)
-    return int(sum(UNITS[r["type"]]["food"] * r["c"] * (1 if r["g"] else HOME_FOOD) for r in rows))
+    return int(sum(UNITS[r["type"]]["food"] * r["c"] * (1 if r["g"] else HOME_FOOD) for r in rows) * (100 - await girls.diet(uid)) / 100)
 
 
 async def hunger(bot, ts):

@@ -159,7 +159,7 @@ Zipda `.env` va `tokyo.db` yo'q, shuning uchun ustidan ochsangiz ham sozlama va 
 | 👑 VIP obuna | 25 000 so'm | 3 200 ¥, 2 500 🍙, VIP 30 kun, nomni har kuni bepul almashtirish, profilga **rasm va video** |
 | 🕵️ Josuslar ustasi | 12 000 so'm | 🥷 maxsus ko'cha josusi 30 marta |
 | 🎴 Personaj pack | 20 000 so'm | 1 ta premium personaj (random, takrorlanmaydi, mavsum oxirigacha), 2 000 🍙 |
-| 🎀 Support girl pack | 30 000 so'm | 1 ta support girl (random, takrorlanmaydi, mavsum oxirigacha) |
+| 🎀 Support girl pack | 20 000 so'm | 1 ta support girl (random, takrorlanmaydi, mavsum oxirigacha) |
 
 VIP (faqat 👑 VIP obunada): hududlardan +15% yuan va oziq, daromad 24 soatgacha to'planadi, har kuni 200 ¥ + 200 🍙, ✨ premium emojilar, 🎖 unvonlar, 🎭 belgi.
 Kuchaytirish narxi (`HERO_COST*`): bepul 200 ¥, premium 1 000 ¥, rare 2 000 ¥ × daraja raqami.

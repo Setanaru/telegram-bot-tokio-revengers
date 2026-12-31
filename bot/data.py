@@ -555,7 +555,7 @@ VIP_PACKS = {
     "qahramon": {"title": "🎴 Personaj pack", "btn": "🎴 Personaj", "price": 20000, "about": "jangchi personaj, random",
                  "yuan": 0, "food": 2000, "units": {}, "bikes": {}, "beds": 0, "vip_days": 0,
                  "media": None, "renames": 0, "heroes": 1},     # premium personajni shuncha marta aylantirish
-    "support": {"title": "🎀 Support girl pack", "btn": "🎀 Support girl", "price": 30000, "about": "yordamchi qiz, random",
+    "support": {"title": "🎀 Support girl pack", "btn": "🎀 Support girl", "price": 20000, "about": "yordamchi qiz, random",
                 "yuan": 0, "food": 0, "units": {}, "bikes": {}, "beds": 0, "vip_days": 0,
                 "media": None, "renames": 0, "girls": 1},      # support girl'ni shuncha marta aylantirish
 }

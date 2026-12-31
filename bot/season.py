@@ -72,6 +72,8 @@ async def ensure_don(bot):
             return
     if game.garrison(hq):       # bosqinchi egallab turibdi: taxt faqat jangda ozod bo'ladi
         return
+    if not old and await db.get_setting("throne_free"):      # Takemichi Kisakini ag'dargan: taxt jangda olinmaguncha bo'sh turadi
+        return
     if ts < int(await db.get_setting("don_from", 0) or 0) or await game.active_attack_on(hq["id"]):
         return
     cand = await db.all(f"SELECT p.*, (SELECT COALESCE(SUM({game.POWER_SQL}),0) FROM members m WHERE m.owner_id=p.user_id AND m.secret=0) pw "
@@ -134,6 +136,7 @@ async def reset() -> tuple:
     await db.set_setting("season_start", ts)
     await db.set_setting("season_end", ts + SEASON_DAYS * 86400)
     await db.set_setting("don_from", ts + DON_START_DELAY_H * 3600)
+    await db.set_setting("throne_free", "")
     await db.set_setting("don_decree", "")
     await db.set_setting("don_decree_at", 0)
     await game.set_war(False)
@@ -142,7 +145,7 @@ async def reset() -> tuple:
         await db.run(f"DELETE FROM {table}")
     await db.run("DELETE FROM inv_msgs WHERE inv_id>0")           # manfiylari — ketayotgan sovg'a xabarlari
     await db.set_setting("kisaki", "")
-    for key in ("night", "twist", "stroll", "stroll_eyes", "trouble"):
+    for key in ("night", "twist", "stroll", "stroll_eyes", "trouble", "rally"):
         await db.set_setting(key, "")
     await db.run("DELETE FROM night_votes")
     await db.run("DELETE FROM keep WHERE kind IN ('race','scene')")

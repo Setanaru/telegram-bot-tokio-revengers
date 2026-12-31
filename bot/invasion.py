@@ -613,6 +613,7 @@ async def liberate(bot):
     from . import season
     await db.run("UPDATE territories SET garrison='' WHERE special=1")
     await db.set_setting("don_from", 0)
+    await db.set_setting("throne_free", "")
     await season.ensure_don(bot)
 
 

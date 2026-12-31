@@ -173,6 +173,12 @@ async def cb_don(cb: CallbackQuery, player, state: FSMContext):
         rows.append(([("⚔️ OZOD QILISH!", f"ac:{hq['id']}:0:0:0:0")] if war else []) + [("🕵️ Josus yuborish", f"spv:{hq['id']}")])
         if not war:
             lines.append("\n🕊 Hozir urush yopiq. Urush ochilganda hujum qilish mumkin.")
+    elif not hq["owner_id"] and await db.get_setting("throne_free"):
+        war = await game.war_enabled()
+        lines.append("Taxt bo'sh! Takemichi Kisakini ag'dardi, chorrahani hech kim qo'riqlamayapti.\nUni urush paytida birinchi bo'lib egallagan sardor yangi Don bo'ladi."
+                     + ("" if war else "\n\n🕊 Hozir urush yopiq."))
+        if war:
+            rows.append([("⚔️ TAXTNI EGALLASH!", f"ac:{hq['id']}:0:0:0:0")])
     elif not hq["owner_id"]:
         wait = int(await db.get_setting("don_from", 0) or 0) - game.now()
         lines.append("Taxt bo'sh! Eng kuchli to'da sardori Don bo'ladi" + (f" — {game.left(wait)}dan keyin aniqlanadi." if wait > 0 else ".")

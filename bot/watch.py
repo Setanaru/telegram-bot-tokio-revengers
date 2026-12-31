@@ -76,7 +76,7 @@ BUTTONS = {
     "tup": "build", "trp": "build", "bar": "build", "barr": "build", "tr": "train", "train": "train",
     "sp": "spy", "spg": "spy", "spl": "spy", "spv": "spy", "spr": "spy", "spf": "spy", "rn": "rename", "rename": "rename",
     "war": "attack", "go": "attack", "wt": "attack", "wg": "attack", "ac": "attack", "wf": "attack", "wsearch": "attack",
-    "hx": "train", "sg": "train", "inv": "inv", "ib": "inv", "ibr": "inv",
+    "hx": "train", "sg": "train", "inv": "inv", "ib": "inv", "ibr": "inv", "tk": "inv",
 }
 STATES = {"Player:promo": "promo", "Player:bank": "bank", "Player:price": "market", "Player:spy": "spy", "Player:rename": "rename"}
 LOCK_OF = {"loan": "bank", "dep": "bank", "safe": "bank", "tax": "income"}      # manba -> yopiladigan bo'lim

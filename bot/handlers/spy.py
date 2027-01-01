@@ -135,7 +135,8 @@ async def make_report(p, t, owner, counts, power, g) -> str:
         lines.append(f"💰 O'lja: ~{money(t['pending'])}")
         if t["shield_until"] > game.now():
             lines.append(f"🕊 Yana {game.left(t['shield_until'] - game.now() + 59)} hujum qilib bo'lmaydi")
-    lines.append(f"\n💪 Himoya kuchi: <b>{num(power)}</b> — {[g_ for x, g_ in GRADES if power >= x][-1]}")
+    grade = [g_ for x, g_ in GRADES if power >= x][-1]
+    lines.append(f"\n💪 Himoya kuchi: " + (f"<b>noma'lum</b> — {grade}" if (game.garrison(t) or {}).get("kis") else f"<b>{num(power)}</b> — {grade}"))
     home = await game.home_counts(p["user_id"])
     lines.append(f"🏠 Uydagi kuchingiz: {num(game.force(p, home))}")
     foe = max(counts, key=lambda u: counts[u]) if n else None

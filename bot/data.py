@@ -639,6 +639,8 @@ INV_HEROES = {
 }
 # 🔥 Skillar: jang qizigach (biror tomon safining HERO_SKILL_AT qismini yo'qotgach) yonadi va personaj yiqilmaguncha turadi. Butun safiga ta'sir qiladi.
 # (nomi, safi zarbasi +%, safi ko'radigan zarar −%, personajning o'z zarbasi necha barobar). O'yinchi personajiniki HERO_SKILL_LEVEL-darajada ochiladi
+# Taxtdagi Kisakining o'zi: qo'li kuchsiz, aqli o'tkir, hamma odamini kuchaytiradi. O'yinchiga tushmaydi, statistikasi o'yinda hech qayerda ko'rsatilmaydi
+KIS_HERO = {"name": "Kisaki", "emoji": "🐍", "rare": True, "base": "mind", "unit": "kaltakchi"}
 HERO_SKILL_AT, HERO_SKILL_LEVEL = 0.05, 5
 HERO_SKILLS = {
     "izana": ("Tun hukmi", 10, 3, 2), "baji": ("Qoplon hamlasi", 10, 3, 2), "hanma": ("Telba raqs", 10, 3, 2), "kazutora": ("Yo'lbars changali", 10, 3, 2),
@@ -660,6 +662,7 @@ ZAN_MIGHT = 1.15                         # uchlik sardorining o'z zarbasi va jon
 ZAN_RIVALS = ("mikey", "draken")         # faqat shu ikkisi birga, ikkalasining darajasi ham yetsa, uni to'xtata oladi
 # base -> (zarba buffi, jon buffi), har biri (boshida %, eng yuqorida %). Eng yuqorisi — yetakchilik to'liq va eng zo'r tumor bilan
 HERO_BUFF = {"student": ((2, 6), (2, 6)), "free": ((2, 6), (1, 3)), "hit": ((5, 15), (3, 8)), "wall": ((3, 8), (5, 15)), "rare": ((10, 20), (10, 20)), "legend": ((15, 25), (15, 25))}
+HERO_BUFF["mind"] = ((10, 10), (10, 10))
 HERO_LEAD_SHARE = 0.60                   # buff o'sishining shuncha qismi yetakchilikdan, qolgani tumordan
 HERO_RARE_PCT, HERO_LEGEND_PCT = 2, 1    # har bir rare va legendar personajning tushish ehtimoli, %
 HERO_TWIN_YUAN = 10000                   # packdan bor personaj yana tushsa, o'rniga shuncha yuan
@@ -679,6 +682,7 @@ HERO_SELF = {
     "kakucho": {"atk": 342, "hp": 4600, "def": 90, "agi": 14, "iq": 105},
     "mikey": {"atk": 480, "hp": 4060, "def": 85, "agi": 45, "iq": 115},
     "draken": {"atk": 437, "hp": 4800, "def": 105, "agi": 15, "iq": 120},
+    "kisaki": {"atk": 120, "hp": 1600, "def": 50, "agi": 20, "iq": 140},         # KIS_HERO
     "takemichi": {"atk": 140, "hp": 2900, "def": 60, "agi": 15, "iq": 100},      # kuchi bepullardan ~2.3 barobar, premiumning yarmicha: joni ko'p, chidamli
     "zankuro": {"atk": 3500, "hp": 13000, "def": 130, "agi": 80, "iq": 160},
     "tatsuomi": {"atk": 182, "hp": 1730, "def": 60, "agi": 25, "iq": 125},

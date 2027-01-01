@@ -894,7 +894,10 @@ async def defenders(t, weak=True):
     """Ko'cha himoyasi hamma bufflari bilan: (jangchilar, qo'riqchilar qatorlari, {id: egasi}, yetakchi personajlar)."""
     from . import heroes
     if not t["owner_id"]:
-        return npc_units(t), [], {}, []
+        units = npc_units(t)
+        if units and (garrison(t) or {}).get("kis"):
+            heroes.join(heroes.kisaki(), units)
+        return units, [], {}, []
     guards = await guards_at(t["id"])
     owners = {o: await get_player(o) for o in {m["owner_id"] for m in guards}}
     mult = 1 + DEFENSE_BONUS_PER_LEVEL * (t["level"] - 1)
@@ -914,6 +917,8 @@ async def defenders(t, weak=True):
 
 def reckon(name, units, edge) -> str:
     """Hammaga ko'rinadigan hisob: hujum, chidam, umumiy kuch. Bufflar foizi bu yerda yo'q — raqib bilmasin."""
+    if any(u.get("hero") and u["hero"]["key"] == "kisaki" for u in units):
+        return f"{name}: 💪 <b>noma'lum</b>"
     return f"{name}: ⚔️ {num(attack(units))} · ❤️ {num(endurance(units))} · 💪 <b>{num(side_power(units) * edge)}</b>"
 
 
@@ -1433,6 +1438,8 @@ async def resolve_attack(bot, aid):
         lines.append("Qo'riqchi yo'q edi — hudud <b>jangsiz</b> qo'ldan ketdi!" if def_p else "Hech kim qarshilik ko'rsatmadi.")
     else:
         w, st = simulate(sides)
+        if w == D and npc and not any(u["hp"] > 0 for u in folk[D]):       # Kisakining bir o'zi qolmaydi: oxirgi odami ham oyoqda
+            folk[D][-1]["hp"] = 1
         lines.append(phase_text([power0[i] for i in active], active.index(w), [names[i] for i in active]))
         lines.append(f"🥊 {st['rounds']} raund, {st['hits']} zarba, {st['dodges']} marta chap berildi, {st['adv']} ta ustun zarba.")
         lines += heroes.fired(st, names)
@@ -1515,10 +1522,10 @@ async def resolve_attack(bot, aid):
                 for a in live:
                     await add_xp(a["attacker_id"], 10)
         else:
-            left_npc = sum(1 for u in def_u if u["hp"] > 0)
+            left_npc = sum(1 for u in folk[D] if u["hp"] > 0)
             g = garrison(t)
             if g:               # yiqilganlar o'rni to'lmaydi: shahar ularni to'lqin-to'lqin charchatishi mumkin
-                g["units"] = count_members([u for u in def_u if u["hp"] > 0])
+                g["units"] = count_members([u for u in folk[D] if u["hp"] > 0])
                 await db.run("UPDATE territories SET garrison=? WHERE id=?", json.dumps(g) if left_npc else "", tid)
                 lines.append(f"🥷 {names[D]} chorrahani bermadi: <b>{num(left_npc)} kishi</b> qoldi. Yiqilganlar o'rniga yangisi kelmaydi — yana hujum qiling!")
             elif t["garrison"]:

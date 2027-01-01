@@ -11,7 +11,12 @@ esc = game.esc
 
 
 def info(h) -> dict:
-    return HEROES.get(h["key"]) or INV_HEROES[h["key"]]
+    return HEROES.get(h["key"]) or INV_HEROES.get(h["key"]) or KIS_HERO
+
+
+def kisaki() -> dict:
+    """Taxtdagi Kisakining o'zi: bazada satri yo'q, odamlariga bosh bo'lib jang qiladi."""
+    return {"id": 0, "user_id": 0, "key": "kisaki", "status": "guard", "weapon": "", "armor": "", "charm": ""} | dict.fromkeys(HERO_STATS, 0)
 
 
 def name(h) -> str:
@@ -60,7 +65,7 @@ def skill_line(h) -> str:
 
 def fired(st, names, most=8) -> list:
     """Jangda topilgan hiylalar va yongan skillar satrlari (hisobot uchun). names — tomonlar nomi."""
-    out = [f"🧠 {names[i]}: <b>{name(h)}</b> (IQ {iq}) {random.choice(TRICKS)} Safi {round((k - 1) * 100)}% kuchliroq urishdi!" for i, h, iq, k in st.get("tricks", ())]
+    out = [f"🧠 {names[i]}: <b>{name(h)}</b>{'' if h['key'] == 'kisaki' else f' (IQ {iq})'} {random.choice(TRICKS)} Safi {round((k - 1) * 100)}% kuchliroq urishdi!" for i, h, iq, k in st.get("tricks", ())]
     out += [f"🔥 {names[i]}: <b>{name(h)}</b> «{HERO_SKILLS[h['key']][0]}» skillini yoqdi!" for i, h in st["skills"]]
     return out[:most] + ([f"🔥 ...va yana {len(out) - most} ta skill yondi"] if len(out) > most else [])
 

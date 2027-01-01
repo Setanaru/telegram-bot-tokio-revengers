@@ -41,7 +41,7 @@ async def fight(t, teams, def_p, npc, size, leaders, w, dead, power, st, bare_fa
         foe = max((p for i, p in enumerate(power) if i != w), default=0)
         await add("fight", street=t["name"], sp=int(t["special"]), sides=[[g, n, size[i], [inf(h) for j, h in leaders if j == i and h]] for i, (g, n) in enumerate(names)],
                   w=w, dead=dead, ratio=round(max(power[w] / foe, 1.1), 2) if foe and power[w] else None, mask=next((i for i, team in enumerate(teams, 1) if any(a["alias"] for a in team)), 0),
-                  tricks=[[i, heroes.info(h)["name"], iq] for i, h, iq, _ in (st or {}).get("tricks", ())], skills=[[i, heroes.info(h)["name"], heroes.HERO_SKILLS[h["key"]][0]] for i, h in (st or {}).get("skills", ())][:3],
+                  tricks=[[i, heroes.info(h)["name"], iq] for i, h, iq, _ in (st or {}).get("tricks", ()) if h["key"] != "kisaki"], skills=[[i, heroes.info(h)["name"], heroes.HERO_SKILLS[h["key"]][0]] for i, h in (st or {}).get("skills", ())][:3],
                   bare_face=bare_face, **{"def": "gang" if def_p else npc})
     except Exception:
         log.exception("jang kitobga yozilmadi")

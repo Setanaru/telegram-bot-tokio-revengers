@@ -77,6 +77,7 @@ Zipda `.env` va `tokyo.db` yo'q, shuning uchun ustidan ochsangiz ham sozlama va 
 | `bot/premium.py`, `bot/handlers/looks.py` | ✨ Premium emoji, profil rasmi/videosi, unvon, nom almashtirish |
 | `bot/handlers/life.py` | Vazifalar, ishlar, arena, mashg'ulot, promokod, taklif, qo'llanma |
 | `bot/raiders.py` | 😡 Egasiz ko'chadan quvilgan bezorilar ertasi kuni o'yinchilarga bosqin qiladi (`RAID_*` sozlamalari) |
+| `bot/qamal.py`, `bot/handlers/qamal.py` | 🏴 Qamal: urush kuni raqib to'da eng kuchli ittifoqlarning bir nechta ko'chasiga birdan bostirib keladi, ittifoqdoshlar birga himoya qiladi (`QAMAL_*`). Admin panel → Voqealar → Qamal |
 | `bot/book.py`, `handlers/book.py` | 📖 Mavsum kitobi: voqealar `book` jadvaliga yoziladi, admin yuklab oladi, mavsum oxirida hammaga PDF boradi |
 | `bot/tale.py`, `tale_text.py` | Kitob yozuvchisi (boblar, sahna tartibi) va uning gaplari |
 | `bot/faces.py`, `handlers/face.py` | 📸 Sardorning rasmi: ro'yxatdan o'tishda va o'yindagilardan so'raladi, komiksda sardor shu rasm bilan chiqadi. Profil → 📖 Komiks |
@@ -234,6 +235,7 @@ Bosh sahifada holat, urush tugmasi va 6 ta bo'lim bor: ⚔️ Voqealar, 👥 O'y
 - **🏙 Egasizlar** — egasiz ko'chalar soni (0–150) va **🏮 Festival** (yoqish/o'chirish, qayta e'lon).
 - **🤖 AI yordamchi (ixtiyoriy)** — `GEMINI_API_KEY` yozilsa, admin botga shaxsiy chatda `/ai` bilan savol beradi, `/aiexit` bilan chiqadi. Fon tekshiruvi yangi xatolarni adminga xabar qiladi. Modelga token, email, karta, ID va o'yinchi ismlari yuborilmaydi. Bepul limit: `AI_DAILY_LIMIT`.
 - **🥷 Bezorilar** — mayda bezorilar yuborish: necha kishi va nechta guruh ekanini tanlaysiz. Kuchli to'dalarning ko'chasiga boradi; 4 soat haydalmasa, ko'cha egasiz qoladi (`ROAM_*` sozlamalari).
+- **🏴 Qamal** — keyingi qamal vaqti, mos ittifoqlar ro'yxati, qo'lda boshlash, bekor qilish va yoqib-o'chirish. Kuchi **🎛 Qoidalar → Qiyinlik**da o'zgaradi.
 - **🐍 Kisaki** — maxfiy hikoyani boshqarish, faqat admin ko'radi.
 - **🏠 Hududsizga ko'cha** — hududi yo'q hammaga bittadan.
 - **📢 Obuna** — majburiy obuna: kanal va guruhni `.env` siz ulash: botni admin qilib qo'shing yoki `@nomi` ni yozing (yopiq guruhda `/ulash`).

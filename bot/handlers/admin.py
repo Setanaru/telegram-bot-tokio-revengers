@@ -72,7 +72,7 @@ async def section(k) -> tuple:
                  f"💥 x2 daromad: {game.left(x2) + ' qoldi' if x2 > 0 else 'o‘chiq'}", f"🏮 Festivallar: {'yoniq' if await festival.enabled() else 'o‘chiq'}",
                  f"🎩 Don: {esc(don['gang']) if don else esc(held['don']) + ' (bosib olgan)' if held else 'yo‘q'}"]
         rows = [war_buttons(on)]
-        btn = ([] if on else [("🔥 Cheksiz", "adm_war:99")]) + [("🎬 Taqvim", "adm_ssn"), ("🗓 Urush jadvali", "adm_sched"), ("🚨 Bosqin", "adm_inv"), ("🐍 Kisaki", "adm_kis"), ("🥷 Bezorilar", "adm_raid"), ("🚶 Uchlik", "adm_uch"), ("🌩 Kulfat", "adm_tb"),
+        btn = ([] if on else [("🔥 Cheksiz", "adm_war:99")]) + [("🎬 Taqvim", "adm_ssn"), ("🗓 Urush jadvali", "adm_sched"), ("🚨 Bosqin", "adm_inv"), ("🐍 Kisaki", "adm_kis"), ("🥷 Bezorilar", "adm_raid"), ("🏴 Qamal", "adm_qm"), ("🚶 Uchlik", "adm_uch"), ("🌩 Kulfat", "adm_tb"),
                                                                  ("⚡️ Burilish", "adm_tw"), ("💥 x2", "adm_x2"), ("🏮 Festival", "adm_fest"), ("🎰 Kazino", "adm_cz"), ("🚫 Don olish", "adm_donx") if don else ("🎩 Yangi Don", "adm_don")]
     elif k == "pl":
         bans, twins, unions = await db.val("SELECT COUNT(*) FROM players WHERE banned=1"), len(await device.groups()), await db.val("SELECT COUNT(*) FROM alliances")
@@ -340,7 +340,7 @@ async def cb_raid(cb: CallbackQuery):
             [(f"🚀 Yuborish: {groups} × {size} kishi", f"adm_raid:{size}:{groups}:{_raid_n}")]]
     if act:
         rows.append([("↩️ Hammasini qaytarib olish", "adm_raidx")])
-    await show(cb, text, rows + [[("🛠 Admin panel", "adm")]])
+    await show(cb, text, rows + [[("🏴 Qamal", "adm_qm"), ("🛠 Admin panel", "adm")]])
 
 
 @router.callback_query(F.data == "adm_raidx")

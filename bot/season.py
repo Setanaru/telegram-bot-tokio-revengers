@@ -194,7 +194,7 @@ async def reset(days=SEASON_DAYS, plan=None) -> tuple:
         await db.run(f"DELETE FROM {table}")
     await db.run("DELETE FROM inv_msgs WHERE inv_id>0")           # manfiylari — ketayotgan sovg'a xabarlari
     await db.set_setting("kisaki", "")
-    for key in ("night", "twist", "stroll", "stroll_eyes", "trouble", "kis_pawns"):
+    for key in ("night", "twist", "stroll", "stroll_eyes", "trouble", "kis_pawns", "qamal", "qamal_rest", "qamal_gang", "qamal_war"):
         await db.set_setting(key, "")
     await db.run("DELETE FROM night_votes")
     await db.run("DELETE FROM keep WHERE kind IN ('race','scene')")

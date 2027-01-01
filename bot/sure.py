@@ -42,6 +42,18 @@ async def raid(m):
     return f"🥷 {m[2]} guruh bezori yuborilsin, har birida {m[1]} kishi", "Kanalga va guruhga ogohlantirish chiqadi."
 
 
+async def siege_(m):
+    from . import qamal
+    act, n = m[1], int(m[2] or 0)
+    if act == "sw":
+        return "🏴 Qamallar " + ("o'chirilsin" if await qamal.enabled() else "yoqilsin"), ""
+    if act == "x":
+        s = next((x for x in await qamal.load() if x["id"] == n), None)
+        return (f"🕊 {s['gang']} qamali bekor qilinsin", f"{game.esc(s['name'])} ittifoqi ko'chalari tinch qoladi, mukofot ham bo'lmaydi.") if s else None
+    a = await db.one("SELECT name FROM alliances WHERE cid=?", n)
+    return (f"🏴 {game.esc(a['name'])} ittifoqiga qamal boshlansin", f"{QAMAL_LEAD} soatdan keyin yetib kelishadi, ittifoqqa va guruhga xabar chiqadi. Himoya qilinmagan ko'cha egasiz qoladi.") if a else None
+
+
 async def stroll_(m):
     return ("🚶 Uchlik shaharga chiqsin", f"{STROLL_MIN} daqiqa yuradi, duch kelgan personajlar {STROLL_REST_H} soat dam oladi. Guruhga xabar chiqadi.") if m[1] == "1" else ("🚶 Uchlik shahardan chiqarilsin", "")
 
@@ -212,7 +224,7 @@ ACTS = [(re.compile(rx), say, ask, back) for rx, say, ask, back in (
     (r"adm_war:(\d+)", war, 1, "adm"), (r"adm_sched:(?:s:.*|all:.*|off:.*|x:.*|alt|wipe)", const("🗓 Urush jadvali o'zgartirilsin"), 0, "adm_sched"),
     (r"adm_x2:(\d+)", x2, 1, "adm_x2"), (r"adm_fest:(sw|post)", fest, 0, "adm_fest"), (r"adm_raid:(\d+):(\d+):\d+", raid, 0, "adm_raid"),
     (r"adm_raidx", const("🥷 Ko'chadagi hamma bezorilar qaytarib olinsin"), 1, "adm_raid"), (r"adm_uch:([01])", stroll_, 1, "adm_uch"),
-    (r"adm_ssn:(stop|g|s)(?::(.+))?", night, 1, "adm_ssn"), (r"adm_tb:(go|stop|sw)(?::(\w+))?", trouble_, 1, "adm_tb"),
+    (r"adm_qm:(sw|go|x)(?::(\d+))?", siege_, 1, "adm_qm"), (r"adm_ssn:(stop|g|s)(?::(.+))?", night, 1, "adm_ssn"), (r"adm_tb:(go|stop|sw)(?::(\w+))?", trouble_, 1, "adm_tb"),
     (r"adm_ssn:(?:k|h|x|auto)(?::.+)?", const("🎬 Mavsum taqvimi o'zgartirilsin"), 0, "adm_ssn"), (r"adm_tw:(\w+)", twist_, 1, "adm_tw"), (r"adm_cz:sw", casino_, 1, "adm_cz"),
     (r"adm_quizgo:([1-9]\d*)", lambda m: const(f"🧠 {m[1]} savollik quiz boshlansin", "Guruhda yozish vaqtincha to'xtaydi.")(m), 0, "adm_quiz"),
     (r"adm_pr:d:(.+)", lambda m: promo(("", "d", m[1])), 1, "adm_promo"), (r"adm_pr:(go|x|a):(.+)", promo, 0, "adm_promo"), (r"adm_newsok", const("📰 Post kanalga chiqsin"), 0, "adm_news"), (r"adm_newsgo", const("🗞 Yig'ilgan yangiliklar kanalga chiqsin"), 0, "adm_news"),

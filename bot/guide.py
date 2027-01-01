@@ -229,6 +229,8 @@ TOPICS = {
         f"<b>📣 Hujumda yordam</b>\n1. Ko'changizga hujum chiqsa xabar keladi. Kapitan «Qo'mondondan yordam so'rash»ni bosadi\n2. Qo'mondon buyruq beradi yoki rad etadi. O'z ko'chasi bo'lsa, kapitanlarni o'zi chaqiradi\n"
         f"3. Ittifoqdoshlar uydagi odamlarini yuboradi. Kim va qancha — o'zi hal qiladi\n4. Jang tugaguncha ulgurish kerak: yo'l {WAR_TRAVEL_MIN} daqiqa, jang {FIGHT_SEC // 60} daqiqa. Himoya jiddiy hujumni qaytarsa, yordamchi +30 obro' oladi\n"
         f"⚠️ Yordamga borganlar ham o'lishi yoki yaralanishi mumkin. Ular {GUARD_HOURS} soatgacha turadi. O'sha ko'chada jang ketmayotgan bo'lsa, istalgan payt qaytarsa bo'ladi: yordamchi o'zi 🗺 Hududlar sahifasidan chaqiradi yoki ko'cha egasi 🛡 Qo'riqchilar → «🤝 Ittifoqdoshlarni uyiga qaytarish»ni bosadi.\n\n"
+        f"<b>🏴 Qamal</b>\nUrush kunlari raqib to'da kuchli ittifoqning bir nechta ko'chasiga birdan bostirib kelishi mumkin. Xabari {QAMAL_LEAD} soat oldin chiqadi: qaysi ko'chaga kimlar kelishi ko'rinadi.\n"
+        f"• Har bir ittifoqdosh shu ko'chalarga buyruqsiz ham qo'riqchi yuboradi\n• Himoyasiz ko'cha {ROAM_HOLD_H} soatda egasiz qoladi\n• Saqlangan ko'cha uchun qatnashganlarga pul va {QAMAL_XP} obro', hammasi saqlansa {QAMAL_FULL} barobar\n\n"
         "<b>Chiqish</b>\n• 🤝 Tinch — qo'mondon ruxsati bilan\n• 🗡 Xiyonat — ruxsatsiz. Hammaga xabar boradi va profilda belgi qoladi\n• Qo'mondon kapitanni chiqarishi mumkin. Ittifoqni faqat qo'mondonning o'zi tarqatadi.",
         [("🤝 Ittifoq", "ally"), ("🏆 Reyting", "top:i")]),
     "night": ("🌃 Tungi ko'cha, poyga, festival",

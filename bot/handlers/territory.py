@@ -287,7 +287,7 @@ async def cb_abandon_yes(cb: CallbackQuery, player):
 
 # ------------------------------------------------------------------ qo'riqchilar
 async def guard_access(player, t):
-    """'own' — o'z hududi, 'ally' — ittifoqdoshga yordam (qo'mondon buyrug'i bilan), None — ruxsat yo'q."""
+    """'own' — o'z hududi, 'ally' — ittifoqdoshga yordam (qo'mondon buyrug'i bilan, bezorilar yoki qamalga qarshi buyruqsiz ham), None — ruxsat yo'q."""
     if not t or not t["owner_id"]:
         return None
     if t["owner_id"] == player["user_id"]:
@@ -295,7 +295,7 @@ async def guard_access(player, t):
     owner = await game.get_player(t["owner_id"])
     if game.same_alliance(player, owner):
         a = await db.one("SELECT * FROM attacks WHERE territory_id=? AND done=0 AND help_ordered=1", t["id"])
-        if a or await game.guards_at(t["id"], player["user_id"]):
+        if a or await raiders.occupied(t["id"]) or await game.guards_at(t["id"], player["user_id"]):
             return "ally"
     return None
 

@@ -749,6 +749,14 @@ TROUBLE_ACTIVE_DAYS, TROUBLE_MIN_MEN = 2, 6   # shuncha kun kirmaganlarga va bun
 TROUBLE_WEAK, TROUBLE_BIKES = 0.10, 0.5       # gripp: zarba va jon; benzin: mototsikl buffining qoladigan qismi
 TROUBLE_FOOD, TROUBLE_CASH, TROUBLE_CASH_MAX = 0.20, 0.10, 800
 TROUBLE_FIRE, TROUBLE_FIRE_MAX, TROUBLE_JAIL, TROUBLE_JAIL_MAX = 20, 60, 0.08, 12
+# --- qamal (qamal.py): urush kuni raqib to'da eng kuchli ittifoqlarning bir nechta ko'chasiga birdan keladi
+QAMAL_LEAD, QAMAL_BEFORE, QAMAL_LATE = 2, 2, 60       # xabar kelishidan necha soat oldin; urushdan necha soat oldin keladi; bot o'chib tursa, shuncha daqiqa kechikib ham boshlanadi
+QAMAL_MANY, QAMAL_REST_D = 2, 3                 # bir kunda ko'pi bilan shuncha ittifoqqa; o'sha ittifoqqa shuncha kun qayta kelmaydi
+QAMAL_GANGS, QAMAL_FRONTS = 2, 5                # ittifoqda kamida shuncha faol to'da bo'lsin; birdan ko'pi bilan shuncha ko'chaga (har to'daning bittasiga)
+QAMAL_PART, QAMAL_MAIN = 0.35, 0.7              # ittifoqning uyda va qo'riqdagi kuchidan shuncha qismi keladi; har ko'chada bitta tur shuncha ulush
+QAMAL_SIZE = (8, 300)                           # bitta ko'chaga keladigan odam
+QAMAL_POT, QAMAL_XP, QAMAL_MEN, QAMAL_FULL = 15, 30, 3, 2     # har dushman uchun yuan (qatnashganlarga bo'linadi), kamida QAMAL_MEN yigit yuborganga obro'; hammasi saqlansa shuncha barobar
+QAMAL_REMIND_MIN = 20                           # yetib kelishidan shuncha daqiqa oldin eslatma
 # --- urush ichidagi burilishlar (twist.py): hammaga bir xil ta'sir qiladi
 TWIST_AT = ((0.28, 0.42), (0.62, 0.72))       # urush davomiyligining qaysi qismida chiqadi
 TWIST_MIN, TWIST_WAR_MIN = 20, 100            # burilish davomi (daqiqa); shundan qisqa urushda burilish bo'lmaydi

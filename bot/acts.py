@@ -7,7 +7,7 @@ import json
 import re
 from urllib.parse import urlencode, urljoin
 
-from . import bans, db, discount, game, giveaway, invasion, msg, nights, quiz, staff, stroll, trouble
+from . import bans, db, discount, game, giveaway, invasion, msg, nights, qamal, quiz, staff, stroll, trouble
 from .config import ADMIN_IDS, BOT_LINK, BOT_TOKEN, GIFT_URL
 from .data import UNITS
 
@@ -19,7 +19,7 @@ KINDS = {       # ish: (belgisi, nomi). docs/hisobot.html dagi KINDS bilan bir x
     "quiz": ("🧠", "Quiz boshladi"), "stop": ("⏹", "Quizni to'xtatdi"), "topic": ("📚", "Quiz mavzusini o'zgartirdi"), "promo": ("🎟", "Promokod ochdi"),
     "ban": ("🚫", "Blokladi"), "free": ("✅", "Blokdan chiqardi"), "inv": ("🚨", "Bosqin boshladi"), "now": ("⚔️", "Jangni erta boshladi"),
     "off": ("❌", "Bosqinni bekor qildi"), "old": ("📄", "Oldingi ish"),
-    "war": ("⚔️", "Urush"), "sched": ("🗓", "Urush jadvali"), "x2": ("💥", "x2 daromad"), "raid": ("🥷", "Bezorilar"), "uch": ("🚶", "Uchlik"), "night": ("🎬", "Kecha"),
+    "war": ("⚔️", "Urush"), "sched": ("🗓", "Urush jadvali"), "x2": ("💥", "x2 daromad"), "raid": ("🥷", "Bezorilar"), "qamal": ("🏴", "Qamal"), "uch": ("🚶", "Uchlik"), "night": ("🎬", "Kecha"),
     "tb": ("🌩", "Kulfat"), "fest": ("🏮", "Festival"), "cz": ("🎰", "Kazino"), "ask": ("✍️", "Quiz savoli"), "news": ("📰", "Kanal posti"), "mail": ("📢", "Xabar"),
     "sale": ("🏷", "Chegirma"), "gw": ("🎮", "O'yinli sovg'a"), "mod": ("🧹", "O'chirdi"), "gift": ("🎁", "Sovg'a berdi"), "land": ("🏙", "Ko'chalar"), "pay": ("💳", "To'lov")}
 UNDO, BACK, PAGE = 1, 2, 4          # nima qilsa bo'ladi: bekor qilish/to'xtatish, mukofotni qaytarib olish, botdagi sahifada ko'rib bekor qilish
@@ -146,6 +146,15 @@ async def raid_off(bot, a):
     return f"{n} guruh bezori qaytarildi"
 
 
+async def qamal_on(a):
+    return any(str(s["id"]) == a["ref"] for s in await qamal.load())
+
+
+async def qamal_off(bot, a):
+    await qamal.stop(bot, a["ref"])
+    return "qamal bekor qilindi, kelganlar qaytib ketdi"
+
+
 async def uch_on(a):
     s = await stroll.now_on()
     return s and str(s["end"]) == a["ref"]
@@ -269,7 +278,7 @@ async def land_off(bot, a):
     return f"{tier}-toifada {abs(await game.change_tier_pool(tier, -n))} ta ko'cha avvalgi holatiga qaytdi"
 
 
-OFF = {"war": (war_on, war_off, "tugagan"), "x2": (x2_on, x2_off, "tugagan"), "raid": (raid_on, raid_off, "tugagan"), "uch": (uch_on, uch_off, "tugagan"), "night": (night_on, night_off, "tugagan"),
+OFF = {"war": (war_on, war_off, "tugagan"), "x2": (x2_on, x2_off, "tugagan"), "raid": (raid_on, raid_off, "tugagan"), "qamal": (qamal_on, qamal_off, "tugagan"), "uch": (uch_on, uch_off, "tugagan"), "night": (night_on, night_off, "tugagan"),
        "tb": (tb_on, tb_off, "tugagan"), "fest": (*switch("fest_on", "1", "festivallar yoqildi", "festivallar o'chirildi"), "keyin o'zgartirilgan"),
        "cz": (*switch("casino", "1", "kazino ochildi", "kazino yopildi"), "keyin o'zgartirilgan"), "sale": (sale_on, sale_off, "tugagan"), "gw": (gw_on, gw_off, "tugagan"),
        "ask": (ask_on, ask_off, "o'chirilgan"), "mod": (mod_on, mod_off, "egasi yangisini qo'ygan"), "gift": (gift_on, gift_off, "o'yinchi yo'q"), "land": (land_on, land_off, "")}

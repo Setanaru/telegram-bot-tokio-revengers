@@ -9,7 +9,7 @@ from aiogram import BaseMiddleware, F, Router
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 
-from .. import db, game, progress
+from .. import db, game, progress, qamal
 from ..data import *  # noqa: F401,F403
 from ..ui import BACK, Ally, Player, alert, kb, show, show_photo
 from .looks import LINK_RE
@@ -258,6 +258,9 @@ async def cb_ally(cb: CallbackQuery, player, state: FSMContext):
     else:
         text += f"\nDaromadingizning {round(ALLIANCE_TAX * 100)}% qo'mondonga o'tadi."
         rows = [[("📣 Xabar yozish", "ally_msg"), ("🤝 Tinch chiqish", "lr")], [("🗡 Keskin chiqish (xiyonat)", "lx")]]
+    if s := await qamal.mine(p):
+        text += f"\n\n🏴 <b>QAMAL!</b> {s['gang']} " + (f"{game.left(max(60, s['at'] - game.now()))}dan keyin bostirib keladi!" if s["at"] > game.now() else "ko'chalaringizda!")
+        rows.insert(0, [("🏴 QAMAL! Ko'chalarni himoya qilish", "qm")])
     await show_photo(cb, a["photo"], text, rows + [[("🏆 Reyting", "top:i"), BACK]])
 
 

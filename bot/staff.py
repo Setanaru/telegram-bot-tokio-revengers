@@ -25,7 +25,7 @@ GROUPS = {"ev": "⚔️ Voqealar", "ad": "📢 E'lonlar", "tr": "🧹 Tartib", "
 ROLES = {
     "war": Role("ev", "⚔️ Urush", "urushni boshlaydi, to'xtatadi va jadvalini tuzadi", "adm_sched", r"adm_war:\d+|adm_sched(:.*)?"),
     "inv": Role("ev", "🚨 Bosqin", "bosqin tuzadi, boshlaydi va yo'ldagisini bekor qiladi", "adm_inv", r"adm_inv(:(now|off)\??)?|adm_ic(:.*)?", ("inv_units",)),
-    "raid": Role("ev", "🥷 Bezorilar", "ko'chalarga mayda bezorilar yuboradi va qaytarib oladi", "adm_raid", r"adm_raid(:.*)?|adm_raidx"),
+    "raid": Role("ev", "🥷 Bezorilar", "mayda bezorilar va ittifoqlarga qamal yuboradi, qaytarib oladi", "adm_raid", r"adm_raid(:.*)?|adm_raidx|adm_qm(:.*)?"),
     "uch": Role("ev", "🚶 Uchlik", "uchlikni shaharga chiqaradi va qaytaradi", "adm_uch", r"adm_uch(:.*)?"),
     "night": Role("ev", "🎬 Kechalar", "mavsum taqvimini tuzadi; kecha, kulfat va urush burilishlarini boshlaydi yoki to'xtatadi", "adm_ssn", r"adm_ssn(:.*)?|adm_tb(:.*)?|adm_tw(:.*)?"),
     "x2": Role("ev", "💥 x2 daromad", "2–24 soatlik x2 daromadni yoqadi va to'xtatadi", "adm_x2", r"adm_x2(:\d+)?"),

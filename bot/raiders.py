@@ -1,7 +1,7 @@
 """😡 Bezorilar qasosi: egasiz ko'chadan quvilgan mahalliy to'da guruhlarga bo'linib, ertasi kuni o'yinchilar ko'chasiga bosqin qiladi.
 
 Ko'chani tortib olmaydi — yig'ilmagan daromadni talaydi. Urush yopiq kuni ham keladi.
-Pastki qismi — admin yuboradigan mayda bezorilar: ular haydalmasa, ko'cha egasiz qoladi."""
+Pastki qismi — admin yuboradigan mayda bezorilar (kind='adm') va qamalga kelgan to'da (kind='qamal', qamal.py): ular haydalmasa, ko'cha egasiz qoladi."""
 import json
 import math
 import random
@@ -102,19 +102,24 @@ async def set_out(bot, r):
                  kb([[("🛡 Qo'riqchi yuborish", f"g:{tid}"), ("🗺 Ko'chani ko'rish", f"t:{tid}")]]))
 
 
-async def battle(t, units, siege=True):
+def who(r) -> tuple:
+    """Kelganlar kim: (belgisi, nomi, «5 bezori» kabi yozuvchi). Qamalda raqib to'daning nomi yoziladi."""
+    return ("🏴", esc(r["home"]), lambda n: f"{esc(r['home'])}ning {n} yigiti") if r["kind"] == "qamal" else ("🥷", "Bezorilar", lambda n: f"{n} bezori")
+
+
+async def battle(t, units, siege=True, icon="🥷", name="Bezorilar"):
     """Bezorilar qo'riqchilar bilan urishadi. (qo'riqchilar yutdimi, xabar satrlari, tirik bezorilar {tur: son}, yiqitilgan bezorilar, yo'qotishlar, qo'riqchilar egalari)"""
     uid = t["owner_id"]
     mine, guards, owners, leads = await game.defenders(t, weak=False)
     foes = [game.make_unit({"id": 0, "owner_id": 0, "type": u}) for u, n in units.items() for _ in range(n)]
     edge = game.matchup([foes, mine])
     foe_pw, my_pw = game.side_power(foes) * edge[0], game.side_power(mine) * edge[1]
-    lines = [f"🥷 Bezorilar: {len(foes)} kishi ({game.count_str(units)})",
+    lines = [f"{icon} {name}: {len(foes)} kishi ({game.count_str(units)})",
              f"🛡 Qo'riqchilar: {len(guards)} kishi" + (f" ({game.count_str(game.count_members(guards))})" if guards else "")]
     if leads:
         lines.append("Yetakchi: " + " va ".join(f"<b>{heroes.name(h)}</b> ({heroes.level(h)}-daraja)" for h in leads))
     if mine:
-        lines += ["", "📐 <b>Kuchlar hisobi</b> (hujum · chidam · kuch)", game.reckon("🥷 Bezorilar", foes, edge[0]), game.reckon("🛡 Siz", mine, edge[1])]
+        lines += ["", "📐 <b>Kuchlar hisobi</b> (hujum · chidam · kuch)", game.reckon(f"{icon} {name}", foes, edge[0]), game.reckon("🛡 Siz", mine, edge[1])]
         lines += [x for x in [game.buffs(mine, edge[1])] if x]          # bu xabar faqat ko'cha egasiga boradi
     lines.append("")
     won, lost = False, {}
@@ -124,12 +129,12 @@ async def battle(t, units, siege=True):
             u["hp"] = 0
         await db.run("UPDATE territories SET barricade_hp=MAX(0, barricade_hp-?) WHERE id=?", dealt, t["id"])
         won = not broken
-        lines.append("🚧 Bezorilar to'siqni <b>buzib o'tdi</b>." if broken else "🚧 Bezorilar to'siqni <b>buza olmadi</b> va qochib ketdi!")
+        lines.append(f"🚧 {name} to'siqni <b>buzib o'tdi</b>." if broken else f"🚧 {name} to'siqni <b>buza olmadi</b> va qochib ketdi!")
     if not won:
         if mine and any(u["hp"] > 0 for u in foes):
             w, st = game.simulate([foes, mine])
             won = w == 1
-            lines += heroes.fired(st, ["Bezorilar", "Siz"])
+            lines += heroes.fired(st, [name, "Siz"])
             lines.append("⚔️ Qo'riqchilaringiz ularni <b>quvib yubordi</b>!" if won else "⚔️ Qo'riqchilaringiz ularni <b>to'xtata olmadi</b>.")
         elif not mine:
             lines.append("Ko'chada qo'riqchi yo'q edi.")
@@ -148,7 +153,7 @@ async def battle(t, units, siege=True):
     return won, lines, alive, sum(1 for u in foes if u["hp"] <= 0), lost, owners
 
 
-async def reward_win(bot, p, street, size, fell, lost, owners) -> str:
+async def reward_win(bot, p, street, size, fell, lost, owners, name="Bezorilar") -> str:
     uid, loot = p["user_id"], size * NPC_LOOT
     await db.run("UPDATE players SET yuan=yuan+? WHERE user_id=?", loot, uid)
     await add_xp(uid, RAID_XP)
@@ -157,7 +162,7 @@ async def reward_win(bot, p, street, size, fell, lost, owners) -> str:
     for o in owners:
         if o != uid:
             await add_xp(o, RAID_XP)
-            await notify(bot, o, f"🤝 Yigitlaringiz <b>{esc(p['gang'])}</b>ning {street} ko'chasini bezorilardan saqlab qoldi: +{RAID_XP} obro'"
+            await notify(bot, o, f"🤝 Yigitlaringiz <b>{esc(p['gang'])}</b>ning {street} ko'chasini {'bezorilardan' if name == 'Bezorilar' else name + 'dan'} saqlab qoldi: +{RAID_XP} obro'"
                                  + (f"\n🩸 {game.loss_text(lost[o])}" if o in lost else ""))
     return f"🏆 <b>Ko'cha himoya qilindi!</b>\n💰 O'lja: {money(loot)}   ✨ +{RAID_XP} obro'"
 
@@ -192,8 +197,8 @@ async def fight(bot, r):
 
 # ------------------------------------------------------------------ admin yuboradigan mayda bezorilar 🥷
 async def occupied(tid) -> bool:
-    """Ko'chada admin yuborgan bezorilar bor (yoki kelyapti) — uni sotib yoki tashlab qutulib bo'lmaydi."""
-    return bool(await db.val("SELECT 1 FROM raids WHERE territory_id=? AND kind='adm' AND done=0", tid))
+    """Ko'chada admin yuborgan bezorilar yoki qamalga kelganlar bor (yoki kelyapti) — uni sotib yoki tashlab qutulib bo'lmaydi."""
+    return bool(await db.val("SELECT 1 FROM raids WHERE territory_id=? AND kind IN ('adm','qamal') AND done=0", tid))
 
 
 async def strong_targets(groups) -> list:
@@ -253,6 +258,7 @@ async def hurt(t, span) -> int:
 @db.tagged("war")
 @db.whole
 async def roam_step(bot, r):
+    from . import qamal
     from .ui import kb
     ts = now()
     t, p = await game.get_territory(r["territory_id"]), await game.get_player(r["target"])
@@ -261,39 +267,44 @@ async def roam_step(bot, r):
         return
     uid, units, street = p["user_id"], json.loads(r["units"]), esc(game.tname(t))
     size, guards = sum(units.values()), len(await game.guards_at(t["id"])) + bool(await heroes.guards_of(t))
+    (icon, name, them), sieged = who(r), r["kind"] == "qamal"
     send = kb([[("🛡 Qo'riqchi yuborish", f"g:{t['id']}"), ("🗺 Ko'chani ko'rish", f"t:{t['id']}")]])
     over = r["hold_until"] and ts >= r["hold_until"]
 
     if r["stage"] == "hold" and not over:
         if guards:
             await db.run("UPDATE raids SET stage='clash', until=? WHERE id=?", ts + ROAM_CLASH_MIN * 60, r["id"])
-            await notify(bot, uid, f"⚔️ {street}: yigitlaringiz yetib keldi! Bezorilar {size} kishi. Jang {ROAM_CLASH_MIN} daqiqadan keyin — "
+            await notify(bot, uid, f"⚔️ {street}: yigitlaringiz yetib keldi! {name} {size} kishi. Jang {ROAM_CLASH_MIN} daqiqadan keyin — "
                                    "yana kuch yuborishga ulgurasiz.", send)
         elif not r["warned"] and r["hold_until"] - ts <= 3600:
             await db.run("UPDATE raids SET warned=1 WHERE id=?", r["id"])
-            await notify(bot, uid, f"⏰ <b>{street}ni yo'qotishingizga {game.left(r['hold_until'] - ts)} qoldi!</b>\nU yerda hali ham {size} bezori yuribdi "
+            await notify(bot, uid, f"⏰ <b>{street}ni yo'qotishingizga {game.left(r['hold_until'] - ts)} qoldi!</b>\nU yerda hali ham {them(size)} yuribdi "
                                    f"({game.count_str(units)}). Haydab yubormasangiz, ko'cha egasiz qoladi.", send)
         return
 
     first = r["stage"] == "go"
     if guards or (first and t["barricade_hp"] > 0):
-        won, body, alive, fell, lost, owners = await battle(t, units, siege=first)
+        if sieged:
+            await qamal.joined(r)
+        won, body, alive, fell, lost, owners = await battle(t, units, first, icon, name)
         d = await hurt(t, ROAM_DAMAGE_WIN if won else ROAM_DAMAGE_LOSE)
-        lines = ["🥷 <b>MAYDA BEZORILAR HUJUMI</b>", f"📍 {esc(game.tfull(t))}", ""] + body
+        lines = [f"🏴 <b>QAMAL: {name.upper()}</b>" if sieged else "🥷 <b>MAYDA BEZORILAR HUJUMI</b>", f"📍 {esc(game.tfull(t))}", ""] + body
         if won:
             await db.run("UPDATE raids SET done=1, result='def' WHERE id=?", r["id"])
-            lines.append(await reward_win(bot, p, street, size, fell, lost, owners))
+            lines.append(await reward_win(bot, p, street, size, fell, lost, owners, name))
             await notify(bot, uid, "\n".join(lines) + f"\n🏚 Ko'cha zarari: {d}%")
             await book.add("raid", gang=p["gang"], street=t["name"], size=size, win=True)
-            await group_post(bot, f"🛡 <b>{esc(p['gang'])}</b> {street}dan {size} bezorini haydab yubordi!", minor=True, kind="war")
+            await group_post(bot, f"🛡 <b>{esc(p['gang'])}</b> {street}dan {them(size)}ni haydab yubordi!", minor=True, kind="war")
             return
         await game.release_guards(t["id"])          # omon qolganlar uyga qochadi
         await db.run("UPDATE raids SET units=? WHERE id=?", json.dumps(alive), r["id"])
         if guards and not over:
             await db.run("UPDATE raids SET stage='clash', until=? WHERE id=?", ts + ROAM_HELP_MIN * 60, r["id"])
             await notify(bot, uid, "\n".join(lines) + "\n🚨 <b>HUDUDINGIZGA HUJUM BO'LDI!</b>\nQo'riqchilar qochishmoqda, dushman ustun!\n"
-                                   f"🥷 Bezorilar qoldi: {sum(alive.values())} kishi ({game.count_str(alive)})\n🏚 Ko'cha zarari: {d}%\n\n"
+                                   f"{icon} Dushmandan qoldi: {sum(alive.values())} kishi ({game.count_str(alive)})\n🏚 Ko'cha zarari: {d}%\n\n"
                                    f"⏱ <b>{ROAM_HELP_MIN} daqiqa</b> ichida yordamchi kuch yuboring! Aks holda ular ko'chani egallab oladi.", send)
+            if sieged:
+                await qamal.alarm(bot, p, t, f"🚨 <b>{esc(p['gang'])}</b>ning {street} ko'chasi qulayapti! {name}dan {sum(alive.values())} kishi qoldi ({game.count_str(alive)}).\n⏱ <b>{ROAM_HELP_MIN} daqiqa</b> ichida yordam yuboring!")
             return
         units, size = alive, sum(alive.values())
     if over:
@@ -303,26 +314,28 @@ async def roam_step(bot, r):
     until = r["hold_until"] or ts + ROAM_HOLD_H * 3600
     await db.run("UPDATE raids SET stage='hold', hold_until=? WHERE id=?", until, r["id"])
     d = await hurt(t, ROAM_DAMAGE_LOSE) if first and not guards else t["damage"]
-    await notify(bot, uid, f"🥷 <b>BEZORILAR KO'CHANGIZDA YURIBDI!</b>\n\n📍 {esc(game.tfull(t))}\nQo'riqchi yo'q, {size} bezori ({game.count_str(units)}) "
+    await notify(bot, uid, f"{icon} <b>{name.upper()} KO'CHANGIZDA YURIBDI!</b>\n\n📍 {esc(game.tfull(t))}\nQo'riqchi yo'q, {them(size)} ({game.count_str(units)}) "
                            f"bemalol yuribdi.\n🏚 Ko'cha zarari: {d}%\n\n⏳ {game.left(until - ts)} ichida haydab yubormasangiz, ko'cha <b>egasiz hududga aylanadi</b> "
                            "va siz undan ayrilasiz!", send)
+    if sieged:
+        await qamal.alarm(bot, p, t, f"🏴 {name} <b>{esc(p['gang'])}</b>ning {street} ko'chasini egalladi: {size} kishi ({game.count_str(units)}).\n⏳ {game.left(until - ts)} ichida birga haydab yubormasangiz, ko'cha egasiz qoladi!")
 
 
 async def lose_street(bot, r, t, p):
-    street, uid = esc(game.tname(t)), p["user_id"]
+    street, uid, name, by = esc(game.tname(t)), p["user_id"], who(r)[1], esc(r["home"]) + "dan" if r["kind"] == "qamal" else "bezorilardan"
     if await game.territory_count(uid) < 2:         # oxirgi ko'cha olinmaydi
         y, f = await game.grab_income(t)
         await db.run("UPDATE raids SET done=1, result='loot' WHERE id=?", r["id"])
-        await notify(bot, uid, f"🥷 Bezorilar {street}ni talab ketdi: {money(y)} va {game.food_str(f)}. Bu oxirgi ko'changiz bo'lgani uchun o'zingizda qoldi.")
+        await notify(bot, uid, f"{who(r)[0]} {name} {street}ni talab ketdi: {money(y)} va {game.food_str(f)}. Bu oxirgi ko'changiz bo'lgani uchun o'zingizda qoldi.")
         return
     if not await db.change("UPDATE raids SET done=1, result='lost' WHERE id=? AND done=0", r["id"]):
         return
     await game.free_territory(t["id"])
     await db.run("UPDATE territories SET open=1 WHERE id=?", t["id"])
-    await notify(bot, uid, f"💔 <b>{street} qo'lingizdan ketdi!</b>\n\nBezorilar {ROAM_HOLD_H} soat ko'chada yurdi va hech kim ularni haydamadi. "
+    await notify(bot, uid, f"💔 <b>{street} qo'lingizdan ketdi!</b>\n\n{name} {ROAM_HOLD_H} soat ko'chada yurdi va hech kim ularni haydamadi. "
                            "Endi bu egasiz hudud: urush ochilganda istagan to'da egallashi mumkin.")
     await book.add("raid", gang=p["gang"], street=t["name"], size=sum(json.loads(r["units"]).values()), win=False)
-    await group_post(bot, f"💔 <b>{esc(p['gang'])}</b> {street}ni bezorilardan himoya qila olmadi — ko'cha egasiz qoldi!", minor=True, kind="war")
+    await group_post(bot, f"💔 <b>{esc(p['gang'])}</b> {street}ni {by} himoya qila olmadi — ko'cha egasiz qoldi!", minor=True, kind="war")
 
 
 async def gone(r):
@@ -334,6 +347,6 @@ async def tick(bot):
     ts = now()
     await db.each("bezorilar jangi", await db.all("SELECT * FROM raids WHERE done=0 AND kind='npc' AND arrive_at>0 AND arrive_at<=?", ts), lambda r: fight(bot, r), gone)
     await db.each("bezorilar yo'li", await db.all("SELECT * FROM raids WHERE done=0 AND kind='npc' AND arrive_at=0 AND at<=? ORDER BY at", ts), lambda r: set_out(bot, r), gone)
-    await db.each("mayda bezorilar", await db.all("SELECT * FROM raids WHERE done=0 AND kind='adm' AND "
+    await db.each("mayda bezorilar", await db.all("SELECT * FROM raids WHERE done=0 AND kind IN ('adm','qamal') AND "
                                                   "(stage='hold' OR (stage='go' AND arrive_at<=?) OR (stage='clash' AND until<=?))", ts, ts), lambda r: roam_step(bot, r), gone)
     await db.run("DELETE FROM raids WHERE done=1 AND created<?", ts - 7 * DAY)

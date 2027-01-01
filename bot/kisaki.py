@@ -686,11 +686,11 @@ async def rule(bot, s):
         await msg.group_post(bot, f"🎭 <b>KISAKI QULADI!</b>\n\nU {game.left(now() - s['at'])} taxtda o'tirdi. <b>{esc(p['gang'])}</b> chorrahaga kirganda, yonida bittayam sherigi qolmagan edi.\n\n"
                                   "— Men hammasini hisoblagandim, — dedi Kisaki ko'zoynagini yerdan olib. — Faqat bitta narsani hisoblamabman: siz bir-biringizni kechirishingizni.\n\n"
                                   "U tor ko'chaga burildi va qorong'ilikda yo'qoldi. Politsiya u yerdan faqat singan ko'zoynak topdi.", channel=False)
-    elif held:          # chorrahani bosqinchi egalladi (invasion.seize_hq): Kisaki yutqazadigan jangga qolmaydi
+    elif held:          # chorrahani bosqinchi jangda tortib oldi (invasion.seize_hq)
         with msg.about(held["inv"]):            # bosqin bekor qilinsa, bu xabar ham o'chadi
-            await book.add("kis", stage="flee", gang=held["don"], iid=held["inv"])
-            await msg.group_post(bot, f"🎭 <b>KISAKI G'OYIB BO'LDI!</b>\n\n<b>{esc(held['don'])}</b> chorrahaga bostirib kirganda, u yer bo'm-bo'sh edi. Kisaki jangni kutib o'tirmagan: odamlarini jimgina olib ketgan.\n\n"
-                                      f"U {game.left(now() - s['at'])} taxtda o'tirdi. O'rnida faqat bitta qog'oz qolgan:\n\n— Men yutqazadigan jangda turmayman. Bu shaharga hali qaytaman.", channel=False)
+            await book.add("kis", stage="beaten", gang=held["don"], iid=held["inv"])
+            await msg.group_post(bot, f"🎭 <b>KISAKI YENGILDI!</b>\n\n<b>{esc(held['don'])}</b> chorrahaga bostirib kirdi. Kisaki bu safar hech kimni oldinga qo'ya olmadi: o'zi chiqib urishdi.\n\n"
+                                      f"U {game.left(now() - s['at'])} taxtda o'tirdi. Jang tugagach, yerda faqat singan ko'zoynak qolgan edi.\n\n— Begona shahar... — dedi u labidagi qonni artib. — Uni hisobga olmagan ekanman. Lekin men qaytaman.", channel=False)
     await wipe()
     await tell_admins(bot, "Hikoya tugadi: Kisaki taxtdan ketdi.")
 

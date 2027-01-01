@@ -322,7 +322,7 @@ async def settle(t):
             return 0.0
         hours = max(0, ts - t["last_tick"]) / 3600
         vip = is_vip(await get_player(t["owner_id"]))
-        mult = (1 + VIP_INCOME_BONUS if vip else 1) * (1 + await girls.boost(t["owner_id"], t["id"]))
+        mult = (1 + VIP_INCOME_BONUS if vip else 1) * (1 + await girls.boost(t["owner_id"]))
         cap = VIP_CAP_HOURS if vip else INCOME_CAP_HOURS
         r, fr = rate(t) * mult, food_rate(t) * mult
         extra = min(cap, await x2_overlap(t["last_tick"], ts)) if hours else 0
@@ -725,7 +725,7 @@ async def add_members(uid, utype, n, status="home", territory_id=None, until=Non
 
 # ------------------------------------------------------------------ oziq sarfi
 async def daily_food(uid) -> int:
-    """Butun to'da bir kunda yeydigan oziq: qo'riqdagilar to'liq, qolganlar HOME_FOOD qismini yeydi. Ko'chada turgan oshpaz qizlar kamaytiradi."""
+    """Butun to'da bir kunda yeydigan oziq: qo'riqdagilar to'liq, qolganlar HOME_FOOD qismini yeydi. Oshpaz qizlar kamaytiradi."""
     from . import girls
     rows = await db.all("SELECT type, status='guard' g, COUNT(*) c FROM members WHERE owner_id=? AND secret=0 "
                         "AND status NOT IN ('hospital','jail') GROUP BY type, g", uid)

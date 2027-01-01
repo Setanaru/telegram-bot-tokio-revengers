@@ -360,7 +360,8 @@ INV_MIX = {"talaba": 0.35, "bezori": 0.30, "mopedchi": 0.15, "kaltakchi": 0.20}
 INV_DEATH_MIN = 0.40              # chegarada yutganda ham kamida shuncha ulush halok bo'ladi
 INV_DEATH_BIG = 0.35              # ko'p kuch yuborganning yo'qotish foizi qanchalik yuqori (0 — hammada bir xil)
 INV_DEATH_CAP = 0.70              # talofat shundan kam bo'lsa, bitta to'da ko'pi bilan shuncha ulushini yo'qotadi
-INV_POOL_PER_POWER = 1.5          # g'alaba o'ljasi (¥) = dushman kuchi × 1.5
+INV_POOL_PER_POWER = 1.5          # g'alaba o'ljasi (¥) = dushman kuchi × 1.5, lekin
+INV_POOL_MAX = 400_000            # hammaga jami ko'pi bilan shuncha: shaharda pul qadri tushib ketmasin
 INV_LOOT = 0.15                   # mag'lubiyatda har to'daning naqd pulidan
 INV_DAMAGE = (20, 40)             # mag'lubiyatda ko'chalar zarari: (yordam berganlar, bermaganlar)
 INV_GARRISON = 0.30               # yengilsak, bosqinchi Don Shibuya chorrahasiga shahardagi hamma odamning shuncha qismicha qo'riqchi qo'yadi
@@ -606,12 +607,13 @@ HEROES = {
     # legendar: o'zi kuchsiz, lekin hamma turdagi yigitlarga eng katta buffni beradi va boshqa personaj yoniga qo'shimcha bo'lib boradi (heroes.legend)
     "takemichi": {"name": "Takemichi", "emoji": "🥹", "pro": True, "rare": False, "legend": True, "base": "legend", "unit": "talaba", "line": "Yig'loq, urisholmaydi. Lekin u turganda hech kim yiqilib qolmaydi."},
 }
-# 🎀 Support girl'lar (girls.py): jang qilmaydi. income — turgan ko'chasining daromadi +pct%, save — to'da xarajatlari −pct%, food — ko'chada tursa, butun to'da yeydigan oziq −pct%.
+# 🎀 Support girl'lar (girls.py): jang qilmaydi. Hech biri hududga qo'yilmaydi, butun to'daga ishlaydi, bir turdagilari qo'shiladi.
+# income — hamma hududlar daromadi +pct%, save — to'da xarajatlari −pct%, food — to'da yeydigan oziq −pct%.
 # w — tushish ulushi (kuchlisi kamroq tushadi). Emojisi botda boshqa hech qayerda ishlatilmaydi: premium emoji qo'yish uchun (em_t tekshiradi)
 GIRLS = {
     "hinata": {"name": "Hinata", "emoji": "🌻", "kind": "income", "pct": 5, "w": 30, "line": "Kulib tursa, butun ko'cha jonlanadi."},
     "yuzuha": {"name": "Yuzuha", "emoji": "🍊", "kind": "income", "pct": 10, "w": 20, "line": "Qarzdorlar uni ko'rsa, pulni o'zi olib chiqadi."},
-    "emma": {"name": "Emma", "emoji": "💄", "kind": "income", "pct": 15, "w": 10, "line": "Toman qizi: u turgan ko'chada savdo to'xtamaydi."},
+    "emma": {"name": "Emma", "emoji": "💄", "kind": "income", "pct": 15, "w": 10, "line": "Toman qizi: u bor joyda savdo to'xtamaydi."},
     "akane": {"name": "Akane", "emoji": "📒", "kind": "save", "pct": 5, "w": 25, "line": "Har bir yuanni daftarga yozib boradi."},
     "sakurako": {"name": "Sakurako", "emoji": "🧺", "kind": "save", "pct": 10, "w": 15, "line": "Katta oilani kam pul bilan ham to'q tutadi."},
     "yasuda": {"name": "Yasuda", "emoji": "🥟", "kind": "food", "pct": 5, "w": 15, "line": "Oshxonasida bitta guruch donasi ham isrof bo'lmaydi."},

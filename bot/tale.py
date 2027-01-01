@@ -378,10 +378,16 @@ class Tale:
         elif k == "exposed":
             parts = [f"{g} taxtni yana himoya qildi. Va ertalab hamma bir narsani tushundi: bu hujumlar tasodif emas ekan. Ortida bitta odam turgan. " + (f"Ba'zilar uni «{e['face']}» deb bilardi. " if e.get("face") else "") + "Ismi Kisaki.", f"U {e['crew']} ta sardorga yashirincha odam bergan. Endi hammasini yig'ib, tun qorong'isida g'oyib bo'ldi. Oshxonamdagi piyolasi yarim qolgan edi."]
             say, head = "Men yutqazadigan odam bilan ishlamayman.", "Fitna fosh bo'ldi"
-        elif k == "flee":
-            parts = [f"{g} chorrahaga bostirib kirganda, u yer bo'm-bo'sh edi. Choynak hali issiq, stolda yarim o'ynalgan shaxmat.", "Kisaki jangning oxirini kutmagan ekan. Odamlari ham bitta-bitta, jimgina ketgan.",
-                     "O'rnida bitta qog'oz qolgan: «Bu shaharga hali qaytaman». Uni oshxonamga olib kelishdi. O'qidim, ikkiga bukladim va pechkaga tashladim."]
-            say, head = "Men yutqazadigan jangda turmayman.", "Bo'sh taxt"
+        elif k == "held":
+            parts = [f"{g} chorrahaga {e['n']} kishi bilan yetib keldi. U bo'sh taxtni kutgan edi. Taxtda esa Kisaki o'tirardi va o'rnidan turmadi ham.",
+                     "«Siz ko'prikda charchagansiz, — dedi u. — Men esa butun kecha kutib o'tirdim». Keyin qo'lini ko'tardi va ko'chalarning hammasidan birdan odam chiqdi.",
+                     "Tong otganda chorrahada yana o'sha ko'zoynak yaltirardi. Birinchi marta shahar kimdan qo'rqishni bilmay qoldi: kelgandanmi yoki qolgandanmi."]
+            say, head = "Bu taxtning navbati bor. Siz unda yo'qsiz.", "Begona va Kisaki"
+        elif k == "beaten":
+            parts = [f"{g} chorrahaga bostirib kirdi. Kisaki har doim birovning orqasida turardi, bu safar oldida hech kim qolmadi. U ko'zoynagini to'g'riladi va o'zi chiqdi.",
+                     "Jang uzoq davom etmadi. Hisob-kitob mushtga qarshi hamma vaqt ham yetavermaydi.",
+                     "Ertalab Riku chorrahadan singan ko'zoynak topib keldi. Men uni tortmaga solib qo'ydim: egasi bir kun kelib so'raydi."]
+            say, head = "Begona shaharni hisobga olmabman...", "Singan ko'zoynak"
         else:
             parts = [f"{g} chorrahaga kirganda, Kisakining yonida bittayam sherigi qolmagan edi.", "«Men hammasini hisoblagandim, — dedi u ko'zoynagini yerdan olib. — Faqat bitta narsani hisoblamabman: siz bir-biringizni kechirishingizni».", "U tor ko'chaga burildi va yo'qoldi. Politsiya u yerdan faqat singan ko'zoynak topdi."]
             say, head = "Bitta narsani hisoblamabman...", "Kisaki quladi"

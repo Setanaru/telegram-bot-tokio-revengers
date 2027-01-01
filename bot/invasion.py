@@ -174,11 +174,10 @@ async def summary(inv) -> str:
             + f"🛡 Bizda: <b>{num(sum(our.values()))} kishi</b>" + (f" va {len(lead)} ta personaj ({heroes.flock(lead)})" if lead else "") + f", {gangs} ta to'da\n{UNSURE}")
 
 
-async def threat(o) -> str:
+def threat(o) -> str:
     """Yengilsak nima bo'lishi — o'yinchilarga ogohlantirish."""
-    held = o["hq"] and game.garrison(await game.get_hq())       # taxtda Kisaki yoki oldingi bosqinchi: u jang qilmay ketadi
     x = (["pulimiz talanadi"] if o["loot"] else []) + (["ko'chalar boy beriladi"] if o["streets"] else []) + (["dushman uylarga bostirib kiradi: uyda berkinganlar ham omon qolmaydi"] if o["home"] else []) \
-        + ([f"dushman {DON_STREET[1]}ga boradi: " + ("" if held else "qo'riqchilari yengilsa, ") + "taxt bosqinchi Donniki bo'ladi"] if o["hq"] else [])
+        + ([f"dushman {DON_STREET[1]}ga boradi: qo'riqchilari yengilsa, taxt bosqinchi Donniki bo'ladi"] if o["hq"] else [])
     return f"💀 Yengilsak, {', '.join(x)}!" if x else ""
 
 
@@ -206,7 +205,7 @@ async def spawn(bot, hours=3, level="2", plan=None):
         await announce(bot, f"🚨🚨 <b>BOSQIN! {esc(city.upper())}DAN {esc(don.upper())} KELYAPTI!</b>\n\n"
                             f"U to'dalari bilan Tokioni egallash uchun yo'lga chiqdi.\n⏱ {game.left(hours * 3600)}dan keyin chegarada bo'ladi.\n\n"
                             + await summary(inv) + "\n\n"
-                            + (f"🎩 Tokio Doni <b>{esc(ours['name'])}</b> hammani chegaraga chaqiradi!\n" if ours else "") + await threat(o))
+                            + (f"🎩 Tokio Doni <b>{esc(ours['name'])}</b> hammani chegaraga chaqiradi!\n" if ours else "") + threat(o))
     return inv
 
 
@@ -265,7 +264,7 @@ async def clash_start(bot, inv):
         return
     await announce(bot, f"⚔️🔥 <b>CHEGARADA JANG BOSHLANDI!</b>\n\n{esc(inv['don'])} ({esc(inv['city'])}) yetib keldi.\n"
                         f"⏱ Jang tugashiga: {game.spell(fight_end(inv) - now())}. 🚧 Yana {game.spell(shut_at(inv) - now())} odam yuborish mumkin, keyin chegara yopiladi!\n"
-                        "📖 Jang qanday kechayotganini jonli xabarda va guruhda kuzating.\n\n" + await summary(inv) + "\n\n" + await threat(opts_of(inv)), channel=False)
+                        "📖 Jang qanday kechayotganini jonli xabarda va guruhda kuzating.\n\n" + await summary(inv) + "\n\n" + threat(opts_of(inv)), channel=False)
 
 
 async def announce(bot, text, channel=True):
@@ -340,7 +339,7 @@ async def remind(bot, inv):
     if stage > inv["warned"] and await db.change("UPDATE invasion SET warned=? WHERE id=? AND done=0", stage, inv["id"]):
         head = "⏰ <b>OXIRGI DAQIQALAR!</b>" if stage == 2 else "📢 <b>Chegaradan xabar</b>"
         await announce(bot, f"{head}\n\n{esc(inv['don'])} ({esc(inv['city'])}) {game.left(inv['arrive_at'] - ts)}dan keyin yetib keladi!\n\n"
-                       + await summary(inv) + "\n\n" + await threat(opts_of(inv)), channel=False)
+                       + await summary(inv) + "\n\n" + threat(opts_of(inv)), channel=False)
 
 
 async def resolve(bot, inv):
@@ -490,7 +489,7 @@ async def battle(bot, inv, rec):
         head += "\n\n🎖 <b>Eng ko'p kuch yuborganlar:</b>\n" + "\n".join(
             f"{i}. {esc(owners[u]['gang'])} — {num(sent[u])} kishi" for i, u in enumerate(shown[:5], 1))
 
-    pool, total = inv["power"] * INV_POOL_PER_POWER, sum(power.values()) or 1
+    pool, total = min(INV_POOL_MAX, inv["power"] * INV_POOL_PER_POWER), sum(power.values()) or 1
     hq = await game.get_hq()
     extra, own = dict.fromkeys(rank, "♾ Cheksiz hisob o'ljadan ulush olmaydi: u boshqalarga bo'lindi."), {}
     if win:
@@ -595,6 +594,12 @@ async def seize_hq(inv, people, squad, rec, tell) -> str:
             tell(hq["owner_id"], f"🎩 <b>Taxtni saqlab qoldingiz!</b> {esc(inv['don'])} {len(squad)} kishi bilan {DON_STREET[1]}ga bostirib keldi, qo'riqchilaringiz uni qaytardi.{blood}")
             return f"🎩 {esc(inv['don'])} <b>{DON_STREET[1]}</b>ga {num(len(squad))} kishi bilan bostirib keldi, lekin qo'riqchilar uni qaytardi! Taxt saqlanib qoldi"
         hq = await game.get_hq()
+    elif held:          # taxtda Kisaki yoki oldingi bosqinchi: o'z odamlari bilan haqiqiy jang qiladi
+        who = "Kisaki" if held.get("kis") else esc(held["don"])
+        if await keep_throne(hq, held, squad, rec):
+            if held.get("kis"):
+                await book.add("kis", stage="held", gang=inv["don"], n=len(squad), iid=inv["id"])
+            return f"🎩 {esc(inv['don'])} <b>{DON_STREET[1]}</b>ga {num(len(squad))} kishi bilan bostirib keldi, lekin {who} uni jangda yengdi! Taxtda hamon {who}"
     old = await db.one("SELECT id FROM don_log WHERE until IS NULL ORDER BY id DESC LIMIT 1")
     rec["hq"] = {"inv": inv["id"], "was": hq["garrison"], "log": old["id"] if old else 0, "decree": await db.get_setting("don_decree", "") or "",
                  "kis": await kisaki.state() if held and held.get("kis") else None}          # bekor qilinsa, uning hikoyasi ham qaytadi
@@ -609,7 +614,19 @@ async def seize_hq(inv, people, squad, rec, tell) -> str:
     await db.run("UPDATE don_log SET until=? WHERE until IS NULL", now())
     await db.set_setting("don_decree", "")
     return (f"🎩 {esc(inv['don'])} <b>{DON_STREET[1]}</b>ni " + (f"{num(had)} qo'riqchini yengib " if hq["owner_id"] and had else "") + f"egalladi va himoyaga <b>{num(sum(units.values()))} kishi</b> qo'ydi: {game.count_str(units)}. "
-            + (f"{'Kisaki' if held.get('kis') else esc(held['don'])} jang qilmadi: odamlarini olib, g'oyib bo'ldi. " if held else "Tokio Donsiz qoldi! ") + "Urush paytida uni yengib ozod qilgan sardor yangi Don bo'ladi")
+            + (f"U yerda turgan {who} jangda yengildi. " if held else "Tokio Donsiz qoldi! ") + "Urush paytida uni yengib ozod qilgan sardor yangi Don bo'ladi")
+
+
+async def keep_throne(hq, held, squad, rec) -> bool:
+    """Chorrahadagi begona xo'jayin (Kisaki yoki oldingi bosqinchi) yangi dushman bilan urishadi. Yutsa, yiqilganlari safdan chiqadi; yengilsa, o'rnini bosqinchi oladi."""
+    mine = (await game.defenders(hq))[0]
+    won = bool(mine) and game.simulate([squad, mine])[0] == 1
+    alive = game.count_members([u for u in mine if u["hp"] > 0 and not u.get("hero")])
+    if not won or not sum(alive.values()):
+        return False
+    rec["kept"] = {"inv": held["inv"], "fell": {u: n - alive.get(u, 0) for u, n in held["units"].items() if n > alive.get(u, 0)}}        # bekor qilinsa, qaytadi
+    await db.run("UPDATE territories SET garrison=? WHERE id=?", json.dumps(held | {"units": alive}), hq["id"])
+    return True
 
 
 @db.whole
@@ -623,10 +640,12 @@ async def liberate(bot):
 
 async def return_throne(rec) -> None:
     """Bosqin bekor qilindi: bosqinchilar ketadi, eski Don hukmronligi uzilmagandek davom etadi."""
-    h, hq = rec.get("hq"), await game.get_hq()
+    h, k, hq = rec.get("hq"), rec.get("kept"), await game.get_hq()
+    g = game.garrison(hq)
+    if k and g and g["inv"] == k["inv"]:          # taxtni saqlab qolgan jangda yiqilganlari ham qaytadi
+        await db.run("UPDATE territories SET garrison=? WHERE id=?", json.dumps(g | {"units": {u: g["units"].get(u, 0) + k["fell"].get(u, 0) for u in UNIT_ORDER if g["units"].get(u, 0) + k["fell"].get(u, 0)}}), hq["id"])
     if not h:
         return
-    g = game.garrison(hq)
     if g and g["inv"] == h["inv"]:
         await db.run("UPDATE territories SET garrison=? WHERE id=?", h["was"], hq["id"])
         if h.get("kis") and not await kisaki.state():       # hikoyasi shu bosqin sabab uzilgan edi: davom etadi
@@ -934,7 +953,7 @@ async def worth(uid, s, hours) -> tuple:
     """Ko'cha shuncha soatda egasiga keltiradigan (yuan, oziq)."""
     p = await game.get_player(uid)
     t = await game.get_territory(s["tid"]) | {"level": s["level"], "damage": s["damage"]}
-    k = hours * (1 + VIP_INCOME_BONUS if game.is_vip(p) else 1) * (1 + await girls.boost(uid, s["tid"]))
+    k = hours * (1 + VIP_INCOME_BONUS if game.is_vip(p) else 1) * (1 + await girls.boost(uid))
     return game.rate(t) * k, game.food_rate(t) * k
 
 
@@ -1091,7 +1110,7 @@ async def plan(rec, take=False) -> dict:
             continue
         left_ = min(d, t["damage"])
         until = min(t["last_tick"], fixed.get(t["owner_id"], 0) * 3600 + 1800)       # ta'mirlanguncha ham kam bergan
-        k = (1 + VIP_INCOME_BONUS if game.is_vip(await game.get_player(t["owner_id"])) else 1) * (1 + await girls.boost(t["owner_id"], tid)) / 100 * (
+        k = (1 + VIP_INCOME_BONUS if game.is_vip(await game.get_player(t["owner_id"])) else 1) * (1 + await girls.boost(t["owner_id"])) / 100 * (
             left_ * max(0, t["last_tick"] - at) + (d - left_) * max(0, until - at)) / 3600
         full = t | {"damage": 0}                # hisoblab bo'lingan soatlar: zarar sabab kam tushgan qismi
         add("income", t["owner_id"], game.rate(full) * k, game.food_rate(full) * k)

@@ -397,13 +397,12 @@ CREATE TABLE IF NOT EXISTS girls(
     id INTEGER PRIMARY KEY,
     user_id INTEGER NOT NULL,
     key TEXT NOT NULL,                       -- data.GIRLS
-    territory_id INTEGER,                    -- turgan ko'chasi; boshqa sardor olsa, trigger bo'shatadi
+    territory_id INTEGER,                    -- ishlatilmaydi: qizlar endi hududga qo'yilmaydi
     created INTEGER NOT NULL,
     UNIQUE(user_id, key)
 );
-CREATE TRIGGER IF NOT EXISTS girls_home AFTER UPDATE OF owner_id ON territories WHEN NEW.owner_id IS NOT NULL
-BEGIN UPDATE girls SET territory_id=NULL WHERE territory_id=NEW.id AND user_id!=NEW.owner_id; END;
-CREATE INDEX IF NOT EXISTS ix_girls_street ON girls(territory_id);
+DROP TRIGGER IF EXISTS girls_home;
+DROP INDEX IF EXISTS ix_girls_street;
 CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT);
 CREATE TABLE IF NOT EXISTS police(
     id INTEGER PRIMARY KEY,

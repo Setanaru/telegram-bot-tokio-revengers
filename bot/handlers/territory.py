@@ -23,24 +23,19 @@ async def own_territory(cb, player, tid):
     return t
 
 
-def plus(her, t) -> float:
-    """Ko'chada turgan support girl daromadni necha barobar qiladi."""
-    return 1 + girls.plus(her.get(t["id"]))
-
-
 @router.callback_query(F.data == "terr")
 async def cb_terr(cb: CallbackQuery, player):
     uid = player["user_id"]
     ts = await game.territories_of(uid)
-    x2, her = await game.x2_left(), await girls.posts(uid)
-    lines = [f"🗺 <b>Hududlaringiz</b> ({len(ts)}/{MAX_TERRITORIES})\n"] + ([f"💥 x2 daromad yoniq: {game.left(x2)} qoldi\n"] if x2 else [])
+    x2, her = await game.x2_left(), 1 + await girls.boost(uid)
+    lines = [f"🗺 <b>Hududlaringiz</b> ({len(ts)}/{MAX_TERRITORIES})\n"] + ([f"💥 x2 daromad yoniq: {game.left(x2)} qoldi\n"] if x2 else []) + ([f"🎀 Support girl: hamma hudud daromadi +{her - 1:.0%}\n"] if her > 1 and ts else [])
     rows, btn = [], []
     for t in ts:
         gs = await game.guards_at(t["id"])
         g, ally = len(gs), sum(m["owner_id"] != uid for m in gs)
         warn = " ⚠️" if not g else ""
         bar = f", 🚧{t['barricade_level']} ({int(t['barricade_hp'])} HP)" if t["barricade_level"] else ""
-        lines.append(f"{game.ticon(t)} <b>{esc(game.tname(t))}</b> ⭐{t['level']} — {int(game.rate(t) * (2 if x2 else 1) * plus(her, t))} ¥/soat{' ' + GIRLS[her[t['id']]]['emoji'] if t['id'] in her else ''}, "
+        lines.append(f"{game.ticon(t)} <b>{esc(game.tname(t))}</b> ⭐{t['level']} — {int(game.rate(t) * (2 if x2 else 1) * her)} ¥/soat, "
                      f"🛡 {g} qo'riqchi{f' ({ally} tasi ittifoqdan)' if ally else ''}{warn}{bar}" + (f", 🔧 {t['damage']}%" if t["damage"] else ""))
         btn.append((cut(game.tbtn(t) if g else "⚠️ " + game.tshort(t)), f"t:{t['id']}"))
     if not ts:
@@ -110,7 +105,7 @@ async def cb_all_names(cb: CallbackQuery):
 
 async def terr_view(cb, player, t):
     await game.settle(t)
-    x2, her = await game.x2_left(), await girls.posts(player["user_id"])
+    x2, her = await game.x2_left(), 1 + await girls.boost(player["user_id"])
     p = await game.get_player(player["user_id"])
     guards = await game.guards_at(t["id"])
     mine = [m for m in guards if m["owner_id"] == player["user_id"]]
@@ -118,7 +113,7 @@ async def terr_view(cb, player, t):
     lines = [f"📍 <b>{esc(game.tfull(t))}</b>\n",
              "🎩 Don hududi — kim olsa, o'sha Don!" if t["special"] else f"{TIERS[t['tier']]['emoji']} {TIERS[t['tier']]['name']}: {TIERS[t['tier']]['about']} (daromad ×{TIERS[t['tier']]['mult']})",
              f"⭐ Daraja: {t['level']}/{MAX_LEVEL}",
-             f"💴 Daromad: {int(game.rate(t) * (2 if x2 else 1) * plus(her, t))} ¥/soat{' (💥 x2 bilan)' if x2 else ''} (to'plangan: {money(t['pending'])})",
+             f"💴 Daromad: {int(game.rate(t) * (2 if x2 else 1) * her)} ¥/soat{' (💥 x2 bilan)' if x2 else ''} (to'plangan: {money(t['pending'])})",
              (f"🔧 Zarar: {t['damage']}% — har soatda {int(game.rate(dict(t, damage=0)) - game.rate(t))} ¥ yo'qotyapsiz, ta'mirlang!"
               if t["damage"] else "🔧 Shikastlanmagan, yaxshi holatda"),
              f"🛡 Qo'riqchilar: {game.count_str(game.count_members(mine))}" + (f" + ittifoqdan {ally}: " + await helpers_text(guards, player["user_id"]) if ally else ""),
@@ -128,8 +123,8 @@ async def terr_view(cb, player, t):
               else "🚧 To'siq yo'q — dushman to'g'ridan-to'g'ri kirib keladi")]
     for boss in await heroes.guards_of(t, hungry=True):
         lines.append(f"Yetakchi: <b>{heroes.name(boss)}</b>, {heroes.level(boss)}-daraja" + ("" if heroes.fit(boss) else " — ⚠️ och, jang qilmaydi!"))
-    if t["id"] in her:
-        lines.append(f"🎀 Support girl: <b>{girls.name(her[t['id']])}</b>, {girls.badge(her[t['id']])}")
+    if her > 1:
+        lines.append(f"🎀 Support girl: daromad +{her - 1:.0%} (hisobga qo'shilgan)")
     if game.weakness(t):
         lines.append(f"🧨 Razvedka himoyangizni {t['weak_pct']}% zaiflashtirdi: {game.left(t['weak_until'] - game.now() + 59)} qoldi")
     if t["shield_until"] > game.now():

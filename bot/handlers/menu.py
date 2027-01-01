@@ -431,13 +431,14 @@ async def cb_income(cb: CallbackQuery, player):
     x2 = await game.x2_left()
     lines = ["💴 <b>Daromad</b>\n"] + ([f"💥 <b>x2 DAROMAD yoniq</b>, {game.left(x2)} qoldi. Pastdagi sonlar ikki barobar hisoblangan.\n"] if x2 else [])
     mult *= 2 if x2 else 1
-    her = await girls.posts(uid)
+    her = await girls.boost(uid)
+    if her and ts:
+        lines.append(f"🎀 Support girl: hamma hudud daromadi +{her:.0%}\n")
+    mult *= 1 + her
     for t in ts:
         pend += await game.settle(t)
         food += t["food_pending"]
-        k = mult * (1 + girls.plus(her.get(t["id"])))
-        lines.append(f"{game.ticon(t)} {esc(game.tname(t))} ⭐{t['level']} — {int(game.rate(t) * k)} ¥ va {int(game.food_rate(t) * k)} 🍙 /soat"
-                     + (f" ({GIRLS[her[t['id']]]['emoji']} {girls.badge(her[t['id']])})" if t["id"] in her else "")
+        lines.append(f"{game.ticon(t)} {esc(game.tname(t))} ⭐{t['level']} — {int(game.rate(t) * mult)} ¥ va {int(game.food_rate(t) * mult)} 🍙 /soat"
                      + (f" (🔧 {t['damage']}% zarar)" if t["damage"] else ""))
     if not ts:
         lines.append("Sizda hudud yo'q, daromad kelmaydi.")

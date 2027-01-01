@@ -455,11 +455,14 @@ async def state() -> dict:
             f"FROM players p LEFT JOIN (SELECT owner_id, COUNT(*) n, SUM({units}) v, SUM({game.POWER_SQL}) pw FROM members m GROUP BY owner_id) m "
             "ON m.owner_id=p.user_id WHERE p.banned=0 AND p.boss=0"):
         out[r["user_id"]] = r | {"streets": 0, "rate": 0, "worth": r["money"] + r["bikes"] + r["units"] + r["bank"]}
-    for t in await db.all("SELECT t.owner_id, t.level, t.tier, t.special, t.damage, g.key girl FROM territories t LEFT JOIN girls g ON g.territory_id=t.id AND g.user_id=t.owner_id WHERE t.owner_id IS NOT NULL"):
+    crew = {}
+    for g in await db.all("SELECT user_id, key FROM girls"):
+        crew.setdefault(g["user_id"], []).append(g["key"])
+    for t in await db.all("SELECT t.owner_id, t.level, t.tier, t.special, t.damage FROM territories t WHERE t.owner_id IS NOT NULL"):
         p = out.get(t["owner_id"])
         if p:
             p["streets"] += 1
-            p["rate"] += int(game.rate(t | {"damage": 0}) * (1 + girls.plus(t["girl"])))
+            p["rate"] += int(game.rate(t | {"damage": 0}) * (1 + girls.total(crew.get(t["owner_id"], ()), "income") / 100))
             p["worth"] += game.territory_value(t)
     return out
 

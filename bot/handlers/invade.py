@@ -229,7 +229,7 @@ async def cb_edit(cb: CallbackQuery, state: FSMContext):
             await alert(cb, "Dushman soni 0. Avval tarkibini tanlang.")
         elif act == "go":
             await show(cb, f"⚠️ <b>Bosqin boshlansinmi?</b>\n\n👥 {num(sum(d['units'].values()))} kishi: {game.count_str(d['units'])}\n{await power_line(d)}\n"
-                           f"⏱ {game.left(d['hours'] * 3600 + 1)}dan keyin yetib keladi\n\n{await invasion.threat(d) or 'Yengilsak ham shaharga zarar yetmaydi.'}\n\n"
+                           f"⏱ {game.left(d['hours'] * 3600 + 1)}dan keyin yetib keladi\n\n{invasion.threat(d) or 'Yengilsak ham shaharga zarar yetmaydi.'}\n\n"
                            "Hamma o'yinchi va guruhga darrov xabar ketadi.",
                        [[("✅ Ha, boshlansin", "adm_ic:yes"), ("❌ Yo'q", "adm_ic")]])
             return

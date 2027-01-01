@@ -149,10 +149,9 @@ TOPICS = {
         "Arenada personaj qatnashmaydi. 🚨 Bosqinda chegaraga har to'dadan bitta personaj (va Takemichi) borishi mumkin. ♻️ Yangi mavsumda hamma personaj va artefaktlar o'chadi, premiumlar ham.",
         [("🦸 Personajlar", "hx")]),
     "girl": ("🎀 Support girl",
-        "Support girl'lar jang qilmaydi, to'dangizga yordam beradi.\n\n<b>Kim nima qiladi</b>\n" + "\n".join(f"• {x['emoji']} {x['name']}: " + (f"turgan hududi {x['pct']}% ko'proq yuan va oziq beradi" if x["kind"] == "income" else f"hududda tursa, butun to'da {x['pct']}% kam oziq yeydi" if x["kind"] == "food" else f"to'da xarajatlarini {x['pct']}% kamaytiradi") for x in GIRLS.values())
+        "Support girl'lar jang qilmaydi, butun to'dangizga yordam beradi.\n\n<b>Kim nima qiladi</b>\n" + "\n".join(f"• {x['emoji']} {x['name']}: " + (f"hamma hududlaringiz {x['pct']}% ko'proq yuan va oziq beradi" if x["kind"] == "income" else f"butun to'da {x['pct']}% kam oziq yeydi" if x["kind"] == "food" else f"to'da xarajatlarini {x['pct']}% kamaytiradi") for x in GIRLS.values())
         + f"\n\n<b>Olish</b>\n• {VIP_PACKS['support']['title']} — {game.num(VIP_PACKS['support']['price'])} {PAY_CURRENCY}: bittasi random chiqadi, takrorlanmaydi. Kuchlisi kamroq tushadi, ehtimoli bo'limda yozilgan\n\n"
-        f"<b>Ishlatish</b>\n• Daromad oshiradiganini hududga qo'yasiz, har hududga bittadan. Eng daromadlisiga qo'ygan foydali, istalgan payt ko'chirish mumkin\n• Oziq tejaydiganini ham hududga qo'yasiz: qaysi hududda turishi farqi yo'q, butun to'daga ishlaydi, bir nechtasi qo'shiladi\n• Hudud qo'ldan ketsa, qiz uyga qaytadi: boshqa hududga qo'ying\n"
-        f"• Xarajat kamaytiradigani o'zi ishlaydi, ikkalasi bo'lsa chegirma qo'shiladi. {GIRL_SAVES}\n\n♻️ Yangi mavsumda o'chadi.",
+        f"<b>Ishlatish</b>\n• Hech narsa qilish shart emas: qiz ochilishi bilan butun to'daga ishlaydi, hududga qo'yilmaydi\n• Bir xil yordam beradiganlarining foizi qo'shiladi\n• {GIRL_SAVES}\n\n♻️ Yangi mavsumda o'chadi.",
         [("🎀 Support girl", "sg")]),
     "market": ("🏪 Hudud bozori",
         "Ko'chani boshqa sardorga sotish yoki undan sotib olish mumkin.\n\n<b>Sotish</b>\n1. 🗺 Hududlar → ko'chani tanlang → 🏷 Sotuvga qo'yish\n"

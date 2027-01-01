@@ -376,7 +376,7 @@ async def cb_invasion(cb: CallbackQuery, player, step=None):
              "🚶 Mototsikl shart emas: uydagi va ko'chalarni qo'riqlayotgan hamma odamni yuborsa bo'ladi.\n🔒 Yuborilgan odamni qaytarib bo'lmaydi: jang tugaguncha chegarada turadi.\n",
              f"G'alabada o'lja bo'linadi: 80% yuborgan kuchga qarab, 20% teng. "
              "☠️ Chegarada kasalxona yo'q: yiqilgan odam halok bo'ladi va qaytmaydi! "
-             f"Yutsak ham chegaradagilarning kamida {round(INV_DEATH_MIN * 100)}% i halok bo'ladi, ko'p kuch yuborgan to'da ko'proq foizini yo'qotadi.", await invasion.threat(invasion.opts_of(inv))]
+             f"Yutsak ham chegaradagilarning kamida {round(INV_DEATH_MIN * 100)}% i halok bo'ladi, ko'p kuch yuborgan to'da ko'proq foizini yo'qotadi.", invasion.threat(invasion.opts_of(inv))]
     if invasion.shut_at(inv) <= game.now():
         await show(cb, "\n".join(lines), [[("🔄 Yangilash", f"inv:{step}"), BACK]])
         return

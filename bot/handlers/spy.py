@@ -19,7 +19,7 @@ def visible(p) -> tuple:
     """Josus yuborsa bo'ladigan hududlar: begona to'dalar (Don ham) va mahalliy to'da qo'riqlayotgan egasiz ko'chalar."""
     return ("FROM territories t LEFT JOIN players o ON o.user_id=t.owner_id WHERE "
             "((t.owner_id IS NOT NULL AND t.owner_id!=? AND o.banned=0 AND (o.commander_id IS NULL OR o.commander_id!=?)) "
-            "OR (t.owner_id IS NULL AND t.open=1 AND t.special=0 AND t.tier<=2) OR (t.owner_id IS NULL AND t.garrison!=''))", (p["user_id"], p["commander_id"] or 0))
+            "OR (t.owner_id IS NULL AND t.open=1 AND t.special=0 AND t.tier<=2) OR (t.owner_id IS NULL AND (t.open=1 OR t.special=1) AND t.garrison!=''))", (p["user_id"], p["commander_id"] or 0))
 
 
 @router.callback_query(F.data.regexp(r"^sp:\d+:[0-4]$"))

@@ -71,7 +71,7 @@ async def cb_inv(cb: CallbackQuery, state: FSMContext):
     if inv:
         text = (f"Hozir: <b>{esc(inv['don'])}</b> ({esc(inv['city'])})\n{invasion.clock(inv)}\n"
                 f"Tarkibi: {game.count_str(invasion.units_of(inv))}\n\n" + await invasion.summary(inv))
-        rows += [[("❌ Bosqinni bekor qilish", "adm_inv:off")], [("⚔️ Jangni boshlash", "adm_inv:now"), ("🔄 Yangilash", "adm_inv")]]
+        rows += [[("❌ Bosqinni bekor qilish", "adm_inv:off?")], [("⚔️ Jangni boshlash", "adm_inv:now?"), ("🔄 Yangilash", "adm_inv")]]
     else:
         text = "Hozir bosqin yo'q."
         rows.append([("🛠 Yangi bosqin tayyorlash", "adm_ic")])
@@ -87,7 +87,7 @@ async def cb_inv(cb: CallbackQuery, state: FSMContext):
     await show(cb, f"🚨 <b>Bosqin nazorati</b>\n\n{text}\n\n🗓 Har shanba 18:00 da avtomatik bosqin: <b>" + ("yoniq" if auto else "o'chiq") + "</b>", rows)
 
 
-@router.callback_query(F.data.in_({"adm_inv:auto", "adm_inv:now", "adm_inv:off"}))
+@router.callback_query(F.data.in_({"adm_inv:auto", "adm_inv:now", "adm_inv:off", "adm_inv:now?", "adm_inv:off?"}))
 async def cb_inv_act(cb: CallbackQuery, state: FSMContext):
     act = cb.data[8:]
     inv = await invasion.current()
@@ -99,8 +99,16 @@ async def cb_inv_act(cb: CallbackQuery, state: FSMContext):
         await log(cb.from_user.id, "Shanba avtomatik bosqin: " + ("o'chirildi" if auto else "yoqildi"))
     elif not inv:
         await alert(cb, "Hozir bosqin yo'q.")
-    elif act == "now" and inv["arrive_at"] <= game.now():
+    elif act in ("now", "now?") and inv["arrive_at"] <= game.now():
         await alert(cb, "Jang allaqachon ketyapti.")
+    elif act == "off?":
+        await show(cb, f"❌ <b>{esc(inv['don'])} ({esc(inv['city'])}) bosqini bekor qilinsinmi?</b>\n\nChegaradagi hamma odam qaytadi, bosqin hikoyasi va xabarlari o'chadi. Uni davom ettirib bo'lmaydi.",
+                   [[("✅ Ha, bekor qilinsin", "adm_inv:off"), ("❌ Yo'q", "adm_inv")]])
+        return
+    elif act == "now?":
+        await show(cb, f"⚔️ <b>Jang hozir boshlansinmi?</b>\n\nDushman yetib kelishiga {game.left(inv['arrive_at'] - game.now())} bor edi. Hozir boshlansa, chegaraga odam yuborish uchun atigi {INV_OPEN_SEC // 60} daqiqa qoladi.",
+                   [[("✅ Ha, boshlansin", "adm_inv:now"), ("❌ Yo'q", "adm_inv")]])
+        return
     elif act == "now":
         await log(cb.from_user.id, "Bosqin jangi muddatidan oldin boshlandi")
         await db.run("UPDATE invasion SET arrive_at=? WHERE id=? AND done=0 AND arrive_at>?", game.now(), inv["id"], game.now())
@@ -221,7 +229,7 @@ async def cb_edit(cb: CallbackQuery, state: FSMContext):
             await alert(cb, "Dushman soni 0. Avval tarkibini tanlang.")
         elif act == "go":
             await show(cb, f"⚠️ <b>Bosqin boshlansinmi?</b>\n\n👥 {num(sum(d['units'].values()))} kishi: {game.count_str(d['units'])}\n{await power_line(d)}\n"
-                           f"⏱ {game.left(d['hours'] * 3600 + 1)}dan keyin yetib keladi\n\n{invasion.threat(d) or 'Yengilsak ham shaharga zarar yetmaydi.'}\n\n"
+                           f"⏱ {game.left(d['hours'] * 3600 + 1)}dan keyin yetib keladi\n\n{await invasion.threat(d) or 'Yengilsak ham shaharga zarar yetmaydi.'}\n\n"
                            "Hamma o'yinchi va guruhga darrov xabar ketadi.",
                        [[("✅ Ha, boshlansin", "adm_ic:yes"), ("❌ Yo'q", "adm_ic")]])
             return

@@ -102,7 +102,7 @@ async def view() -> tuple:
     left = await db.all("SELECT owner_id, COUNT(*) c FROM members WHERE secret=1 GROUP BY owner_id")
     left = {r["owner_id"]: r["c"] for r in left}
     text = (f"🐍 <b>Kisaki hikoyasi</b>\n\n🎭 Niqobi: {kisaki.label(s)}\nBosqich: <b>{STAGES[s['stage']]}</b>\n🤝 Sheriklar: {len(crew)}/{s['most']} · kutilyapti {have.get('offer', 0)} · rad etgan {have.get('no', 0)}\n"
-            f"⚔️ Donga urinish: {s['tries']}/{KIS_TRIES}\n\n" + "\n".join(f"• {esc(d['gang'])}: yuk {d['got']}/{KIS_PARTS}, 🥷 {left.get(d['user_id'], 0)} kishi" for d in crew))
+            f"⚔️ Donga urinish: {s['tries']}/{KIS_TRIES}" + ("\n" if crew else "") + "".join(f"\n• {esc(d['gang'])}: yuk {d['got']}/{KIS_PARTS}, 🥷 {left.get(d['user_id'], 0)} kishi" for d in crew))
     if s["stage"] == "crowned":
         text += f"\n\n⏱ Xiyonatgacha: {game.left(max(0, s['at'] - game.now()) + 1)}"
     held = game.garrison(await game.get_hq())

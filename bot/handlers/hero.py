@@ -70,7 +70,7 @@ async def menu(cb, uid):
     lines = ["🦸 <b>Personajlar</b>\n"]
     btn, top = [], []
     if not hs:
-        lines.append("Sizda hali personaj yo'q. «🎲 Random (bepul)»ni bosing — birinchisi tekin!\n")
+        lines.append("Sizda hali personaj yo'q. «🎲 Random (bepul)»ni bosing — birinchisi tekin!")
     for h in hs:
         food = heroes.satiety(h)
         lines.append(f"<b>{heroes.name(h)}</b>{mark(heroes.info(h))} — {heroes.level(h)}-daraja\n"

@@ -30,7 +30,7 @@ async def add(kind, at=None, **data):
 
 async def forget(iid):
     """Bosqin bekor qilindi: shu mavsum kitobidan boblari va natijasi o'chadi."""
-    await db.run("DELETE FROM book WHERE season=? AND kind IN ('saga','inv','undo') AND json_extract(data, '$.iid')=?", await game.season_no(), iid)
+    await db.run("DELETE FROM book WHERE season=? AND kind IN ('saga','inv','undo','kis') AND json_extract(data, '$.iid')=?", await game.season_no(), iid)
 
 
 async def fight(t, teams, def_p, npc, size, leaders, w, dead, power, st, bare_face=""):

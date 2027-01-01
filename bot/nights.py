@@ -326,7 +326,7 @@ async def cup_end(bot, s, win, lose, line) -> None:
     with db.source("night"):
         for m, y in [(win, CUP_PRIZES[0]), (lose, CUP_PRIZES[1])] + [(m, CUP_PRIZES[2]) for m in semi]:
             await reward(m[0], y, 0, NIGHT_XP * 4)
-            await msg.notify(bot, m[0], f"🏆 Turnir tugadi: {m[2]} {"birinchi" if m is win else "yaxshi jang qildi"}! +{game.money(y)}")
+            await msg.notify(bot, m[0], f"🏆 Turnir tugadi: {m[2]} {'birinchi' if m is win else 'yaxshi jang qildi'}! +{game.money(y)}")
         for u in right:
             await reward(u, CUP_GUESS, 0, NIGHT_XP)
             await msg.notify(bot, u, f"🎯 Final g'olibini to'g'ri topdingiz: {esc(win[1])}! +{game.money(CUP_GUESS)}")

@@ -114,8 +114,13 @@ def silent(m) -> bool:
     """Shu xabar yozilgan guruhda hozir quiz ketyaptimi (demak, xabar o'chirilishi kerakmi)."""
     if not RUN or not RUN.get("mute") or any(getattr(m, k, None) for k in SERVICE):
         return False
-    chat = str(RUN["chat"])
-    return chat == str(m.chat.id) or chat.startswith("@") and chat[1:].lower() == (m.chat.username or "").lower()
+    return same(m.chat, RUN["chat"])
+
+
+def same(chat, ref) -> bool:
+    """ref (raqam yoki @nom) shu chatmi."""
+    ref = str(ref)
+    return ref == str(chat.id) or ref.startswith("@") and ref[1:].lower() == (chat.username or "").lower()
 
 
 def hush(bot, m):

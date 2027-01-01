@@ -378,6 +378,10 @@ class Tale:
         elif k == "exposed":
             parts = [f"{g} taxtni yana himoya qildi. Va ertalab hamma bir narsani tushundi: bu hujumlar tasodif emas ekan. Ortida bitta odam turgan. " + (f"Ba'zilar uni «{e['face']}» deb bilardi. " if e.get("face") else "") + "Ismi Kisaki.", f"U {e['crew']} ta sardorga yashirincha odam bergan. Endi hammasini yig'ib, tun qorong'isida g'oyib bo'ldi. Oshxonamdagi piyolasi yarim qolgan edi."]
             say, head = "Men yutqazadigan odam bilan ishlamayman.", "Fitna fosh bo'ldi"
+        elif k == "flee":
+            parts = [f"{g} chorrahaga bostirib kirganda, u yer bo'm-bo'sh edi. Choynak hali issiq, stolda yarim o'ynalgan shaxmat.", "Kisaki jangning oxirini kutmagan ekan. Odamlari ham bitta-bitta, jimgina ketgan.",
+                     "O'rnida bitta qog'oz qolgan: «Bu shaharga hali qaytaman». Uni oshxonamga olib kelishdi. O'qidim, ikkiga bukladim va pechkaga tashladim."]
+            say, head = "Men yutqazadigan jangda turmayman.", "Bo'sh taxt"
         else:
             parts = [f"{g} chorrahaga kirganda, Kisakining yonida bittayam sherigi qolmagan edi.", "«Men hammasini hisoblagandim, — dedi u ko'zoynagini yerdan olib. — Faqat bitta narsani hisoblamabman: siz bir-biringizni kechirishingizni».", "U tor ko'chaga burildi va yo'qoldi. Politsiya u yerdan faqat singan ko'zoynak topdi."]
             say, head = "Bitta narsani hisoblamabman...", "Kisaki quladi"

@@ -40,8 +40,11 @@ async def cmd_quiz(msg: Message, command: CommandObject, state: FSMContext):
     if not arg.isdecimal() or not 1 <= int(arg) <= QUIZ_MAX:
         await msg.reply(f"🧠 Nechta savol bo'lsin? Masalan: <code>/quiz 10</code> (1–{QUIZ_MAX})\nTo'xtatish: <code>/quiz stop</code>")
         return
-    here = msg.chat.type == "private"
-    chat = quiz.group_id() if here else msg.chat.id
+    here, home = msg.chat.type == "private", quiz.group_id()
+    chat = home if here else msg.chat.id
+    if not here and msg.from_user.id not in ADMIN_IDS and not (home and quiz.same(msg.chat, home)):     # mukofoti bor: begona guruhda faqat bosh admin boshlaydi
+        await msg.reply("🧠 Quizni faqat rasmiy guruhda boshlay olasiz.")
+        return
     if not chat:
         await msg.reply("❗ Rasmiy guruh ulanmagan. /admin → 📢 Obuna, yoki buyruqni guruhning o'zida yozing.")
         return

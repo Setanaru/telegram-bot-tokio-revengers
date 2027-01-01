@@ -818,6 +818,9 @@ async def msg_vip(msg: Message, state: FSMContext):
     if not p:
         await msg.answer("❗ O'yinchi topilmadi.", reply_markup=ADM_BACK)
         return
+    if VIP_PACKS[key].get("girls") and await girls.room(p["user_id"]) < VIP_PACKS[key]["girls"]:
+        await msg.answer(f"❗ {esc(p['gang'])}da hamma support girl bor yoki ochilmagan packi turibdi: yana bitta berilsa, ochib bo'lmaydi. Boshqa pack tanlang.", reply_markup=ADM_BACK)
+        return
     await state.clear()
     async with db.hold():
         await db.run("INSERT INTO orders(user_id, pack, price, status, created, decided_by, decided_at) "

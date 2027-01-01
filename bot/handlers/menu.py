@@ -280,7 +280,7 @@ async def status_text(uid, public=False):
         ally = f"{esc(c['gang'])} ittifoqi"
     lvl = progress.level_of(p["xp"])
     text = (f"👤 <b>{esc(p['name'])}</b>{badge(p) + ' VIP' if game.is_vip(p) else ''} {p['medals']}\n{title(p)}"
-            f"✨ {lvl}-daraja — {progress.title_of(lvl)} ({p['xp']} obro', bu hafta {p['week_xp']})\n"
+            f"✨ {lvl}-daraja — {progress.title_of(lvl)} ({game.num(p['xp'])} obro', bu hafta {game.num(p['week_xp'])})\n"
             + (f"Lavozim: {ROLES[p['role']]}\n" if ALLIANCE_ON else "") + f"🏴 To'da: <b>{esc(p['gang'])}</b>\n"
             + (f"🤝 Ittifoq: {ally}\n" if ALLIANCE_ON else "") +
             f"💴 Pul: {money(p['yuan'])}\n"

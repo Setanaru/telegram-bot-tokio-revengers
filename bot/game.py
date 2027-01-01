@@ -40,8 +40,15 @@ def left(sec: int) -> str:
 
 
 def mmss(sec) -> str:
+    """Yangilanib turadigan sahifalar uchun qisqa yozuv."""
     sec = max(0, int(sec))
     return f"{sec // 60}:{sec % 60:02d}"
+
+
+def spell(sec) -> str:
+    """Bir marta yuboriladigan xabarlar uchun: «20:00» soat deb o'qilmasin, so'z bilan yoziladi."""
+    m, s = divmod(max(0, int(sec)), 60)
+    return " ".join(x for x in (f"{m} daqiqa" if m else "", f"{s} soniya" if s or not m else "") if x)
 
 
 # ------------------------------------------------------------------ o'yinchilar
@@ -412,7 +419,7 @@ async def set_free_pool(n) -> int:
     await db.set_setting("free_pool", n)
     extra = await open_count() - n
     if extra > 0:           # hujum ketayotgan ko'cha yopilmaydi
-        await db.run("UPDATE territories SET open=0 WHERE id IN (SELECT id FROM territories t WHERE owner_id IS NULL AND open=1 "
+        await db.run("UPDATE territories SET open=0, garrison='' WHERE id IN (SELECT id FROM territories t WHERE owner_id IS NULL AND open=1 "
                      "AND special=0 AND NOT EXISTS (SELECT 1 FROM attacks a WHERE a.territory_id=t.id AND a.done=0) "
                      "ORDER BY RANDOM() LIMIT ?)", extra)
     await refill_pool()
@@ -457,7 +464,7 @@ async def change_tier_pool(tier, n) -> int:
             "AND tier=? ORDER BY RANDOM() LIMIT ?)", tier, n)
     else:                   # hujum ketayotgan ko'cha yopilmaydi
         done = -await db.change(
-            "UPDATE territories SET open=0 WHERE id IN (SELECT id FROM territories t WHERE owner_id IS NULL AND open=1 AND special=0 AND tier=? "
+            "UPDATE territories SET open=0, garrison='' WHERE id IN (SELECT id FROM territories t WHERE owner_id IS NULL AND open=1 AND special=0 AND tier=? "
             "AND NOT EXISTS (SELECT 1 FROM attacks a WHERE a.territory_id=t.id AND a.done=0) ORDER BY RANDOM() LIMIT ?)", tier, -n)
     if done:
         await db.set_setting("free_pool", await open_count())
@@ -534,7 +541,7 @@ async def grant_street(uid):
             await grow_streets()
             continue
         if await db.change("UPDATE territories SET owner_id=?, level=1, damage=0, pending=0, food_pending=0, "
-                           "last_tick=?, shield_until=0, weak_until=0 WHERE id=? AND owner_id IS NULL", uid, now(), t["id"]):
+                           "last_tick=?, shield_until=0, weak_until=0, garrison='' WHERE id=? AND owner_id IS NULL", uid, now(), t["id"]):
             await db.run("UPDATE players SET homeless_since=0 WHERE user_id=?", uid)
             return await get_territory(t["id"])
     return None
@@ -1273,7 +1280,7 @@ async def arrive(bot, a, ts):
         await db.run("UPDATE attacks SET arrive_at=? WHERE id=?", t["shield_until"], a["id"])
         if not a["kis"]:
             await notify(bot, me["user_id"], f"🕊 To'dangiz <b>{street}</b>ga yetib keldi, lekin u yerda hozirgina jang bo'lgan va himoya yonib turibdi.\n"
-                                             f"⏱ {mmss(t['shield_until'] - ts)} dan keyin <b>{esc(owner['gang'])}</b> bilan jang boshlanadi.")
+                                             f"⏱ {spell(t['shield_until'] - ts)}dan keyin <b>{esc(owner['gang'])}</b> bilan jang boshlanadi.")
         return
     fresh, end = not end, end or a["arrive_at"] + FIGHT_SEC
     await db.run("UPDATE attacks SET fight=? WHERE id=?", end, a["id"])
@@ -1282,7 +1289,7 @@ async def arrive(bot, a, ts):
     others = [await attacker(x) | {"kis": x["kis"]} for x in await db.all("SELECT * FROM attacks WHERE territory_id=? AND done=0 AND fight>0 AND id!=?", tid, a["id"])]
     mates = [x for x in others if same_alliance(x, me)]
     foes = [esc(x["gang"]) for x in others if x not in mates] + ([esc(owner["gang"])] if owner else [esc(npc_name(t))] if npc_counts(t) else [])
-    clock = f"⏱ Jang tugashiga: {mmss(end - ts)}"
+    clock = f"⏱ Jang tugashiga: {spell(end - ts)}"
     title = "Jang boshlandi!" if fresh else "Davom etayotgan jangga qo'shildingiz!"
     if not a["kis"]:            # Kisaki sherigi qayerda urishayotganini jang tugaguncha bilmaydi
         await notify(bot, me["user_id"],
@@ -1321,12 +1328,12 @@ async def warn_next(bot, tid, was):
             continue
         seen = a["kis"] != 2
         first = first or seen and a["id"]
-        wait = mmss(max(a["arrive_at"], t["shield_until"]) - now())
+        wait = spell(max(a["arrive_at"], t["shield_until"]) - now())
         if seen:
-            lines.append(f"• <b>{esc(p['gang'])}</b>: {bluff(a, a['crew'])} kishi, ⏱ {wait} dan keyin")
+            lines.append(f"• <b>{esc(p['gang'])}</b>: {bluff(a, a['crew'])} kishi, ⏱ {wait}dan keyin")
         if owner["user_id"] != was and not a["kis"]:
             await notify(bot, p["user_id"], f"📣 Siz borayotgan <b>{esc(tname(t))}</b>ni <b>{esc(owner['gang'])}</b> egallab oldi.\n"
-                                            f"⏱ {wait} dan keyin u bilan jang qilasiz.")
+                                            f"⏱ {wait}dan keyin u bilan jang qilasiz.")
     if lines:
         await notify(bot, owner["user_id"], f"🚨 <b>{esc(tname(t))}ga yana hujum bo'ladi!</b>\n\n" + "\n".join(lines)
                      + "\n\n🛡 Himoya tugaguncha qo'riqchi qo'yib oling!", kb(defence_rows(owner, tid, first)))

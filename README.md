@@ -93,7 +93,7 @@ Zipda `.env` va `tokyo.db` yo'q, shuning uchun ustidan ochsangiz ham sozlama va 
 | `bot/watch.py`, `bot/handlers/live.py` | 📡 Real-time view game: kuzatuv, signallar, avto-tuzatish |
 | `bot/handlers/admin.py` | Admin panel (`/admin`) |
 | `bot/acts.py`, `docs/hisobot.html` | 📱 Yordamchilar ishlarining hisoboti (mini ilova) va har birini bekor qilish |
-| `bot/staff.py`, `bot/handlers/staff.py` | 👮 Yordamchi adminlar: quiz, promokod (`PROMO_HELPER*` chegarasi bilan), bloklash va bosqin vazifalari |
+| `bot/staff.py`, `bot/handlers/staff.py` | 👮 Yordamchi adminlar: quiz (faqat rasmiy guruhda), promokod (`PROMO_HELPER*` chegarasi bilan), bloklash va bosqin vazifalari |
 
 ## O'yin qoidalari (qisqacha)
 

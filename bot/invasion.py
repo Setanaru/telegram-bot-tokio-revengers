@@ -4,7 +4,7 @@ import logging
 import math
 import random
 
-from . import book, db, game, girls, heroes, msg, progress, saga
+from . import book, db, game, girls, heroes, kisaki, msg, progress, saga
 from .data import *  # noqa: F401,F403
 from .progress import reward, track
 
@@ -174,10 +174,11 @@ async def summary(inv) -> str:
             + f"🛡 Bizda: <b>{num(sum(our.values()))} kishi</b>" + (f" va {len(lead)} ta personaj ({heroes.flock(lead)})" if lead else "") + f", {gangs} ta to'da\n{UNSURE}")
 
 
-def threat(o) -> str:
+async def threat(o) -> str:
     """Yengilsak nima bo'lishi — o'yinchilarga ogohlantirish."""
+    held = o["hq"] and game.garrison(await game.get_hq())       # taxtda Kisaki yoki oldingi bosqinchi: u jang qilmay ketadi
     x = (["pulimiz talanadi"] if o["loot"] else []) + (["ko'chalar boy beriladi"] if o["streets"] else []) + (["dushman uylarga bostirib kiradi: uyda berkinganlar ham omon qolmaydi"] if o["home"] else []) \
-        + ([f"dushman {DON_STREET[1]}ga boradi: qo'riqchilari yengilsa, taxt bosqinchi Donniki bo'ladi"] if o["hq"] else [])
+        + ([f"dushman {DON_STREET[1]}ga boradi: " + ("" if held else "qo'riqchilari yengilsa, ") + "taxt bosqinchi Donniki bo'ladi"] if o["hq"] else [])
     return f"💀 Yengilsak, {', '.join(x)}!" if x else ""
 
 
@@ -205,7 +206,7 @@ async def spawn(bot, hours=3, level="2", plan=None):
         await announce(bot, f"🚨🚨 <b>BOSQIN! {esc(city.upper())}DAN {esc(don.upper())} KELYAPTI!</b>\n\n"
                             f"U to'dalari bilan Tokioni egallash uchun yo'lga chiqdi.\n⏱ {game.left(hours * 3600)}dan keyin chegarada bo'ladi.\n\n"
                             + await summary(inv) + "\n\n"
-                            + (f"🎩 Tokio Doni <b>{esc(ours['name'])}</b> hammani chegaraga chaqiradi!\n" if ours else "") + threat(o))
+                            + (f"🎩 Tokio Doni <b>{esc(ours['name'])}</b> hammani chegaraga chaqiradi!\n" if ours else "") + await threat(o))
     return inv
 
 
@@ -263,8 +264,8 @@ async def clash_start(bot, inv):
     if not await db.change("UPDATE invasion SET fight=? WHERE id=? AND done=0", fight_end(inv), inv["id"]):
         return
     await announce(bot, f"⚔️🔥 <b>CHEGARADA JANG BOSHLANDI!</b>\n\n{esc(inv['don'])} ({esc(inv['city'])}) yetib keldi.\n"
-                        f"⏱ Jang tugashiga: {game.mmss(fight_end(inv) - now())}. 🚧 Yana {game.mmss(shut_at(inv) - now())} odam yuborish mumkin, keyin chegara yopiladi!\n"
-                        "📖 Jang qanday kechayotganini jonli xabarda va guruhda kuzating.\n\n" + await summary(inv) + "\n\n" + threat(opts_of(inv)), channel=False)
+                        f"⏱ Jang tugashiga: {game.spell(fight_end(inv) - now())}. 🚧 Yana {game.spell(shut_at(inv) - now())} odam yuborish mumkin, keyin chegara yopiladi!\n"
+                        "📖 Jang qanday kechayotganini jonli xabarda va guruhda kuzating.\n\n" + await summary(inv) + "\n\n" + await threat(opts_of(inv)), channel=False)
 
 
 async def announce(bot, text, channel=True):
@@ -339,7 +340,7 @@ async def remind(bot, inv):
     if stage > inv["warned"] and await db.change("UPDATE invasion SET warned=? WHERE id=? AND done=0", stage, inv["id"]):
         head = "⏰ <b>OXIRGI DAQIQALAR!</b>" if stage == 2 else "📢 <b>Chegaradan xabar</b>"
         await announce(bot, f"{head}\n\n{esc(inv['don'])} ({esc(inv['city'])}) {game.left(inv['arrive_at'] - ts)}dan keyin yetib keladi!\n\n"
-                       + await summary(inv) + "\n\n" + threat(opts_of(inv)), channel=False)
+                       + await summary(inv) + "\n\n" + await threat(opts_of(inv)), channel=False)
 
 
 async def resolve(bot, inv):
@@ -584,10 +585,10 @@ async def seize_hq(inv, people, squad, rec, tell) -> str:
     await game.settle(hq)
     hq = await game.get_hq()
     posts = {x: await db.all(f"SELECT id, until FROM {x} WHERE status='guard' AND territory_id=?", hq["id"]) for x in ("members", "heroes")}
-    blood, had = "", len(posts["members"])
+    blood, had, held = "", len(posts["members"]), game.garrison(hq)
+    if not squad:
+        return f"🎩 <b>{DON_STREET[1]}</b>ga yetib borishga dushmanning kuchi qolmadi" + (": taxt o'z egasida" if hq["owner_id"] or held else "")
     if hq["owner_id"]:
-        if not squad:
-            return f"🎩 <b>{DON_STREET[1]}</b>ga yetib borishga dushmanning kuchi qolmadi: taxt o'z egasida"
         won, blood = await street_fight(hq, squad, tell, rec)
         if won:
             await moved(rec, hq["id"], posts)
@@ -595,7 +596,8 @@ async def seize_hq(inv, people, squad, rec, tell) -> str:
             return f"🎩 {esc(inv['don'])} <b>{DON_STREET[1]}</b>ga {num(len(squad))} kishi bilan bostirib keldi, lekin qo'riqchilar uni qaytardi! Taxt saqlanib qoldi"
         hq = await game.get_hq()
     old = await db.one("SELECT id FROM don_log WHERE until IS NULL ORDER BY id DESC LIMIT 1")
-    rec["hq"] = {"inv": inv["id"], "was": hq["garrison"], "log": old["id"] if old else 0, "decree": await db.get_setting("don_decree", "") or ""}
+    rec["hq"] = {"inv": inv["id"], "was": hq["garrison"], "log": old["id"] if old else 0, "decree": await db.get_setting("don_decree", "") or "",
+                 "kis": await kisaki.state() if held and held.get("kis") else None}          # bekor qilinsa, uning hikoyasi ham qaytadi
     if hq["owner_id"]:
         rec["streets"].append({k: hq[k] for k in ("owner_id", "level", "barricade_level", "barricade_hp", "pending", "food_pending")}
                               | {"tid": hq["id"], "damage": hq["damage"] - rec["damage"].pop(hq["id"], [0])[0], "sure": 1})
@@ -607,7 +609,7 @@ async def seize_hq(inv, people, squad, rec, tell) -> str:
     await db.run("UPDATE don_log SET until=? WHERE until IS NULL", now())
     await db.set_setting("don_decree", "")
     return (f"🎩 {esc(inv['don'])} <b>{DON_STREET[1]}</b>ni " + (f"{num(had)} qo'riqchini yengib " if hq["owner_id"] and had else "") + f"egalladi va himoyaga <b>{num(sum(units.values()))} kishi</b> qo'ydi: {game.count_str(units)}. "
-            "Tokio Donsiz qoldi! Urush paytida uni yengib ozod qilgan sardor yangi Don bo'ladi")
+            + (f"{'Kisaki' if held.get('kis') else esc(held['don'])} jang qilmadi: odamlarini olib, g'oyib bo'ldi. " if held else "Tokio Donsiz qoldi! ") + "Urush paytida uni yengib ozod qilgan sardor yangi Don bo'ladi")
 
 
 @db.whole
@@ -627,6 +629,8 @@ async def return_throne(rec) -> None:
     g = game.garrison(hq)
     if g and g["inv"] == h["inv"]:
         await db.run("UPDATE territories SET garrison=? WHERE id=?", h["was"], hq["id"])
+        if h.get("kis") and not await kisaki.state():       # hikoyasi shu bosqin sabab uzilgan edi: davom etadi
+            await kisaki.save(h["kis"])
     if h["log"] and hq["owner_id"] and hq["owner_id"] == await db.val("SELECT user_id FROM don_log WHERE id=?", h["log"]):
         await db.run("UPDATE don_log SET until=? WHERE until IS NULL AND id!=?", now(), h["log"])
         await db.run("UPDATE don_log SET until=NULL WHERE id=?", h["log"])

@@ -437,7 +437,7 @@ async def facts(inv, view, s, n) -> dict:
             "g1": next(iter(gangs.values()), ""), "chief": f"Tokio Doni <b>{esc(boss['name'])}</b>" if boss else f"<b>{next(iter(gangs.values()), '')}</b> sardori",
             "duo": " va ".join(map(full, duo)), "h1": one(duo[0]) if duo else "", "h2": one(duo[1]) if len(duo) > 1 else "yonidagi do'sti", "late": s.get("late", 0),
             "rest": ("Yana bir personajimiz " if len(others) == 1 else "Qolgan personajlarimiz ") + ", ".join(others[:5]) + " va hamma yigitlarimiz" if others else "Hamma yigitlarimiz",
-            "mass": max(units, key=units.get), "face": view["face"], "pair": pair(), "zl": zan_level(opts_of(inv)["zl"]), "crew": any(k in opts_of(inv)["heroes"] for k in INV_LEADS[1:]), "left": game.mmss(max(0, inv["arrive_at"] + INV_OPEN_SEC - game.now())), **roles(opts_of(inv)["heroes"])}
+            "mass": max(units, key=units.get), "face": view["face"], "pair": pair(), "zl": zan_level(opts_of(inv)["zl"]), "crew": any(k in opts_of(inv)["heroes"] for k in INV_LEADS[1:]), "left": game.spell(max(0, inv["arrive_at"] + INV_OPEN_SEC - game.now())), **roles(opts_of(inv)["heroes"])}
 
 
 def pair() -> str:
@@ -557,7 +557,7 @@ async def retell(inv, have=()) -> list:
         elif n == SHUT + 1 and ids and not s.get("plot"):             # qaysi skillar yongani saqlanmagan
             continue
         else:
-            d = await facts(inv, view, s, n) | ({} if sent or not ids else {"ours": many}) | {"seed": inv["id"], "plot": s.get("plot"), "hire": "", "left": game.mmss(max(0, INV_OPEN_SEC - TIMES[n]))} | {k: v for k, v in who.items() if v}
+            d = await facts(inv, view, s, n) | ({} if sent or not ids else {"ours": many}) | {"seed": inv["id"], "plot": s.get("plot"), "hire": "", "left": game.spell(max(0, INV_OPEN_SEC - TIMES[n]))} | {k: v for k, v in who.items() if v}
             keys = opts_of(inv)["heroes"]
             if keys:
                 d["hire"] = random.Random(inv["id"]).choice(CREW if d["crew"] else HIRE).format(trio=", ".join(f"<b>{heroes.name({'key': k})}</b>" for k in keys), **{k: d[k] for k in ("don", "city", "man", "lead", "wall", "back", "zl")})

@@ -28,7 +28,7 @@ BIKE_BEST_FIRST = ["kuchli", "kocha", "eski"]
 
 # --- Hududlar -------------------------------------------------------------
 # Pul muvozanati: eng qimmat pack (10 000 ¥) faol o'yinchining kamida 3-7 kunlik topganicha bo'lsin (hammasi shu yerda sozlanadi)
-LEVEL_INCOME = {1: 18, 2: 23, 3: 27, 4: 35, 5: 41}         # ¥ / soat
+LEVEL_INCOME = {1: 36, 2: 46, 3: 54, 4: 70, 5: 82}         # ¥ / soat
 UPGRADE_COST = {2: 150, 3: 250, 4: 500, 5: 800}        # shu darajaga ko'tarish narxi
 MAX_LEVEL = 5
 # Toifalar: 1 — eng mashhur ko'chalar, 4 — chekka mahallalar. mult — daromad (va qiymat) ko'paytmasi.
@@ -328,7 +328,7 @@ ARENA_LOSE = (12, 5)
 
 # --- Tokio Doni -----------------------------------------------------------
 DON_STREET = ("Shibuya", "Shibuya chorrahasi")   # Tokioning eng mashhur joyi — Don hududi
-DON_INCOME = 135                  # Don hududining soatlik daromadi (¥)
+DON_INCOME = 270                  # Don hududining soatlik daromadi (¥)
 DON_MIN_PLAYERS = 3               # shuncha faol to'da bo'lsa, birinchi Don tayinlanadi
 DON_INACTIVE_DAYS = 3             # Don shuncha kun kirmasa, taxt eng kuchli to'daga o'tadi
 DON_START_DELAY_H = 48            # yangi mavsumda birinchi Don shuncha soatdan keyin aniqlanadi

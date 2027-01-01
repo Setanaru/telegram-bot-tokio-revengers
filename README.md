@@ -136,7 +136,7 @@ Zipda `.env` va `tokyo.db` yo'q, shuning uchun ustidan ochsangiz ham sozlama va 
 - 🏙 **Toifalar**: 💎 ×1.6, 🥇 ×1.25, 🥈 ×1, 🥉 ×0.8 daromad. Yangi o'yinchiga 2–4-toifa beriladi. Egasiz 💎/🥇 ko'chalarni mahalliy to'da (🥷) qo'riqlaydi.
 - 🕵️ **Razvedka**: o'z odami 500 ¥ (60/40), maxsus josus 1 000 ¥ (80/20). Kuchli himoya omadni 35% gacha kamaytiradi.
 - ⚔️ **Jang** (`bot/battle.py`): kuch = √(hujum × chidam) × son. Tur ustunligi, mashg'ulot, mototsikl, ko'cha darajasi, personaj va razvedka hisobga kiradi, omad ±2% (`BATTLE_*`). O'lim kuchlar nisbatiga bog'liq (5–65%). Jang ketayotgan 3 daqiqada yetib kelgan to'dalar ham qo'shiladi (hamma hammaga qarshi, bir ittifoqdagilar birga). Himoya yonguncha yo'lga chiqqanlar himoya tugashini kutib, ko'chaning hozirgi egasi bilan urishadi.
-- 🎩 **Don hududi** — Shibuya chorrahasi, 135 ¥/soat, 5 ta hudud chegarasiga kiradi.
+- 🎩 **Don hududi** — Shibuya chorrahasi, 270 ¥/soat, 5 ta hudud chegarasiga kiradi.
 - 👑 **Haqiqiy Don**: taxtni ketma-ket 3 urush kunida (bir kunda necha marta ochilsa ham 1 kun, Toshkent vaqti) va 6 sutkada bir daqiqaga ham boy bermagan sardor. Darbarlik (kunlik 1%) o'chirilgan, `TRIBUTE = 0.01` qilinsa qaytadi; taxt ketsa hisob 0 dan boshlanadi. Sozlamalar: `REAL_DON_*`, `TRIBUTE*` (`bot/data.py`), kod `bot/don.py`.
 - 💴 **Pul muvozanati**: hudud daromadi `LEVEL_INCOME`, vazifa, ish va boshqa mukofotlar `bot/data.py` da.
 - 🌃 **Tungi ko'cha**, 🏁 **poyga** (kuniga 5), 🏮 **festival** (1 soatdan: 8–9, 13–14, 19–20; e'lon faqat kanalga): har kuni qiladigan ishlar. Kunlik 8 vazifa, 2 ta sandiq.

@@ -8,7 +8,7 @@ import unicodedata
 from collections import Counter, defaultdict
 
 from . import tale_text as T
-from .comic import BOOMS, KISAKI, Book, look, wrap
+from .comic import BOOMS, KISAKI, Book, look, medal, shot, wrap
 from .pdf import clean, width
 
 DAYS = ["dushanba", "seshanba", "chorshanba", "payshanba", "juma", "shanba", "yakshanba"]
@@ -38,6 +38,17 @@ def date(t) -> str:
 def listed(items, most=8) -> str:
     more = len(items) - most
     return ", ".join(items[:most]) + (f" va yana {more} ta" if more > 0 else "")
+
+
+def photos_in(x):
+    """Sahifa rejasidagi sardor rasmlarining egalari (takrori bilan)."""
+    if isinstance(x, dict):
+        if "pic" in x:
+            yield x["pic"]
+        x = list(x.values())
+    if isinstance(x, (list, tuple)):
+        for v in x:
+            yield from photos_in(v)
 
 
 class Deck:
@@ -76,13 +87,30 @@ class Fight:
 
 class Tale:
     def __init__(self, season, events, info):
-        """events — vaqt bo'yicha, har birida lt (mahalliy vaqt) va kind; info — {results, over, pics, link}."""
-        self.season, self.info = season, info
+        """events — vaqt bo'yicha, har birida lt (mahalliy vaqt), kind va who ({to'da nomi: o'yinchi}); info — {results, over, pics, link, faces (rasm yuborgan o'yinchilar)}."""
+        self.season, self.info, self.who = season, info, {}
         self.deck, self.mem, self.wins, self.run, self.last = Deck(f"kitob:{season}"), defaultdict(list), Counter(), defaultdict(int), None
         self.titles, self.first_war, self.riku, self.boss = set(), True, 0, None
         self.undone = {e["iid"] for e in events if e["kind"] == "undo"}         # eski versiyada qaytarilgan bosqin kitobda qolgan (endi bekor qilingani o'chadi)
         events = [e for e in events if e["kind"] != "undo"]
         self.chapters = [c for c in (self.chapter(i, part) for i, part in enumerate(self.split(events), 1)) if c]
+
+    # -------------------------------------------------------------- sardorlar
+    def look(self, name, who=None, other="") -> dict:
+        """To'daning ko'rinishi. Sardori rasm yuborgan bo'lsa, pic — kimniki ekani. who — aynan shu voqeadagi egalari (niqobdagilar u yerda yo'q), other — nom bo'lmasa."""
+        uid = (self.who if who is None else who).get(name)
+        return look(name or other) | ({"pic": uid} if uid in self.info.get("faces", ()) else {})
+
+    def faces(self, only=None) -> list:
+        """Kitobga (only — bitta bobga) chiziladigan sardorlar: eng ko'p ko'rinadigani birinchi."""
+        n = Counter(photos_in([c["pages"] for c in self.chapters if only in (None, c["no"])]))
+        if only is None:
+            n.update(photos_in([self.look(self.boss)] + [self.look(g) for g in self.stars()] + [self.look(x["gang"], {x["gang"]: x["user_id"]}) for x in self.info["results"] if x["kind"] == "top"]))
+        return [u for u, _ in n.most_common()]
+
+    def stars(self) -> list:
+        """Muqovadagilar: eng ko'p yutgan to'dalar."""
+        return [g for g, _ in self.wins.most_common(6)]
 
     # -------------------------------------------------------------- boblarga bo'lish
     @staticmethod
@@ -104,6 +132,7 @@ class Tale:
         by = defaultdict(list)
         for e in evs:
             by[e["kind"]].append(e)
+            self.who.update(e.get("who") or {})
         fights = [Fight(e) for e in by["fight"]]
         real = [f for f in fights if f.real()]
         self.r = random.Random(f"{self.season}:{no}")
@@ -123,7 +152,7 @@ class Tale:
         c = {"no": no, "title": title, "when": when, "kind": kind, "pages": []}
         self.pages, self.framed = c["pages"], False
         text = self.deck("o:" + (o := kind if kind in T.OPEN else "war"), T.OPEN[o])
-        self.add("splash", {"art": art, "mood": self.mood(), "a": look(lead)}, over=f"{no}-BOB", big=title, small=when, text=text)
+        self.add("splash", {"art": art, "mood": self.mood(), "a": self.look(lead)}, over=f"{no}-BOB", big=title, small=when, text=text)
         if real:
             self.first_war = False
 
@@ -248,8 +277,9 @@ class Tale:
             end.append(f"Niqob ostidan tanish yuz chiqdi: bu {short(e['bare_face'])} sardori ekan.")
 
         # rasmlar
-        A = look(f.a["raw"]) | ({"mask": 1} if come and e.get("mask") and f.a is f.sides[e["mask"] - 1] else {})
-        B = KISAKI if f.kind == "kis" else look(f.b["raw"])
+        who = e.get("who") or {}
+        A = look(f.a["raw"]) | {"mask": 1} if come and e.get("mask") and f.a is f.sides[e["mask"] - 1] else self.look(f.a["raw"], who)
+        B = KISAKI if f.kind == "kis" else self.look(f.b["raw"], who)
         win, lose = (A, B) if f.win_att else (B, A)
         m1, m2 = self.small(), self.small()
         n = tuple(min(6, max(2, round((s["n"] or 40) / 14) + 1)) for s in (f.a, f.b))
@@ -296,7 +326,7 @@ class Tale:
     # -------------------------------------------------------------- boshqa voqealar
     def war_on(self, e):
         text = self.deck("on", T.WAR_ON, t=f"{e['lt']:%H:%M}")
-        self.add("story", rows=[(1, [{"art": self.r.choice(["ride", "alley"]), "mood": self.small(), "a": look(self.boss or "urush"), "boom": "VRRUM!", "k": 5}])], prose=[text], head="Urush ochildi", sub=date(e["lt"]), tone=RED, war=1)
+        self.add("story", rows=[(1, [{"art": self.r.choice(["ride", "alley"]), "mood": self.small(), "a": self.look(self.boss, other="urush"), "boom": "VRRUM!", "k": 5}])], prose=[text], head="Urush ochildi", sub=date(e["lt"]), tone=RED, war=1)
 
     def news(self, gangs):
         if not gangs:
@@ -308,7 +338,7 @@ class Tale:
         parts = [text]
         if g.get("name"):
             parts.append(f"Ulardan birining sardori — {short(g['name'], 22)}, to'dasi {short(g['gang'])}. Birinchi kuni uning to'rtta yigiti va bitta ko'chasi bor edi.")
-        self.add("story", rows=[(1, [{"art": "gate", "mood": self.small(), "a": look(g["gang"]), "cap": short(g["gang"]), "say": [(0, self.deck("s:new", T.SAY["new"]), False)]}])],
+        self.add("story", rows=[(1, [{"art": "gate", "mood": self.small(), "a": self.look(g["gang"], g.get("who")), "cap": short(g["gang"]), "say": [(0, self.deck("s:new", T.SAY["new"]), False)]}])],
                  prose=parts, head="Yangi nomlar", sub=f"{len(gangs)} ta to'da ko'chaga chiqdi", tone="#2a7f62")
 
     def don(self, e):
@@ -317,11 +347,11 @@ class Tale:
             return
         text = self.deck("don", T.DON_NEW, **kw) if old else self.deck("don1", T.DON_FIRST, **kw)
         self.boss = e["gang"]
-        self.add("story", rows=[(1, [{"art": "throne", "mood": self.small(), "a": look(e["gang"]), "cap": "Tokio Doni"}])], prose=[text], head=f"Yangi Don: {kw['a']}", sub=f"{date(e['lt'])}, soat {e['lt']:%H:%M}", tone=GOLD)
+        self.add("story", rows=[(1, [{"art": "throne", "mood": self.small(), "a": self.look(e["gang"], e.get("who")), "cap": "Tokio Doni"}])], prose=[text], head=f"Yangi Don: {kw['a']}", sub=f"{date(e['lt'])}, soat {e['lt']:%H:%M}", tone=GOLD)
 
     def decree(self, e):
         text = plain(e["text"]).replace("\n", " ")
-        cell = {"art": "close", "mood": "gold", "a": look(e["gang"]), "mode": "calm", "say": [(0, text, False)]} if self.tight(text, 190, 5) else {"art": "close", "mood": "gold", "a": look(e["gang"]), "mode": "calm"}
+        cell = {"art": "close", "mood": "gold", "a": self.look(e["gang"], e.get("who")), "mode": "calm"} | ({"say": [(0, text, False)]} if self.tight(text, 190, 5) else {})
         self.add("story", rows=[(1, [cell])], prose=[self.deck("dec", T.DECREE), f"«{text}» — {short(e['gang'])} sardori, Tokio Doni."], head="Farmon", sub=date(e["lt"]), tone=GOLD)
 
     def digest(self, fights, rest, by):
@@ -342,16 +372,16 @@ class Tale:
             parts.append(self.deck("raid", T.RAID, x=listed(x, 5)))
         if not parts:
             return
-        cell = {"art": "sirens"} if by["police"] or self.r.random() < .4 else {"art": self.r.choice(["alley", "roof", "ride"]), "mood": self.small(), "a": look(self.boss or "tun"), "k": 3}
+        cell = {"art": "sirens"} if by["police"] or self.r.random() < .4 else {"art": self.r.choice(["alley", "roof", "ride"]), "mood": self.small(), "a": self.look(self.boss, other="tun"), "k": 3}
         self.add("text", cell, parts=parts, head="Boshqa ko'chalarda" if rest else "Shahar hayoti")
 
     def invasion(self, saga, res):
         city, don = (plain((res or saga[0]).get(k, "")) for k in ("city", "don"))
-        boss, gangs = look("bosqin:" + don), [g for g, _ in (res or {}).get("top", [])]
+        boss, gangs, who = look("bosqin:" + don), [g for g, _ in (res or {}).get("top", [])], (res or {}).get("who")
         arts = ["army", "roof", "alley", "versus", "army", "face_off", "ride", "brawl", "brawl", "ruin", "brawl", "shade", "glory"]
         for i, e in enumerate(saga):
             art = arts[(e["no"] - 1) % len(arts)]
-            ours = look(gangs[i % len(gangs)]) if gangs else look(self.boss or "Tokio")
+            ours = self.look(gangs[i % len(gangs)], who) if gangs else self.look(self.boss, other="Tokio")
             cell = {"art": "close" if art == "shade" else art, "mood": self.deck("mood3", ["storm", "red", "steel", "night", "storm", "red"]), "a": boss if art in ("army", "roof", "close") else ours, "b": boss, "mode": "rage", "n": (6, 6), "k": 4}
             if art == "brawl":
                 cell["boom"] = self.deck("boom", BOOMS)
@@ -366,7 +396,7 @@ class Tale:
             parts += [x for x in plain(res.get("epilog", "")).split("\n") if x]
             if res["iid"] in self.undone:
                 parts.append("Keyin shahar yaralarini bitta-bitta yopdi. Ko'chalar egasiga, yigitlar uyiga qaytdi. Lekin bu kechani hech kim unutmadi, shuning uchun u daftarda qoladi.")
-            a = {"art": "glory", "mood": "dawn", "a": look(gangs[0]) if gangs else look("Tokio")} if win else {"art": "ruin", "a": look(gangs[0]) if gangs else look("Tokio")}
+            a = ({"art": "glory", "mood": "dawn"} if win else {"art": "ruin"}) | {"a": self.look(gangs[0], who) if gangs else look("Tokio")}
             self.add("story", rows=[(1, [a | {"cap": "Tong otdi."}])], prose=parts, head="Tokio turib berdi" if win else "Chegara quladi", sub=f"{don}, {city}", tone=GOLD if win else "#7a1420", more={"art": "roof", "mood": "dawn", "a": a["a"]})
 
     def kisaki(self, e):
@@ -399,7 +429,7 @@ class Tale:
             if tuple(e["parts"]) in self.titles:            # shu lavha oldingi urushda aytilgan
                 return
             self.titles.add(tuple(e["parts"]))
-        a, b = look(e.get("gang") or self.boss or "Tokio"), look(e.get("foe") or "kecha:" + e["head"])
+        a, b = self.look(e["gang"], e.get("who")) if e.get("gang") else self.look(self.boss, other="Tokio"), self.look(e.get("foe"), e.get("who") or {}, "kecha:" + e["head"])
         cell = {"art": e["art"], "mood": self.small(), "a": a, "b": b, "k": 4, "n": (5, 5)}
         more = {"more": {"art": "roof", "mood": "dawn", "a": a}} if e.get("big") else {}
         self.add("story", rows=[(1, [cell])], prose=[x for p in e["parts"] for x in plain(p).split("\n") if x], head=plain(e["head"]), sub=f"{plain(e['sub'])}, {date(e['lt'])}", tone=INK_BLUE, drop=True, **more)
@@ -418,10 +448,10 @@ class Tale:
             self.riku += 1
             cell = RIKU_CELL | {"art": art, "mood": self.mood(), "mode": "hurt" if "ko'kar" in head.lower() else "rage" if head == "Jahl" else "grin" if head == "Tabassum" else "calm", "say": [(0, say, head == "Jahl")]}
             if parts:
-                self.add("text", {"art": "roof", "mood": "dawn", "a": look(self.boss or "tong"), "cap": "Tong otdi."}, parts=parts, head="Tong")
+                self.add("text", {"art": "roof", "mood": "dawn", "a": self.look(self.boss, other="tong"), "cap": "Tong otdi."}, parts=parts, head="Tong")
             self.add("story", rows=[(1, [cell])], prose=text, head=head, sub="Oshxona", tone="#a4591c")
         elif parts:
-            self.add("text", {"art": "roof", "mood": "dawn", "a": look(self.boss or "tong"), "cap": "Tong otdi."}, parts=parts, head="Tong")
+            self.add("text", {"art": "roof", "mood": "dawn", "a": self.look(self.boss, other="tong"), "cap": "Tong otdi."}, parts=parts, head="Tong")
 
 
 RIKU_CELL = {"a": {"coat": "#f1efe6", "hair": "#2b2d42", "skin": "#f3d2b3", "cut": 5, "mark": "tape", "eye": "#0b6e4f", "kind": 0}, "b": look("Yelkasiga qo'l"), "n": (2, 3), "k": 1}
@@ -430,10 +460,11 @@ RESULTS = {"don": "Eng uzoq o'tirgan Don", "ally": "Eng kuchli ittifoq", "kill":
 
 
 # ------------------------------------------------------------------ kitobni chizish
-def draw(tale, only=None) -> bytes:
-    """PDF. only — bitta bob raqami (None — butun kitob: muqova, muqaddima, mundarija, yakun bilan)."""
+def draw(tale, only=None, photos=None) -> bytes:
+    """PDF. only — bitta bob raqami (None — butun kitob: muqova, muqaddima, mundarija, yakun bilan). photos — sardorlarning rasmlari {o'yinchi: JPEG}, yo'g'i o'rniga yuzi chiziladi."""
     n, info = tale.season, tale.info
     b = Book(f"Tokyo Revengers: {n}-mavsum kitobi")
+    b.p.photos = photos or {}
     pics = info["pics"]
     chosen = [c for c in tale.chapters if only in (None, c["no"])]
     starts, at = {}, 0
@@ -497,12 +528,12 @@ def cover(b, tale):
     from .comic import ARTS, H, INK, MOODS, W, YELLOW, face, fit
     r, p, n = random.Random(f"muqova:{tale.season}"), b.leaf(INK, False), tale.season
     mood = ["red", "neon", "gold", "night", "toxic", "storm"][(n - 1) % 6]
-    top = [g for g, _ in tale.wins.most_common(6)]
-    ARTS["ride"](p, 0, H * .3, W, H * .72, r, {"mood": mood, "a": look(tale.boss or "muqova")})
+    top = tale.stars()
+    ARTS["ride"](p, 0, H * .3, W, H * .72, r, {"mood": mood, "a": tale.look(tale.boss, other="muqova")})
     p.fade(0, 0, W, H * .3 + 1, MOODS[mood][0], MOODS[mood][0], 2)
     p.dots([(r.random() * W, r.random() * H * .3, r.uniform(.4, 1)) for _ in range(40)], "#ffffff", .7)
     for (x, y, u), g in reversed(list(zip(((180, 250, 50), (74, 288, 38), (290, 288, 38), (124, 236, 27), (236, 236, 27)), top + ["a1", "a2", "a3", "a4", "a5"]))):
-        face(p, x, y, u, look(g), "rage" if g == (top or [0])[0] else r.choice(["calm", "grin", "rage"]), 1 if x < 200 else -1)
+        face(p, x, y, u, tale.look(g), "rage" if g == (top or [0])[0] else r.choice(["calm", "grin", "rage"]), 1 if x < 200 else -1)
     p.poly([(0, 398), (W, 372), (W, 470), (0, 492)], INK, a=.82)
     for dy, c in ((3, INK), (0, YELLOW)):
         p.text(W / 2 + dy, 72 + dy, "TOKYO", "head", 66, c, "c", -3, INK, 3)
@@ -525,15 +556,16 @@ def prolog(b, tale):
 
 def ending(b, tale):
     """Yakun: natijalar, Rikuning oxirgi lavhasi yoki «davomi bor»."""
+    from .comic import YELLOW
     info, r = tale.info, random.Random(f"yakun:{tale.season}")
     res = info["results"]
     if not info["over"]:
-        b.splash({"art": "roof", "mood": "dawn", "a": look(tale.boss or "davomi")}, r, "Davomi bor...", "Mavsum hali tugamadi", "SHU YERGACHA", "Daftarda bo'sh betlar ko'p. Keyingi bobda kimning nomi bo'lishini ko'cha hal qiladi.")
+        b.splash({"art": "roof", "mood": "dawn", "a": tale.look(tale.boss, other="davomi")}, r, "Davomi bor...", "Mavsum hali tugamadi", "SHU YERGACHA", "Daftarda bo'sh betlar ko'p. Keyingi bobda kimning nomi bo'lishini ko'cha hal qiladi.")
         return
     top = [x for x in res if x["kind"] == "top"]
     if top:
-        g = top[0]["gang"]
-        b.splash({"art": "throne", "mood": "gold", "a": look(g)}, r, short(g), f"{top[0]['val']}", f"{tale.season}-MAVSUM CHEMPIONI", f"Bir oylik shovqin, yuzlab jang va bitta nom. Daftarimning oxirgi betida u katta harf bilan yozilgan: {short(g)}.")
+        g, own = top[0]["gang"], lambda x: tale.look(x["gang"], {x["gang"]: x["user_id"]})
+        b.splash({"art": "throne", "mood": "gold", "a": own(top[0])}, r, short(g), f"{top[0]['val']}", f"{tale.season}-MAVSUM CHEMPIONI", f"Bir oylik shovqin, yuzlab jang va bitta nom. Daftarimning oxirgi betida u katta harf bilan yozilgan: {short(g)}.")
         p = b.leaf()
         y = b.title_bar(13, "Shon-shuhrat zali", None, GOLD) + 8
         for x in top[:10]:
@@ -541,6 +573,8 @@ def ending(b, tale):
             p.text(34, y + 17, str(k), "head", 24 if k < 4 else 17, RED if k < 4 else "#7c7263", "c")
             p.text(62, y + 11, short(x["gang"]), "bold", 14 if k < 4 else 12, "#0d0b14")
             p.text(62, y + 23, short(x["val"], 40), "talk", 8.8, "#7c7263")
+            if pic := shot(p, own(x)):
+                medal(p, 327, y + 12, 12, pic, YELLOW if k == 1 else "#ffffff")
             p.rays([(17, y + 30, 343, y + 30)], "#d6cbb2", .8)
             y += 36
         for x in res:
@@ -551,3 +585,16 @@ def ending(b, tale):
     art, head, text, say = T.FINAL
     b.story({"head": head, "sub": "Oshxona", "tone": "#a4591c", "prose": text, "rows": [(1, [RIKU_CELL | {"art": art, "mood": "dawn", "say": [(0, say, False)]}])], "more": {"art": "alley", "mood": "dawn"} | RIKU_CELL}, r)
     b.splash({"art": "roof", "mood": "night", "a": RIKU_CELL["a"]}, r, "Tamom", "Bu kitobdagi janglar rostdan ham o'yinda bo'lgan", f"{tale.season}-MAVSUM", "Ko'chalar yana bo'sh. Daftar yana yangi. Keyingi kitobda sening noming ham bo'lsin. " + info.get("link", ""))
+
+
+def sample(gang, uid, photos) -> bytes:
+    """Sardorning rasmi komiksda qanday chiqishi: ikki betlik namuna."""
+    b, r, name = Book(f"Komiksdan namuna: {short(gang)}"), random.Random(uid), short(gang)
+    b.p.photos = photos
+    me, foe = look(gang) | {"pic": uid}, look("raqib")
+    b.story({"head": "Chorrahada", "sub": f"Namuna · {name}", "tone": RED, "drop": True,
+             "rows": [(1.25, [{"art": "versus", "mood": "red", "a": me, "b": foe, "say": [(0, r.choice(T.SAY["don_att"]), False), (1, r.choice(T.SAY["don_def"]), False)]}]),
+                      (1, [{"art": "brawl", "mood": "neon", "a": me, "b": foe, "boom": "QARS!"}, {"art": "close", "mood": "gold", "a": me, "mode": "calm", "say": [(0, r.choice(T.SAY["win"]), False)]}])],
+             "prose": [f"Bu hali bo'lgani yo'q. Lekin daftarimda bo'sh bet ko'p, {name} sardorining yuzini esa endi taniyman."]}, r)
+    b.splash({"art": "throne", "mood": "gold", "a": me}, r, name, "Namuna", "TOKIO DONI?", "Taxtga o'tirsangiz, mavsum kitobida shunday betingiz bo'ladi.")
+    return b.p.output()

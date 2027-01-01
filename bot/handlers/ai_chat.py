@@ -4,6 +4,7 @@ from contextlib import suppress
 
 from aiogram import F, Router
 from aiogram.filters import Command, StateFilter
+from aiogram.fsm.context import FSMContext
 from aiogram.types import Message
 
 from .. import ai, db
@@ -29,7 +30,7 @@ async def answer(m: Message, question: str) -> None:
 
 
 @router.message(Command("ai"))
-async def cmd_ai(m: Message):
+async def cmd_ai(m: Message, state: FSMContext):
     if not ai.enabled():
         await m.answer("🤖 AI ulanmagan. .env fayliga GEMINI_API_KEY yozing va botni qayta ishga tushiring.")
         return
@@ -37,6 +38,7 @@ async def cmd_ai(m: Message):
     if question:
         await answer(m, question[0])
         return
+    await state.clear()             # boshqa bo'limda javob kutilayotgan bo'lsa, savollar o'sha yerga ketib qolmasin
     await db.set_setting(MODE + str(m.from_user.id), "1")
     await m.answer("🤖 <b>AI rejimi yoqildi.</b>\nBot holati, xatolar va tahlil bo'yicha savol bering. "
                    "Bot o'yinni o'zi o'zgartirmaydi, faqat tavsiya beradi.\nChiqish: /aiexit")

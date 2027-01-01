@@ -79,6 +79,7 @@ Zipda `.env` va `tokyo.db` yo'q, shuning uchun ustidan ochsangiz ham sozlama va 
 | `bot/raiders.py` | 😡 Egasiz ko'chadan quvilgan bezorilar ertasi kuni o'yinchilarga bosqin qiladi (`RAID_*` sozlamalari) |
 | `bot/book.py`, `handlers/book.py` | 📖 Mavsum kitobi: voqealar `book` jadvaliga yoziladi, admin yuklab oladi, mavsum oxirida hammaga PDF boradi |
 | `bot/tale.py`, `tale_text.py` | Kitob yozuvchisi (boblar, sahna tartibi) va uning gaplari |
+| `bot/faces.py`, `handlers/face.py` | 📸 Sardorning rasmi: ro'yxatdan o'tishda va o'yindagilardan so'raladi, komiksda sardor shu rasm bilan chiqadi. Profil → 📖 Komiks |
 | `bot/comic.py`, `pdf.py`, `fonts/` | Komiks rasmlari, sahifa tartibi, PDF yozuvchi va ochiq litsenziyali shriftlar (qo'shimcha kutubxona kerak emas) |
 | `bot/kisaki.py` | Maxfiy hikoya (`KIS_*` sozlamalari, matnlari `bot/kisaki_text.py`) |
 | `bot/casino.py`, `docs/kazino.html` | 🎰 Kazino: 8 ta o'yin va cheksiz demo, kuniga 5 marta 100–1000 ¥ (`CASINO_*`). Natijani bot chiqaradi va hisoblaydi, mini ilova faqat ko'rsatadi. Yopish: Admin panel → Voqealar → Kazino |
@@ -234,6 +235,7 @@ Bosh sahifada holat, urush tugmasi va 6 ta bo'lim bor: ⚔️ Voqealar, 👥 O'y
 - **💾 Baza** — nusxasi faqat admin shaxsiy chatiga keladi; server ham har kuni `tokyo.db.backup` ni yangilaydi.
 - **📜 Tarix** — qaysi admin nima qilgani. **🔧 Texnik** — botni vaqtincha yopish.
 - **👥 O'yinchilar → 📨 Takliflar** — kim nechta do'st taklif qilgani, do'stlarining darajasi, faol (oxirgi `REF_ACTIVE_DAYS` = 3 kunda o'ynagan) va nofaollari.
+- **📡 Kuzatuv → 📖 Kitob → 📸 Sardorlar rasmi** — komiks uchun yuborilgan rasmlar: ko'rib chiqish, odobsizini o'chirish, rasm qo'ymaganlardan qayta so'rash. Rasm darrov komiksga tushadi, admin esa keyin ko'radi.
 - **📡 Kuzatuv → 📖 Kitob** — shu paytgacha yozilgan komiks-kitobni butunlay yoki bitta bobini PDF qilib yuklash. Mavsum tugaganda kitob guruh, kanal va hamma o'yinchiga o'zi yuboriladi (keyin shu yerdan qayta yuborsa ham bo'ladi). Bo'lib o'tgan hamma bosqin kitobga kiradi (bekor qilingani kirmaydi), kitobdan oldingilari bazadagi izlardan tiklanadi. Niqobli to'da soxta nomi bilan yoziladi.
 - **♻️ Mavsum** — muddatni o'zgartirish (kun sonini yozing) yoki «🏁 Mavsumni yangilash»: hozirgisi yakunlanadi, natijalar tarixga yoziladi, yangisining boshlanish vaqti va davomiyligi tanlanadi. Vaqti kelganda u o'zi ochiladi va hamma noldan boshlaydi (oldin nusxa yuboriladi, serverda ham `tokyo.db.mavsum` bo'lib qoladi). Xohlasangiz, «▶️ Hozir boshlash» ham bor. Ism, VIP va to'lovlar saqlanadi.
 

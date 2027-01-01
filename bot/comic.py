@@ -4,7 +4,7 @@ Sahna chizuvchi har bir funksiya (p, x, y, w, h, r, s) oladi: katak to'rtburchag
 import math
 import random
 
-from .pdf import PDF, mix, width
+from .pdf import PDF, jpeg_size, mix, width
 
 INK, PAPER, CREAM, YELLOW, RED = "#0d0b14", "#f6f0e2", "#fffaf0", "#ffd23f", "#e63946"
 # kecha turlari: (osmon tepasi, osmon pasti, uzoq binolar, yaqin binolar, yorug'lik)
@@ -226,6 +226,37 @@ def look(name) -> dict:
             "eye": r.choice(["#3a2418", "#1d3557", "#5b2a86", "#7a4b00", "#0b6e4f", "#8d0801"])}
 
 
+def shot(p, L):
+    """Sardorning o'zi yuborgan rasmi (JPEG) yoki None — unda chizilgan yuz chiqadi."""
+    d = p.photos.get(L.get("pic"))
+    return d if d and jpeg_size(d) else None
+
+
+def frame(p, q, data, tone, lw=4.0, top=.25):
+    """Ramkadagi rasm: q — to'rt burchagi, tone — ustiga yengil tushadigan kecha rangi."""
+    x, y = min(a for a, _ in q), min(b for _, b in q)
+    w, h = max(a for a, _ in q) - x, max(b for _, b in q) - y
+    p.poly([(a + lw * 1.3, b + lw * 1.3) for a, b in q], INK, a=0.5)
+    p.poly(q, INK, INK, lw * 2.1)
+    p.save()
+    p.clip(q)
+    p.jpeg(data, x, y, w, h, top)
+    p.rect(x, y, w, h, tone, a=0.1)
+    halftone(p, x, y + h * .6, w, h * .4, INK, 0.34, True, 6)
+    p.restore()
+    p.poly(q, None, "#ffffff", lw * 1.15)
+
+
+def medal(p, x, y, k, data, ring):
+    """Dumaloq ramkadagi rasm: (x, y) — markazi, k — radiusi."""
+    p.oval(x, y, k, fill=INK, line=INK, lw=k * .42)
+    p.save()
+    p.clip(oval=(x, y, k, k))
+    p.jpeg(data, x - k, y - k, 2 * k, 2 * k)
+    p.restore()
+    p.oval(x, y, k, line=ring, lw=k * .2)
+
+
 HAIR_TOP = [  # old sochning uchlari (yuz markazidan, birlik — yuzning yarim eni)
     [(-1.2, .25), (-1.35, -.6), (-.9, -1.5), (0, -1.85), (.9, -1.5), (1.35, -.6), (1.2, .25), (.95, -.35), (.72, .02), (.45, -.5), (.12, -.02), (-.2, -.5), (-.5, .03), (-.72, -.42), (-.95, -.2)],
     [(-1.15, .1), (-1.5, -.5), (-1.25, -.9), (-1.55, -1.5), (-.9, -1.45), (-.75, -2.1), (-.2, -1.65), (.2, -2.25), (.5, -1.65), (1.05, -2.0), (1.0, -1.4), (1.6, -1.35), (1.25, -.75), (1.5, -.35), (1.12, .1), (.85, -.45), (.4, -.2), (.1, -.6), (-.35, -.18), (-.7, -.6)],
@@ -238,12 +269,13 @@ HAIR_TOP = [  # old sochning uchlari (yuz markazidan, birlik — yuzning yarim e
 
 
 def face(p, x, y, u, L, mode="calm", flip=1, light="#ffffff"):
-    """Yelkagacha portret. (x, y) — yuz markazi, u — yuzning yarim eni. mode: calm | rage | grin | hurt | mask | cold."""
+    """Yelkagacha portret. (x, y) — yuz markazi, u — yuzning yarim eni. mode: calm | rage | grin | hurt | mask | cold. Sardor rasm yuborgan bo'lsa, boshi o'rnida shu rasm."""
+    pic = shot(p, L)
     p.save()
     p.move(x, y, u * flip, u)
     lw, skin, hair, coat = 0.075, L["skin"], L["hair"], L["coat"]
     dark = mix(skin, "#7a2f3a", 0.36)
-    if L["cut"] in (2, 5):
+    if L["cut"] in (2, 5) and not pic:
         p.blob([(-1.2, -.6), (-1.55, .6), (-1.45, 1.9), (-.6, 2.1), (.6, 2.1), (1.45, 1.9), (1.55, .6), (1.2, -.6)], mix(hair, "#000000", 0.3), INK, lw)
     # yelka, palto
     p.poly([(-2.9, 4.6), (-2.65, 2.75), (-1.9, 2.1), (-.62, 1.65), (.62, 1.65), (1.9, 2.1), (2.65, 2.75), (2.9, 4.6)], coat, INK, lw * 1.4)
@@ -253,6 +285,10 @@ def face(p, x, y, u, L, mode="calm", flip=1, light="#ffffff"):
     p.poly([(.62, 1.5), (1.05, 1.85), (.55, 3.3), (0, 2.6)], mix(coat, "#000000", 0.2), INK, lw)
     p.rays([(0, 2.7, 0, 4.6)], INK, lw)
     p.dots([(-.22, 3.4, .09), (-.22, 4.1, .09)], "#ffd97a")
+    if pic:
+        p.restore()
+        medal(p, x, y - u * .05, u * 1.6, pic, "#ffffff")
+        return
     # quloq va yuz
     for s in (-1, 1):
         p.oval(s * 1.02, .22, .2, .32, skin if s < 0 else dark, INK, lw)
@@ -344,8 +380,8 @@ POSES = {   # (tanasi og'ishi, chap qo'l 2 nuqta, o'ng qo'l 2 nuqta, chap oyoq 2
 }
 
 
-def man(p, x, y, u, pose="stand", color=INK, rim=None, flip=1, coat=None, hair=0, bat=False, back=False):
-    """Jangchi silueti: (x, y) — oyog'i tagidagi yer, u — taxminan kallaning ikki barobari. rim — chetiga tushgan yorug'lik."""
+def man(p, x, y, u, pose="stand", color=INK, rim=None, flip=1, coat=None, hair=0, bat=False, back=False, pic=None):
+    """Jangchi silueti: (x, y) — oyog'i tagidagi yer, u — taxminan kallaning ikki barobari. rim — chetiga tushgan yorug'lik, pic — boshi o'rnidagi rasm."""
     lean, la, ra, ll, rl = POSES[pose]
     p.save()
     p.move(x, y - 1.6 * u, u * flip, u)
@@ -363,7 +399,7 @@ def man(p, x, y, u, pose="stand", color=INK, rim=None, flip=1, coat=None, hair=0
             if not dx:
                 p.poly([(.08 + lean, -1.6), (.5 + lean, -1.5), (.42, -.3), (.5 + .45 * (side > 0), .82), (.12, .7), (.03, .1)], mix(coat, "#000000", .35))
                 p.poly([(lean * .3 - .43, -.42), (.43, -.42)], None, color, .1, close=False)
-                if back:
+                if back and not pic:
                     p.oval(lean * .7, -1.0, .2, fill="#ffffff", a=0.9)
                     p.poly([(lean * .7, -1.14), (lean * .7 + .12, -.9), (lean * .7 - .12, -.9)], coat)
         sh = [(-.32 + lean, -1.36), (.32 + lean, -1.36)]
@@ -371,14 +407,18 @@ def man(p, x, y, u, pose="stand", color=INK, rim=None, flip=1, coat=None, hair=0
             p.poly(g([q, *arm]), None, c if dx or not coat else mix(coat, "#000000", .28), .3 * k, close=False)
             p.oval(arm[1][0] + dx, arm[1][1], .15 * k, fill=c)
         p.poly(g([neck, hd]), None, c, .22 * k, close=False)
-        p.oval(hd[0] + dx, hd[1], .27 * k, .32 * k, c)
+        if not pic:
+            p.oval(hd[0] + dx, hd[1], .27 * k, .32 * k, c)
         t = [[(-.33, .1), (-.42, -.25), (-.2, -.42), (-.1, -.62), (.08, -.45), (.28, -.55), (.36, -.2), (.3, .05)], [(-.34, .3), (-.38, -.25), (0, -.46), (.36, -.22), (.32, .1)],
              [(-.3, 0), (-.25, -.36), (.12, -.62), (.5, -.5), (.34, -.1)], [(-.42, .55), (-.38, -.2), (0, -.45), (.34, -.2), (.3, 0), (-.1, .1)]][hair % 4]
-        p.poly(g([(hd[0] + a, hd[1] + b) for a, b in t]), c)
+        if not pic:
+            p.poly(g([(hd[0] + a, hd[1] + b) for a, b in t]), c)
         if bat:
             h0 = ra[1]
             p.poly(g([h0, (h0[0] + (.35 if pose == "bat" else .5), h0[1] - 1.15)]), None, c, .15 * k, close=False)
     p.restore()
+    if pic:
+        medal(p, x + u * flip * hd[0], y - 1.6 * u + u * (hd[1] - .22), u * .62, pic, rim or "#ffffff")
 
 
 def fallen(p, x, y, u, color=INK, rim=None):
@@ -389,7 +429,7 @@ def fallen(p, x, y, u, color=INK, rim=None):
         p.poly([(x - u * .8, y + dy), (x - u * .3, y + .3 * u + dy)], None, c, .24 * u, close=False)
 
 
-def bike(p, x, y, u, color=INK, tone=RED, rim="#ffffff", flip=1, beam=None, rider=True, hair=0):
+def bike(p, x, y, u, color=INK, tone=RED, rim="#ffffff", flip=1, beam=None, rider=True, hair=0, pic=None):
     """Motosikl va haydovchi: (x, y) — yer chizig'i o'rtasi, u — g'ildirak radiusi."""
     p.save()
     p.move(x, y, u * flip, u)
@@ -419,6 +459,8 @@ def bike(p, x, y, u, color=INK, tone=RED, rim="#ffffff", flip=1, beam=None, ride
             p.poly([(.12 + a * 1.55 + dx, -4.95 + b * 1.55) for a, b in ([(-.33, .1), (-.55, -.1), (-.3, -.42), (.1, -.5), (.36, -.2), (.3, .05)], [(-.7, .2), (-.62, -.15), (-.2, -.44), (.36, -.22), (.32, .1)])[hair % 2]], c)
             p.blob([(-.75 + dx, -4.1), (-1.9 + dx, -3.5), (-2.6 + dx, -2.75), (-1.5 + dx, -2.6), (-.9 + dx, -2.5)], c)
     p.restore()
+    if pic:
+        medal(p, x + u * flip * .1, y - u * 5.2, u * 1.25, pic, rim)
 
 
 def crowd(p, x, y, w, u, r, n, color=INK, rim=None, flip=1, poses=("stand", "arms", "run", "bat", "guard"), coats=None):
@@ -444,7 +486,7 @@ def ride(p, x, y, w, h, r, s):
     dash(p, x, y + h * .72, w, h * .28, r, MOODS[m][4], 0.3)
     f, u = s.get("flip", 1), min(h * .085, w * .05)
     for i, (q, k) in enumerate(((.2, .72), (.62, .8), (.38, 1.12)) if w > h * .9 else ((.3, .7), (.52, 1.1))):
-        bike(p, x + w * (q if f > 0 else 1 - q), y + h * (.84 + i * .055), u * k, INK, s["a"]["coat"], MOODS[m][4], f, MOODS[m][4], True, i)
+        bike(p, x + w * (q if f > 0 else 1 - q), y + h * (.84 + i * .055), u * k, INK, s["a"]["coat"], MOODS[m][4], f, MOODS[m][4], True, i, shot(p, s["a"]) if k > 1 else None)
     return at(x, y, w, h, (.45, .55, .5, .2))
 
 
@@ -458,8 +500,8 @@ def face_off(p, x, y, w, h, r, s):
     n1, n2 = s.get("n", (4, 4))
     crowd(p, x + w * .02, y + h * .93, w * .3, u, r, n1, INK, l, 1)
     crowd(p, x + w * .68, y + h * .93, w * .3, u, r, n2, INK, l, -1)
-    man(p, x + w * .37, y + h * .97, u * 1.25, "arms", INK, l, 1, s["a"]["coat"], s["a"]["cut"])
-    man(p, x + w * .64, y + h * .97, u * 1.25, "guard", INK, l, -1, s["b"]["coat"], s["b"]["cut"])
+    man(p, x + w * .37, y + h * .97, u * 1.25, "arms", INK, l, 1, s["a"]["coat"], s["a"]["cut"], pic=shot(p, s["a"]))
+    man(p, x + w * .64, y + h * .97, u * 1.25, "guard", INK, l, -1, s["b"]["coat"], s["b"]["cut"], pic=shot(p, s["b"]))
     return at(x, y, w, h, (.38, .58, .27, .22), (.63, .58, .74, .4))
 
 
@@ -474,8 +516,8 @@ def brawl(p, x, y, w, h, r, s):
     crowd(p, x, y + h * .84, w * .3, u * .72, r, 3, mix(INK, MOODS[m][0], .5), None, 1, ("run", "bat", "punch"))
     crowd(p, x + w * .7, y + h * .84, w * .3, u * .72, r, 3, mix(INK, MOODS[m][0], .5), None, -1, ("run", "bat", "guard"))
     a, b = r.choice((("punch", "hit"), ("kick", "hit"), ("punch", "guard"), ("bat", "guard"), ("kick", "guard")))
-    man(p, cx - u * 1.15, y + h * .95, u * 1.35, a, INK, MOODS[m][4], 1, s["a"]["coat"], s["a"]["cut"], a == "bat")
-    man(p, cx + u * 1.75, y + h * .95, u * 1.35, b, INK, MOODS[m][4], -1, s["b"]["coat"], s["b"]["cut"])
+    man(p, cx - u * 1.15, y + h * .95, u * 1.35, a, INK, MOODS[m][4], 1, s["a"]["coat"], s["a"]["cut"], a == "bat", pic=shot(p, s["a"]))
+    man(p, cx + u * 1.75, y + h * .95, u * 1.35, b, INK, MOODS[m][4], -1, s["b"]["coat"], s["b"]["cut"], pic=shot(p, s["b"]))
     k = (cx + u * .9, y + h * .42)
     p.poly([(k[0] + math.cos(math.pi * i / 8) * u * (.32 if i % 2 else .8), k[1] + math.sin(math.pi * i / 8) * u * (.32 if i % 2 else .8)) for i in range(16)], "#ffffff", INK, 1)
     return at(x, y, w, h, (.36, .42, .22, .16), (.68, .42, .8, .2))
@@ -485,16 +527,19 @@ def close(p, x, y, w, h, r, s):
     """Bitta yuz, katta planda."""
     m, L = s["mood"], s["a"]
     p.fade(x, y, w, h, mix(MOODS[m][1], "#ffffff", .1), MOODS[m][0], 40)
-    f = s.get("flip", 1)
-    cx = x + w * (.5 if w < h * .95 else .66 if f > 0 else .34)
+    f, thin = s.get("flip", 1), w < max(h * .95, 220)       # tor yoki yarim kenglikdagi katakda pufak yuzning yonida emas, tepasida
+    cx = x + w * (.5 if thin else .66 if f > 0 else .34)
     if s.get("mode") in ("rage", "hurt"):
         speed(p, x, y, w, h, cx, y + h * .5, r, "#ffffff", 0.4, 38)
     else:
         halftone(p, x, y, w, h, MOODS[m][4], 0.28, False, 8)
-    thin = w < h * .95
     u = min(h * (.155 if thin and s.get("say") else .185), w * .2)
-    face(p, cx, y + h - u * (2.3 if thin else 2.75), u, L, s.get("mode", "calm"), f)
-    far = (.5, .16) if w < h * .95 else (.27, .36) if f > 0 else (.73, .36)
+    if pic := shot(p, L):           # kadrga kirib kelgan rasm: gapirsa, pufakka joy qoladi
+        k, t, c = (w * .41, y + h * (.24 if s.get("say") else .07), w * .03) if thin else (min(w * .29, h * .58), y - 6, h * .09 * f)
+        frame(p, [(cx - k + c, t), (cx + k + c, t - (h * .03 if thin else 0)), (cx + k - c, y + h + 8), (cx - k - c, y + h + 8)], pic, MOODS[m][0])
+    else:
+        face(p, cx, y + h - u * (2.3 if thin else 2.75), u, L, s.get("mode", "calm"), f)
+    far = (.5, .16) if thin else (.27, .36) if f > 0 else (.73, .36)
     return at(x, y, w, h, ((cx - x) / w - (.0 if thin else .13 * f), 1 - u * (3.6 if thin else 1.9) / h, *far))
 
 
@@ -511,7 +556,12 @@ def versus(p, x, y, w, h, r, s):
         p.fade(x, y, w, h, base, mix(L["coat"], "#000000", .55), 40)
         halftone(p, x, y + h * .3, w, h * .7, INK, 0.25)
         u = min(h * .17, w * .105)
-        face(p, x + w * (.24 if not i else .77), y + h - u * 2.7, u, L, s.get("modes", ("rage", "calm"))[i] if not L.get("mask") else "mask", side)
+        if pic := shot(p, L):           # pufaklar tepada: rasm ulardan pastroqdan boshlanadi
+            t, mid = h * (.24 if s.get("say") else .1), lambda d: x + w / 2 + k - 2 * k * d / h
+            frame(p, [(x - 8, y + t + h * .03), (mid(t) - 7, y + t), (mid(h) - 7, y + h + 8), (x - 8, y + h + 8)] if not i else
+                  [(mid(t) + 7, y + t), (x + w + 8, y + t + h * .03), (x + w + 8, y + h + 8), (mid(h) + 7, y + h + 8)], pic, L["coat"])
+        else:
+            face(p, x + w * (.24 if not i else .77), y + h - u * 2.7, u, L, s.get("modes", ("rage", "calm"))[i] if not L.get("mask") else "mask", side)
         p.restore()
     p.poly([(x + w / 2 + k, y), (x + w / 2 - k, y + h)], None, "#ffffff", 5, close=False)
     p.poly([(x + w / 2 + k, y), (x + w / 2 - k, y + h)], None, INK, 1.4, close=False)
@@ -528,7 +578,10 @@ def _versus_tall(p, x, y, w, h, r, s):
         p.fade(x, y + h * .4 * i, w, h * .6, mix(c, "#ffffff", .35), mix(c, "#000000", .5), 40)
         speed(p, x, y, w, h, x + w * (.3 if not i else .7), y + h * (.3 if not i else .78), r, "#ffffff", .22, 34)
         halftone(p, x, y + h * .4 * i, w, h * .6, INK, .22)
-        face(p, x + w * (.3 if not i else .69), y + h * (.31 if not i else .76), u, L, "mask" if L.get("mask") else s.get("modes", ("rage", "calm"))[i], side)
+        if pic := shot(p, L):
+            frame(p, [(x - 8, y - 8), (x + w * .63, y - 8), (x + w * .5, l1 + 8), (x - 8, l1 + 8)] if not i else [(x + w * .5, l2 - 8), (x + w + 8, l2 - 8), (x + w + 8, y + h + 8), (x + w * .37, y + h + 8)], pic, L["coat"], top=.25 if not i else 0)
+        else:
+            face(p, x + w * (.3 if not i else .69), y + h * (.31 if not i else .76), u, L, "mask" if L.get("mask") else s.get("modes", ("rage", "calm"))[i], side)
         p.restore()
     p.poly([(x, l1), (x + w, l2)], None, "#ffffff", 6, close=False)
     p.poly([(x, l1), (x + w, l2)], None, INK, 1.6, close=False)
@@ -547,7 +600,7 @@ def glory(p, x, y, w, h, r, s):
     town(p, x, y + h * .12, w, h, r, m, 0.68)
     u = h * .11
     crowd(p, x + w * .03, y + h * .96, w * .94, u * .95, r, 7, INK, None, 1, ("cheer", "cheer", "stand", "arms"))
-    man(p, cx, y + h * .99, u * 1.65, r.choice(("arms", "cheer", "stand")), INK, "#ffffff", 1, s["a"]["coat"], s["a"]["cut"], back=True)
+    man(p, cx, y + h * .99, u * 1.65, r.choice(("arms", "cheer", "stand")), INK, "#ffffff", 1, s["a"]["coat"], s["a"]["cut"], back=True, pic=shot(p, s["a"]))
     return at(x, y, w, h, (.5, .5, .3, .18))
 
 
@@ -560,7 +613,7 @@ def ruin(p, x, y, w, h, r, s):
     u = h * .1
     for i in range(3):
         fallen(p, x + w * (.2 + .3 * i + r.uniform(-.05, .05)), y + h * (.8 + .07 * (i % 2)), u * .8, INK, MOODS[m][4])
-    man(p, x + w * .5, y + h * .97, u * 1.35, "stand", INK, MOODS[m][4], 1, s["a"]["coat"], s["a"]["cut"])
+    man(p, x + w * .5, y + h * .97, u * 1.35, "stand", INK, MOODS[m][4], 1, s["a"]["coat"], s["a"]["cut"], pic=shot(p, s["a"]))
     rain(p, x, y, w, h, r)
     return at(x, y, w, h, (.5, .56, .3, .2))
 
@@ -573,7 +626,7 @@ def roof(p, x, y, w, h, r, s):
     f = s.get("flip", 1)
     e = [(0, 1), (0, .74), (.46, .74), (.46, .78), (.5, .78), (.5, 1)]
     p.poly([(x + w * (a if f > 0 else 1 - a), y + h * b) for a, b in e], INK)
-    man(p, x + w * (.3 if f > 0 else .7), y + h * .745, h * .115, "stand", INK, MOODS[m][4], f, s["a"]["coat"], s["a"]["cut"], back=True)
+    man(p, x + w * (.3 if f > 0 else .7), y + h * .745, h * .115, "stand", INK, MOODS[m][4], f, s["a"]["coat"], s["a"]["cut"], back=True, pic=shot(p, s["a"]))
     return at(x, y, w, h, (.33 if f > 0 else .67, .34, .66 if f > 0 else .34, .2))
 
 
@@ -593,7 +646,7 @@ def alley(p, x, y, w, h, r, s):
             sw = w * r.uniform(.055, .08)
             sign(p, q(.08 + .13 * i) - (sw if f else 0), y + h * r.uniform(.16, .26), sw, h * r.uniform(.24, .36), r, c)
     for i in range(s.get("k", 1)):
-        man(p, x + w * (.5 + (0, .1, -.1, .19, -.19)[i % 5]), y + h * (.95 - .03 * i), h * .12 * (1 - .1 * i), "stand" if i else r.choice(("stand", "arms")), INK, MOODS[m][4], 1, s["a"]["coat"] if not i else None, s["a"]["cut"] + i)
+        man(p, x + w * (.5 + (0, .1, -.1, .19, -.19)[i % 5]), y + h * (.95 - .03 * i), h * .12 * (1 - .1 * i), "stand" if i else r.choice(("stand", "arms")), INK, MOODS[m][4], 1, s["a"]["coat"] if not i else None, s["a"]["cut"] + i, pic=None if i else shot(p, s["a"]))
     return at(x, y, w, h, (.5, .5, .5, .17))
 
 
@@ -607,8 +660,9 @@ def throne(p, x, y, w, h, r, s):
     crowd(p, x + w * .0, y + h * .8, w * .3, u * .62, r, 4, mix(INK, MOODS[m][0], .3), None, 1, ("stand", "arms"))
     crowd(p, x + w * .7, y + h * .8, w * .3, u * .62, r, 4, mix(INK, MOODS[m][0], .3), None, -1, ("stand", "arms"))
     p.poly([(cx, y - 4), (cx - u * 2.1, y + h * .99), (cx + u * 2.1, y + h * .99)], MOODS[m][4], a=0.25)
-    man(p, cx, y + h * .97, u * 1.4, "arms", INK, MOODS[m][4], 1, s["a"]["coat"], s["a"]["cut"])
-    ky, k = y + h * .97 - u * 1.4 * 4.32, u * .36
+    pic = shot(p, s["a"])
+    man(p, cx, y + h * .97, u * 1.4, "arms", INK, MOODS[m][4], 1, s["a"]["coat"], s["a"]["cut"], pic=pic)
+    ky, k = y + h * .97 - u * 1.4 * (4.36 if pic else 4.32), u * (.62 if pic else .36)
     p.poly([(cx - k, ky), (cx - k * 1.25, ky - k * 1.2), (cx - k * .5, ky - k * .6), (cx, ky - k * 1.5), (cx + k * .5, ky - k * .6), (cx + k * 1.25, ky - k * 1.2), (cx + k, ky)], YELLOW, INK, 1.2)
     return at(x, y, w, h, (.46, .5, .24, .14))
 
@@ -651,7 +705,7 @@ def army(p, x, y, w, h, r, s):
     p.dots([(a, b, c * 2.4) for a, b, c in spots], l, 0.14)
     crowd(p, x + w * .06, y + h * .84, w * .88, h * .06, r, 13, INK, l, 1, ("stand", "arms", "bat"))
     p.dots(spots[::2], "#fffef2", 0.95)
-    man(p, x + w * .5, y + h * .98, h * .125, "arms", INK, l, 1, s["a"]["coat"], s["a"]["cut"])
+    man(p, x + w * .5, y + h * .98, h * .125, "arms", INK, l, 1, s["a"]["coat"], s["a"]["cut"], pic=shot(p, s["a"]))
     return at(x, y, w, h, (.5, .56, .5, .18))
 
 
@@ -681,7 +735,7 @@ def gate(p, x, y, w, h, r, s):
     p.rays([(lx, g, lx, y + h * .2), (lx, y + h * .2, lx + w * .05, y + h * .19)], INK, 3)
     bike(p, x + w * .2, g + h * .02, h * .06, INK, s["a"]["coat"], MOODS[m][4], 1, None, False)
     for i in range(4):
-        man(p, x + w * (.42 + .13 * i), g + h * .02 * (i % 2), h * (.115 if i == 1 else .1), ("arms", "stand", "arms", "stand")[i], INK, MOODS[m][4], 1, s["a"]["coat"] if i == 1 else None, s["a"]["cut"] + i)
+        man(p, x + w * (.42 + .13 * i), g + h * .02 * (i % 2), h * (.115 if i == 1 else .1), ("arms", "stand", "arms", "stand")[i], INK, MOODS[m][4], 1, s["a"]["coat"] if i == 1 else None, s["a"]["cut"] + i, pic=shot(p, s["a"]) if i == 1 else None)
     return at(x, y, w, h, (.55, .5, .4, .17))
 
 
@@ -722,9 +776,11 @@ def panel(p, x, y, w, h, s, r, cutl=0.0, cutr=0.0):
     if s.get("boom"):
         bx, by = {"brawl": (.5, .13), "ride": (.72, .3)}.get(s["art"], (.75, .25))
         boom(p, x + w * bx, max(top + 24, y + h * by), min(25, w * .1), s["boom"], r)
+    side = s["art"] == "versus" and h <= w * 1.02           # yonma-yon ikki yuz: pufaklari ham yonma-yon
     for i, (who, line, shout) in enumerate(s.get("say", ())):
         mouth, spot = slots[min(who, len(slots) - 1)]
-        mw = min(lw, 190 if w > 220 else w - 16)
+        mw = min(lw, w * .46 if side else 190 if w > 220 else w - 16, (w - 10) / 1.36 if shout else w)
+        top = y + 6 if side else top
         _, bw, bh = bubble_size(line, mw, TALK)
         k = 1.36 if shout else 1
         bx = min(max(spot[0], x + bw * k / 2 + 5), x + w - bw * k / 2 - 5)

@@ -2,7 +2,7 @@
 from aiogram import F, Router
 from aiogram.types import CallbackQuery
 
-from .. import book, db, game
+from .. import book, db, faces, game
 from ..config import ADMIN_IDS
 from ..ui import alert, grid, show, toast
 
@@ -34,6 +34,9 @@ async def cb_book(cb: CallbackQuery):
     rows += [[(f"📚 {s}-mavsum", f"adm_book:p:{s}:0") for s in other]] if other else []
     if done and part:
         rows.append([("📢 Hammaga yuborish", f"adm_book:ask:{n}")])
+    pic = await faces.count()
+    text += f"\n\n📸 Rasmi bor sardorlar: {pic['has']}/{pic['has'] + pic['no']}" + (f", ko'rilmagani {pic['new']} ta" if pic["new"] else "")
+    rows.append([("📸 Sardorlar rasmi" + (f" ({pic['new']})" if pic["new"] else ""), "adm_fc")])
     await show(cb, text, rows + [[("🔄 Yangilash", f"adm_book:p:{n}:{page}"), ("🛠 Admin panel", "adm")]])
 
 

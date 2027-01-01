@@ -31,7 +31,7 @@ async def twins_page(me, page=0, checked=False) -> tuple:
     nav = ([("◀️", f"adm_gw:{go}:{page - 1}")] if page else []) + ([("▶️", f"adm_gw:{go}:{page + 1}")] if (page + 1) * per < len(all_) else [])
     w = 2 if checked else 4
     more = [("🕵️ Hamma qurilmalar", "adm_gw:tw")] if checked else [(f"🗂 Tekshirilgan ({old})", "adm_gw:old")] if old else []
-    return "\n\n".join(text), [*(rows[i:i + w] for i in range(0, len(rows), w)), nav, more, [("🎮 O'yinli sovg'a", "adm_gw"), ("🎰 Kazino", "adm_cz"), ADM] if me in ADMIN_IDS else [("🚫 Bloklash", "st_ban"), ADM]]
+    return "\n\n".join(text), [*(rows[i:i + w] for i in range(0, len(rows), w)), nav, more, *([[("🎮 O'yinli sovg'a", "adm_gw"), ("🎰 Kazino", "adm_cz")], [ADM]] if me in ADMIN_IDS else [[("🚫 Bloklash", "st_ban"), ADM]])]
 
 
 async def device_page(me, n=0, k="") -> tuple:

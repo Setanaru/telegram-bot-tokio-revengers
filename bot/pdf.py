@@ -98,6 +98,7 @@ class PDF:
     def __init__(self, w=420, h=595, title=""):
         self.w, self.h, self.title = w, h, title
         self.pages, self.buf, self.used, self.alphas, self.images = [], None, {}, {}, []
+        self.photos = {}            # sardorlarning o'zi yuborgan rasmlari: kalit → JPEG (comic.shot)
 
     # -------------------------------------------------------------- sahifa va holat
     def page(self):
@@ -210,8 +211,8 @@ class PDF:
         self.op("ET")
         self.restore()
 
-    def jpeg(self, data, x, y, w, h):
-        """JPEG ni to'rtburchakni to'ldirib chizadi (ortiqchasini kesish — clip() bilan). O'lchamini o'qib bo'lmasa — False."""
+    def jpeg(self, data, x, y, w, h, top=0.25):
+        """JPEG ni to'rtburchakni to'ldirib chizadi (ortiqchasini kesish — clip() bilan). top — ortiqcha bo'yining tepadan kesiladigan ulushi. O'lchamini o'qib bo'lmasa — False."""
         size = jpeg_size(data)
         if not size:
             return False
@@ -220,7 +221,7 @@ class PDF:
         if data not in self.images:
             self.images.append(data)
         self.save()
-        self.op(f"{g(W)} 0 0 {g(-H)} {g(x + (w - W) / 2)} {g(y + (h - H) * 0.25 + H)} cm /I{self.images.index(data)} Do")
+        self.op(f"{g(W)} 0 0 {g(-H)} {g(x + (w - W) / 2)} {g(y + (h - H) * top + H)} cm /I{self.images.index(data)} Do")
         self.restore()
         return True
 

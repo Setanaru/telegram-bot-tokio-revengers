@@ -290,7 +290,7 @@ TOPICS = {
         [("💎 VIP do'kon", "vip")]),
     "prof": ("👤 Profil va guruh",
         "<b>👤 Profil</b>\n• 🖼 Rasm yoki video: 🥈 Kumush pack — rasm, 🥇 Oltin va 👑 VIP obuna — rasm va video "
-        f"({MEDIA_VIDEO_SEC} soniyagacha)\n• 🎖 Unvon, 🎭 belgi va 🗣 shior — VIP obunada\n• ✏️ Ism yoki to'da nomini almashtirish: {RENAME_PRICE} ¥, packlarda bepul almashtirish bor\n\n"
+        f"({MEDIA_VIDEO_SEC} soniyagacha)\n• 📖 Komiks: yuborgan rasmingiz mavsum komiksida sardoringizning yuzi bo'ladi. Bepul, istagan payt almashtirasiz\n• 🎖 Unvon, 🎭 belgi va 🗣 shior — VIP obunada\n• ✏️ Ism yoki to'da nomini almashtirish: {RENAME_PRICE} ¥, packlarda bepul almashtirish bor\n\n"
         "<b>💬 Guruhda</b>\n• /status — profilingiz. Birovning xabariga javob qilib yozsangiz, uning profili chiqadi. Guruhda odamlaringiz, hududlaringiz, mashg'ulotingiz, mototsikl va kuchingiz ko'rinmaydi\n• /top — reyting. Masalan: <code>/top daraja</code>, <code>/top boylik</code>, <code>/top kuch</code>\n\n"
         "<b>🤖 Botda</b>\n• /menu — bosh menyu\n• /help — shu qo'llanma\n• /promo KOD — promokod\n\n🔔 Mayda xabarlarni ⚙️ Yana bo'limida o'chirish mumkin. Hujum xabari doim keladi.",
         [("👤 Profil", "profile"), ("⚙️ Yana", "more")]),

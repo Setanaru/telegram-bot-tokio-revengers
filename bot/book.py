@@ -12,10 +12,14 @@ from aiogram.types import BufferedInputFile
 from . import config, db, game, heroes, msg
 from .chats import CHATS
 from .config import ADMIN_IDS
+from .data import KIS_MASKS
+from .pdf import jpeg_size
 from .progress import local
 
 log = logging.getLogger(__name__)
 MAX_FILE = 45 * 1024 * 1024         # Telegram bot 50 MB gacha fayl yubora oladi
+MAX_FACES = 20 * 1024 * 1024        # kitobga kiradigan sardor rasmlari jami shundan oshmaydi
+FACES_SEC = 120                     # rasmlar shuncha vaqtda kelmasa, kitob kelganlari bilan chiziladi
 KEEP = 3                            # shuncha oxirgi mavsum voqealari saqlanadi
 _lock, _pics = asyncio.Lock(), {}
 
@@ -31,6 +35,11 @@ async def add(kind, at=None, **data):
 async def forget(iid):
     """Bosqin bekor qilindi: shu mavsum kitobidan boblari va natijasi o'chadi."""
     await db.run("DELETE FROM book WHERE season=? AND kind IN ('saga','inv','undo','kis') AND json_extract(data, '$.iid')=?", await game.season_no(), iid)
+
+
+async def renamed(uid, old, new):
+    """To'da nomi almashdi: oldingi boblarda nom eskicha qoladi, sardorining rasmi esa o'zida."""
+    await add("name", uid=uid, old=old, new=new)
 
 
 async def fight(t, teams, def_p, npc, size, leaders, w, dead, power, st, bare_face=""):
@@ -101,10 +110,40 @@ async def backfill():
 
 # ------------------------------------------------------------------ kitob
 async def events(season) -> list:
-    out = []
-    for r in await db.all("SELECT * FROM book WHERE season=? ORDER BY at, id", season):
-        out.append(json.loads(r["data"]) | {"kind": r["kind"], "at": r["at"], "lt": local(r["at"])})
+    """Voqealar vaqt bo'yicha; who — undagi to'dalarning egalari: {nom: o'yinchi}."""
+    out, own = [], await owners(season)
+    for r in await db.all("SELECT * FROM book WHERE season=? AND kind!='name' ORDER BY at, id", season):
+        e = json.loads(r["data"]) | {"kind": r["kind"], "at": r["at"], "lt": local(r["at"])}
+        out.append(e | {"who": own(e)})
     return out
+
+
+async def owners(season):
+    """Voqeadagi to'da nomlari kimniki ekanini topadigan funksiya: nom keyin almashgan yoki boshqaga o'tgan bo'lishi mumkin. Niqobdagi to'da hech qachon ochilmaydi."""
+    now = {p["gang"]: p for p in await db.all("SELECT user_id, gang, created FROM players")}
+    swaps = [json.loads(r["data"]) | {"at": r["at"]} for r in await db.all("SELECT at, data FROM book WHERE kind='name' AND season>=? ORDER BY id", season)]
+
+    def holder(name, at):
+        for x in swaps:
+            if x["at"] > at and name in (x["old"], x["new"]):
+                return x["uid"] if name == x["old"] else None
+        p = now.get(name)
+        return p["user_id"] if p and (p["created"] or 0) <= at else None
+
+    def who(e) -> dict:
+        if e["kind"] == "fight":
+            last, mask = len(e["sides"]) - 1, e.get("mask", 0) - 1
+            names = [s[0] for i, s in enumerate(e["sides"]) if i != mask and (i < last or e.get("def", "gang") == "gang")]
+        else:
+            names = [e.get("gang")] + [e.get("foe")] * (e.get("foe") != "Zankuro" and e["kind"] == "night") + [g for g, _ in e.get("top", ())]
+        out = {}
+        for n in filter(None, names):
+            one = [n] if holder(n, e["at"]) else n.split(" + ")         # birga kelgan ittifoqchilar: birinchisi boshchi
+            uid = None if set(one) & set(KIS_MASKS) else holder(one[0], e["at"])
+            if uid:
+                out[n] = uid
+        return out
+    return who
 
 
 async def over(season) -> bool:
@@ -116,7 +155,8 @@ async def write(season, pics=None):
     """Boblarni tuzadi (hali chizmaydi)."""
     from .tale import Tale
     evs, res = await events(season), await db.all("SELECT * FROM season_results WHERE season=? ORDER BY place", season)
-    info = {"results": res, "over": await over(season), "pics": pics or {}, "link": config.BOT_LINK}
+    info = {"results": res, "over": await over(season), "pics": pics or {}, "link": config.BOT_LINK,
+            "faces": {p["user_id"] for p in await db.all("SELECT user_id FROM players WHERE face_id!='' AND banned=0")}}
     await db.release()              # tuzilguncha o'yin kutib turmaydi
     return await asyncio.to_thread(Tale, season, evs, info)
 
@@ -136,17 +176,48 @@ async def pictures(bot, season) -> dict:
     return out
 
 
+async def faces(bot, ids) -> dict:
+    """Sardorlar yuborgan rasmlar: {o'yinchi: JPEG}. ids — keraklilari, muhimi birinchi. Saqlab qo'yilmaydi: almashtirilgan yoki o'chirilgan rasm kitobga tushmaydi."""
+    files = {p["user_id"]: p["face_id"] for p in await db.all("SELECT user_id, face_id FROM players WHERE face_id!='' AND banned=0")}
+    await db.release()
+    got, turn = {}, asyncio.Semaphore(8)
+
+    async def one(uid):
+        async with turn:
+            try:
+                got[uid] = (await bot.download(files[uid])).read()
+            except Exception as e:
+                log.info("sardor rasmi olinmadi (%s): %s", uid, e)
+    jobs = [asyncio.create_task(one(u)) for u in ids if u in files]
+    if jobs:
+        for j in (await asyncio.wait(jobs, timeout=FACES_SEC))[1]:
+            j.cancel()
+    out, left = {}, MAX_FACES
+    for u in ids:
+        if jpeg_size(got.get(u, b"")) and len(got[u]) <= left:
+            out[u], left = got[u], left - len(got[u])
+    return out
+
+
 async def build(bot, season, only=None) -> bytes:
     """PDF kitob; only — bitta bob. Bo'sh mavsumda ham muqova va muqaddima chiqadi."""
     from .tale import draw
     await db.release()
     async with _lock:
         t0 = time.monotonic()
-        data = await asyncio.to_thread(draw, await write(season, await pictures(bot, season)), only)
+        tale = await write(season, await pictures(bot, season))
+        data = await asyncio.to_thread(draw, tale, only, await faces(bot, tale.faces(only)))
         if len(data) > MAX_FILE:
             data = await asyncio.to_thread(draw, await write(season), only)
         log.info("kitob tayyor: %s-mavsum, %s KB, %.1f s", season, len(data) // 1024, time.monotonic() - t0)
     return data
+
+
+async def sample(bot, p) -> bytes:
+    """O'yinchiga: rasmi komiksda qanday chiqishi (ikki bet). Rasmni olib bo'lmasa — bo'sh."""
+    from .tale import sample as page
+    pic = await faces(bot, [p["user_id"]])
+    return await asyncio.to_thread(page, p["gang"], p["user_id"], pic) if pic else b""
 
 
 def file(data, season, only=None) -> BufferedInputFile:

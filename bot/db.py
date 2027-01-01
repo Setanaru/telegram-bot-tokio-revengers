@@ -863,6 +863,9 @@ MIGRATIONS = [
     ("players", "loan_ban", "INTEGER NOT NULL DEFAULT 0"),       # qarzini qaytarmagan: shu vaqtgacha kredit berilmaydi
     ("bank", "late", "INTEGER NOT NULL DEFAULT 0"),              # kredit muddati o'tgan vaqt (0 — hali o'tmagan)
     ("players", "stock", "INTEGER NOT NULL DEFAULT 0"),          # ombordagi oziq — to'da yemaydi
+    ("players", "face_id", "TEXT NOT NULL DEFAULT ''"),          # komiksdagi rasmi (Telegram fayli, faces.py)
+    ("players", "face_at", "INTEGER NOT NULL DEFAULT 0"),        # qachon qo'ygan
+    ("players", "face_ok", "INTEGER NOT NULL DEFAULT 0"),        # admin ko'rib chiqqan
 ]
 
 

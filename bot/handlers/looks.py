@@ -9,7 +9,7 @@ from aiogram import F, Router
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 
-from .. import db, game, premium
+from .. import book, db, game, premium
 from .. import msg as msg_
 from ..config import ADMIN_IDS
 from ..data import *  # noqa: F401,F403
@@ -47,7 +47,7 @@ async def cb_profile(cb: CallbackQuery, player, state: FSMContext):
     await state.clear()
     uid = player["user_id"]
     p, text = await game.get_player(uid), await status_text(uid)
-    rows = [[("🖼 Rasm", "pm"), ("🎖 Unvon", "titles"), ("🎭 Belgi", "badge")], [("✏️ Nom", "rename"), ("🗣 Shior", "motto"), BACK]]
+    rows = [[("🖼 Rasm", "pm"), ("🎖 Unvon", "titles"), ("🎭 Belgi", "badge")], [("✏️ Nom", "rename"), ("🗣 Shior", "motto"), ("📖 Komiks", "cf")], [BACK]]
     if await send_profile(cb.message, p, text, rows):
         with suppress(Exception):
             await cb.message.delete()
@@ -261,6 +261,7 @@ async def msg_rename(msg: Message, player, state: FSMContext):
         return
     await state.clear()
     if what == "gang":
+        await book.renamed(p["user_id"], p["gang"], new)
         await msg_.group_post(msg.bot, f"✏️ <b>{esc(p['gang'])}</b> to'dasi endi <b>{esc(new)}</b> deb ataladi.", minor=True)
     await msg.answer(f"✅ {'To`dangiz' if what == 'gang' else 'Ismingiz'} endi <b>{esc(new)}</b>!", reply_markup=kb([[("👤 Profil", "profile"), BACK]]))
 

@@ -4,7 +4,7 @@ from contextlib import suppress
 
 from aiogram.exceptions import TelegramBadRequest, TelegramNetworkError, TelegramRetryAfter, TelegramServerError
 from aiogram.fsm.state import State, StatesGroup
-from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
+from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto, WebAppInfo
 
 from . import db
 from .config import ADMIN_IDS
@@ -19,7 +19,7 @@ PARENT = {"terr": WAR, "sp": WAR, "train": WAR, "hx": WAR, "sg": ("⬅️ Person
 # admin paneldagi bo'limlar (handlers/admin.py SECTIONS): ulardagi sahifalarda «Admin panel» tugmasi bo'limning o'ziga qaytaradi
 for _up, _pages in ((("⬅️ Voqealar", "adm_g:ev"), "adm_sched adm_x2 adm_cz adm_inv adm_ic adm_iu adm_raid adm_kis adm_uch adm_ssn adm_tb adm_fest adm_donx"),
                     (("⬅️ O'yinchi", "adm_g:pl"), "adm_find adm_gw adm_list adm_ref adm_give adm_gift adm_pool ap"), (("⬅️ To'lovlar", "adm_g:pay"), "adm_orders adm_vip adm_ds"),
-                    (("⬅️ E'lonlar", "adm_g:ad"), "adm_bc adm_ml adm_news adm_quiz adm_promo"), (("⬅️ Kuzatuv", "adm_g:mon"), "rt adm_stats adm_book adm_log adm_backup"),
+                    (("⬅️ E'lonlar", "adm_g:ad"), "adm_bc adm_ml adm_news adm_quiz adm_promo"), (("⬅️ Kuzatuv", "adm_g:mon"), "rt adm_stats adm_book adm_fc adm_log adm_backup"),
                     (("⬅️ Sozlama", "adm_g:set"), "adm_subs adm_hp adm_prem adm_badge adm_st adm_sa adm_season")):
     PARENT |= dict.fromkeys(_pages.split(), _up)
 SHORT = {"⬅️ Bosh menyu": "⬅️ Menyu", "🛠 Admin panel": "🛠 Admin", "📡 Jonli kuzatuv": "📡 Kuzatuv", "🦸 Personajlar": "🦸 Personaj"}      # uchta yonma-yon tursa
@@ -79,6 +79,7 @@ class Player(StatesGroup):
     decree = State()
     media = State()
     motto = State()
+    face = State()
     spy = State()
     bank = State()
     qty = State()
@@ -91,7 +92,7 @@ def bar(n, goal, width=8) -> str:
 
 # tugma rangi: yashil — olish, sotib olish, rozilik; qizil — hujum, rad etish, o'chirish va qaytarib bo'lmaydigan ish
 GREEN = ("collect", "qclaim:", "t1get", "vd", "arenago", "st:go", "rc:start", "hx:free", "hx:pro", "sg:roll", "heal", "ai:", "la:", "vok:", "mb:", "vr:", "bk:lok",
-         "check_sub", "adm_sub:", "adm_iy:")
+         "check_sub", "adm_sub:", "adm_iy:", "cf:ok", "adm_fc:ok", "adm_fc:allok")
 DANGER = ("ta:", "tay:", "lx", "pf:", "ak:", "adm_bdy:", "adm_premclear2", "adm_donx", "adm_ifree:yes", "adm_ic:yes", "adm_ic:go", "adm_war:0")
 
 
@@ -225,22 +226,30 @@ async def show(cb: CallbackQuery, text: str, rows):
         await cb.answer()
 
 
-async def show_photo(cb: CallbackQuery, photo: str, text: str, rows):
-    """Sahifani rasm bilan ko'rsatadi. Rasm yo'q, matn sig'masa yoki Telegram qabul qilmasa — oddiy matnli sahifa."""
+async def show_photo(cb: CallbackQuery, photo: str, text: str, rows, swap=False):
+    """Sahifani rasm bilan ko'rsatadi. Rasm yo'q, matn sig'masa yoki Telegram qabul qilmasa — oddiy matnli sahifa.
+    swap — xabarda boshqa rasm turgan bo'lishi mumkin: yozuvi bilan birga rasmi ham almashtiriladi."""
     if not photo or size(text) > 1024:
         await show(cb, text, rows)
         return
+    async def fresh():
+        await cb.message.answer_photo(photo, caption=text, reply_markup=kb(rows))
+        with suppress(Exception):
+            await cb.message.delete()
     try:
         if getattr(cb.message, "photo", None):          # rasm allaqachon turibdi: faqat yozuvi yangilanadi
             try:
-                await cb.message.edit_caption(caption=text, reply_markup=kb(rows))
+                if swap:
+                    await cb.message.edit_media(InputMediaPhoto(media=photo, caption=text), reply_markup=kb(rows))
+                else:
+                    await cb.message.edit_caption(caption=text, reply_markup=kb(rows))
             except TelegramBadRequest as e:
                 if "not modified" not in str(e):
-                    raise
+                    if not swap:
+                        raise
+                    await fresh()
         else:
-            await cb.message.answer_photo(photo, caption=text, reply_markup=kb(rows))
-            with suppress(Exception):
-                await cb.message.delete()
+            await fresh()
     except Exception as e:
         log.warning("rasmli sahifa chiqmadi: %s", e)
         await show(cb, text, rows)

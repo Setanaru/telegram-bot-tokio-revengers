@@ -255,10 +255,11 @@ async def reg_gang(msg: Message, state: FSMContext):
             f"🛡 Yigitlaringiz hozir hududni qo'riqlamoqda ({GUARD_HOURS} soat), keyin dam olishga ketishadi.\n"
             f"💰 Boshlang'ich pul: {money(START_YUAN)}\n"
             f"🐣 {NEWBIE_SHIELD_H} soat himoyadasiz — hech kim hujum qila olmaydi.\n\n"
-            "👉 Avval 🎁 Sovg'a va 📋 Vazifalardan boshlang. Tushunmagan joyingiz bo'lsa: /help")
+            "👉 O'yinni 🎁 Sovg'a va 📋 Vazifalardan boshlaysiz. Tushunmagan joyingiz bo'lsa: /help")
     await msg.answer(text)
     await run_pending(msg, msg.from_user.id)
-    await send_menu(msg, await game.get_player(msg.from_user.id))
+    from .face import ask           # oxirgi qadam: komiks uchun rasm, undan keyin bosh menyu
+    await ask(msg, state, gang)
 
 
 @router.message(Reg.name)

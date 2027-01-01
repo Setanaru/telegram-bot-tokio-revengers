@@ -609,6 +609,7 @@ HEROES = {
 }
 # 🎀 Support girl'lar (girls.py): jang qilmaydi. Hech biri hududga qo'yilmaydi, butun to'daga ishlaydi, bir turdagilari qo'shiladi.
 # income — hamma hududlar daromadi +pct%, save — to'da xarajatlari −pct%, food — to'da yeydigan oziq −pct%.
+# pct — eng yuqori darajadagi foizi: 1-darajada uning 1/GIRL_MAX qismidan boshlanadi (girls.pct), shuning uchun pct GIRL_MAX ga bo'linsin.
 # w — tushish ulushi (kuchlisi kamroq tushadi). Emojisi botda boshqa hech qayerda ishlatilmaydi: premium emoji qo'yish uchun (em_t tekshiradi)
 GIRLS = {
     "hinata": {"name": "Hinata", "emoji": "🌻", "kind": "income", "pct": 5, "w": 30, "line": "Kulib tursa, butun ko'cha jonlanadi."},
@@ -620,7 +621,10 @@ GIRLS = {
     "haruka": {"name": "Haruka", "emoji": "🍛", "kind": "food", "pct": 10, "w": 10, "line": "Bitta qozon bilan butun ko'chani to'ydiradi."},
     "mio": {"name": "Mio", "emoji": "🥘", "kind": "food", "pct": 15, "w": 5, "line": "Uning ovqatidan keyin hech kim ikkinchi kosa so'ramaydi."},
 }
-GIRL_SAVES = ("Arzonlashadi: odam yollash, mototsikl, palata, davolash, garov, mashg'ulot, hudud darajasi, ta'mir va to'siq, personaj kuchaytirish va artefakt.")
+GIRL_SAVES = ("Arzonlashadi: odam yollash, mototsikl, palata, davolash, garov, mashg'ulot, hudud darajasi, ta'mir va to'siq, personaj va support girl kuchaytirish, artefakt.")
+GIRL_MAX = 5                            # support girl'ning eng yuqori darajasi
+GIRL_UP = 20                            # keyingi daraja narxi = shu × pct × daraja raqami
+GIRL_TWIN_YUAN = 5000                   # packdan bor qiz yana tushsa, o'rniga shuncha yuan
 # Bosqinchi Donlarning personajlari: faqat bosqinda dushman safida chiqadi, o'yinchiga tushmaydi. Maydonlari HEROES bilan bir xil
 INV_HEROES = {
     "zankuro": {"name": "Zankuro", "emoji": "🦂", "rare": True, "base": "rare", "unit": "kaltakchi"},

@@ -13,7 +13,7 @@ from contextvars import ContextVar
 
 import aiosqlite
 
-from .data import BIKES, BOSS_FULL, DON_STREET, FAMOUS, STREETS, TIER_SHARE, UNITS
+from .data import BIKES, BOSS_FULL, DON_STREET, FAMOUS, GIRL_MAX, STREETS, TIER_SHARE, UNITS
 
 log = logging.getLogger(__name__)
 
@@ -838,6 +838,7 @@ MIGRATIONS = [
     ("territories", "npc", "INTEGER NOT NULL DEFAULT 100"),
     ("territories", "garrison", "TEXT NOT NULL DEFAULT ''"),       # Don hududini egallagan bosqinchi: {"inv", "don", "city", "units"}
     ("players", "hero_rolls", "INTEGER NOT NULL DEFAULT 0"),     # premium personajni aylantirish huquqi
+    ("girls", "lvl", f"INTEGER NOT NULL DEFAULT {GIRL_MAX}"),     # darajasi. Daraja qo'shilmasidan oldin olinganlar to'liq foizida qoladi, yangisi 1 dan boshlanadi (girls.roll)
     ("players", "girl_rolls", "INTEGER NOT NULL DEFAULT 0"),     # support girl'ni aylantirish huquqi
     ("players", "motto", "TEXT NOT NULL DEFAULT ''"),            # sardor shiori (VIP vaqtida ko'rinadi)
     ("players", "boss", "INTEGER NOT NULL DEFAULT 0"),           # ♾ cheksiz rejim: pul tugamaydi, reytinglarda ko'rinmaydi (boss.py)

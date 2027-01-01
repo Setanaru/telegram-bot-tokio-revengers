@@ -56,7 +56,7 @@ def pack_parts(key, again=False, shield=True) -> list:
     if pk.get("heroes"):
         parts.append(f"🦸 {pk['heroes']} ta premium personaj (random, mavsum oxirigacha). Sizda bori tushsa, o'rniga {game.num(HERO_TWIN_YUAN)} ¥")
     if pk.get("girls"):
-        parts.append(f"🎀 {pk['girls']} ta support girl (random, takrorlanmaydi, mavsum oxirigacha)")
+        parts.append(f"🎀 {pk['girls']} ta support girl (random, mavsum oxirigacha). Sizda bori tushsa, o'rniga {game.num(GIRL_TWIN_YUAN)} ¥")
     if pk["vip_days"] and not again:
         parts.append(f"👑 VIP {pk['vip_days']} kun")
     if pk["media"] and not again:
@@ -141,7 +141,8 @@ async def pack_page(cb, uid, key):
                     [("🗣 Shior", "motto"), ("🖼 Rasm", "pm"), ("✏️ Nom", "rename")], [(f"✨ Emoji {'⏸' if p['premium_off'] else '✅'}", "premsw")]]
     lines += ["<b>Obuna bilan darrov beriladi:</b>" if key == "vip30" else "<b>Ichida:</b>"] + [f"• {x}" for x in pack_parts(key)]
     if pk.get("girls"):
-        lines += ["\n<b>Kim chiqishi mumkin</b> (ehtimoli):"] + [f"• {girls.name(k)} — {girls.skill(k)} · {c:.0f}%" for k, c in girls.odds(await girls.missing(uid)).items()]
+        have = await girls.mine(uid)
+        lines += ["\n<b>Kim chiqishi mumkin</b> (ehtimoli):"] + [f"• {girls.name(k)} — {girls.grows(k)} · {c:.0f}%" + (" ✅ sizda bor" if k in have else "") for k, c in girls.odds().items()] + [f"\n⭐ Yangi qiz 1-darajada keladi, {GIRL_MAX}-darajagacha yuanga oshirasiz."]
     lines.append(f"\n💰 Narxi: {price_tag(key, await discount.price_for(uid, key))}" + (" (bir martalik)" if pk.get("once") else ""))
     pend = await pending_line(uid)
     if done:
@@ -179,8 +180,8 @@ async def can_order(cb, uid, key) -> bool:
     if pk.get("once") and await game.pack_bought(uid, key):
         await alert(cb, "Bu pack bir martalik — siz uni allaqachon olgansiz.")
         return False
-    if pk.get("girls") and await girls.room(uid) < pk["girls"]:
-        await alert(cb, "Sizda hamma support girl bor yoki ochilmagan aylantirishingiz turibdi.")
+    if pk.get("girls") and not await girls.missing(uid):
+        await alert(cb, "Sizda hamma support girl bor: packdan yangisi chiqmaydi.")
         return False
     today = await db.val("SELECT COUNT(*) FROM orders WHERE user_id=? AND created>? AND price>0 AND status!='approved'",
                          uid, game.now() - 86400)

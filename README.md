@@ -65,7 +65,7 @@ Zipda `.env` va `tokyo.db` yo'q, shuning uchun ustidan ochsangiz ham sozlama va 
 | `bot/nights.py`, `bot/nights_text.py` | 🎬 Mavsum ssenariysi: urushsiz kechalarda voqea (`SEASON_NIGHTS`): 5 sahnali tanlovli hikoyalar, personajlar turniri, Uchlik, bosqin. Admin panel → Voqealar → Mavsum taqvimi |
 | `bot/trouble.py` | 🌩 Kulfatlar: urushsiz kunlarda qiyinchilik, vaqtida chorasi ko'rilmasa zarar yoki ertagacha kuchsizlanish (`TROUBLE_*`). Admin panel → Voqealar → Mavsum taqvimi → Kulfatlar |
 | `bot/twist.py` | ⚡️ Urush ichidagi burilishlar: tuman, jala, qo'shimcha hujum, nishon ko'cha (`TWIST_*`) |
-| `bot/girls.py`, `bot/handlers/girl.py` | 🎀 Support girl'lar (`GIRLS`): hududga qo'yilmaydi, butun to'daga ishlaydi: biri hamma hududlar daromadini oshiradi, biri to'da xarajatlarini, biri to'da yeydigan oziqni kamaytiradi. Tushish ulushi `w`, emojisi va foizi `bot/data.py` da |
+| `bot/girls.py`, `bot/handlers/girl.py` | 🎀 Support girl'lar (`GIRLS`): hududga qo'yilmaydi, butun to'daga ishlaydi: biri hamma hududlar daromadini oshiradi, biri to'da xarajatlarini, biri to'da yeydigan oziqni kamaytiradi. 1-darajada keladi, yuanga `GIRL_MAX` gacha oshiriladi. Tushish ulushi `w`, emojisi va foizi `bot/data.py` da |
 | `bot/stroll.py` | 🚶 Uchlik shaharda: bir soat davomida har 5 daqiqada bitta to'daning personaji bilan mushtlashadi, avval oxirgi bosqinda ko'ziga tushganlarni topadi, u 24 soat dam oladi va 3 kun kuchsizlanadi (`STROLL_*`). Admin panel → Voqealar → Uchlik |
 | `bot/plots.py`, `bot/plots_*.txt` | 🎬 106 ta bosqin ssenariysi: har bosqinda ikkitasi tushadi, hammasi chiqib bo'lmaguncha takrorlanmaydi. Yangisini shu fayllarga qo'shsa bo'ladi (`@ Nomi`, keyin beshta `# Bob sarlavhasi` va matni) |
 | `bot/invasion.py`, `bot/handlers/invade.py` | 🚨 Bosqin: boshqa shahar Doni, chegara, uylarga hujum, bekor qilish; admin nazorati |
@@ -159,7 +159,7 @@ Zipda `.env` va `tokyo.db` yo'q, shuning uchun ustidan ochsangiz ham sozlama va 
 | 👑 VIP obuna | 25 000 so'm | 3 200 ¥, 2 500 🍙, VIP 30 kun, nomni har kuni bepul almashtirish, profilga **rasm va video** |
 | 🕵️ Josuslar ustasi | 12 000 so'm | 🥷 maxsus ko'cha josusi 30 marta |
 | 🎴 Personaj pack | 20 000 so'm | 1 ta premium personaj (random, mavsum oxirigacha; bori yana tushsa, o'rniga 10 000 ¥), 2 000 🍙 |
-| 🎀 Support girl pack | 20 000 so'm | 1 ta support girl (random, takrorlanmaydi, mavsum oxirigacha) |
+| 🎀 Support girl pack | 20 000 so'm | 1 ta support girl (random, mavsum oxirigacha; bori yana tushsa — 5 000 ¥) |
 
 VIP (faqat 👑 VIP obunada): hududlardan +15% yuan va oziq, daromad 24 soatgacha to'planadi, har kuni 200 ¥ + 200 🍙, ✨ premium emojilar, 🎖 unvonlar, 🎭 belgi, 🗣 sardor shiori (`MOTTO_LEN`; /status ostida va jangda yutganda; admin o'chira oladi).
 Kuchaytirish narxi (`HERO_COST*`): bepul 200 ¥, premium 1 000 ¥, rare va legendar 2 000 ¥ × daraja raqami.

@@ -3,7 +3,7 @@
 income — to'daning hamma hududlari daromadini (yuan va oziq) oshiradi: game.settle → boost().
 food — butun to'daning kunlik ovqatini kamaytiradi: game.daily_food → diet().
 save — to'daning yuan xarajatlari arzonlashadi. Foizi players.save da turadi, narxlar game.less() orqali hisoblanadi.
-Bir turdagilarining foizi qo'shiladi."""
+Bir turdagilarining foizi qo'shiladi. Qiz 1-darajada keladi, yuanga GIRL_MAX gacha oshiriladi: eng yuqorisida foizi data dagi pct."""
 import random
 
 from . import db, game
@@ -16,19 +16,29 @@ def name(key) -> str:
     return f"{GIRLS[key]['emoji']} {GIRLS[key]['name']}"
 
 
-def skill(key) -> str:
-    x = GIRLS[key]
-    return {"income": f"hamma hududlar daromadi +{x['pct']}%", "food": f"to'da −{x['pct']}% oziq yeydi", "save": f"xarajatlar −{x['pct']}%"}[x["kind"]]
+def pct(key, lvl) -> int:
+    """Shu darajadagi foizi."""
+    return GIRLS[key]["pct"] * lvl // GIRL_MAX
 
 
-async def mine(uid) -> list:
-    """Ochilgan qizlar kaliti, olingan tartibida."""
-    return [r["key"] for r in await db.all("SELECT key FROM girls WHERE user_id=? ORDER BY id", uid) if r["key"] in GIRLS]
+def skill(key, lvl=GIRL_MAX) -> str:
+    x = pct(key, lvl)
+    return {"income": f"hamma hududlar daromadi +{x}%", "food": f"to'da −{x}% oziq yeydi", "save": f"xarajatlar −{x}%"}[GIRLS[key]["kind"]]
 
 
-def total(keys, kind) -> int:
-    """Shu turdagi qizlarning jami foizi."""
-    return sum(GIRLS[k]["pct"] for k in keys if k in GIRLS and GIRLS[k]["kind"] == kind)
+def grows(key) -> str:
+    """Packdan chiqadigan qizning imkoniyati: qaysi foizdan qaysigacha."""
+    return skill(key).replace(f"{GIRLS[key]['pct']}%", f"{pct(key, 1)}–{GIRLS[key]['pct']}%")
+
+
+async def mine(uid) -> dict:
+    """Ochilgan qizlar: {kaliti: darajasi}, olingan tartibida."""
+    return {r["key"]: r["lvl"] for r in await db.all("SELECT key, lvl FROM girls WHERE user_id=? ORDER BY id", uid) if r["key"] in GIRLS}
+
+
+def total(have, kind) -> int:
+    """Shu turdagi qizlarning jami foizi. have — {kaliti: darajasi}."""
+    return sum(pct(k, n) for k, n in have.items() if k in GIRLS and GIRLS[k]["kind"] == kind)
 
 
 async def boost(uid) -> float:
@@ -46,15 +56,10 @@ async def missing(uid) -> list:
     return [k for k in GIRLS if k not in have]
 
 
-async def room(uid) -> int:
-    """Yana nechta aylantirish sotib olish mumkin."""
-    return len(await missing(uid)) - (await game.get_player(uid))["girl_rolls"]
-
-
-def odds(left) -> dict:
-    """Hali yo'qlarining tushish ehtimoli, %."""
-    w = sum(GIRLS[k]["w"] for k in left)
-    return {k: 100 * GIRLS[k]["w"] / w for k in left}
+def odds() -> dict:
+    """Packdan tushish ehtimoli, %: doim bir xil, bori ham qayta tushadi."""
+    w = sum(x["w"] for x in GIRLS.values())
+    return {k: 100 * x["w"] / w for k, x in GIRLS.items()}
 
 
 async def recount(uid) -> None:
@@ -62,19 +67,50 @@ async def recount(uid) -> None:
     await db.run("UPDATE players SET save=? WHERE user_id=?", total(await mine(uid), "save"), uid)
 
 
-@db.whole
-async def roll(uid):
-    """Packdan kelgan aylantirish: hali yo'qlaridan biri chiqadi, takrorlanmaydi. Kalitini qaytaradi."""
-    left = odds(await missing(uid))
-    if not left or not await db.change("UPDATE players SET girl_rolls=girl_rolls-1 WHERE user_id=? AND girl_rolls>0", uid):
-        return None
-    key = random.choices(list(left), list(left.values()))[0]
-    for t in await game.territories_of(uid):        # shu paytgacha yig'ilgani va yeyilgani eski hisobda
+async def close(uid) -> None:
+    """Foizlar o'zgarishidan oldin: shu paytgacha yig'ilgani va yeyilgani eski hisobda yopiladi."""
+    for t in await game.territories_of(uid):
         await game.settle(t)
     await game.consume_food(uid)
-    await db.run("INSERT INTO girls(user_id, key, created) VALUES(?,?,?)", uid, key, game.now())
+
+
+@db.whole
+async def roll(uid):
+    """Packdan kelgan aylantirish: (kaliti, yangimi). Bori yana tushsa, o'rniga GIRL_TWIN_YUAN yuan. Aylantirish bo'lmasa — None."""
+    if not await db.change("UPDATE players SET girl_rolls=girl_rolls-1 WHERE user_id=? AND girl_rolls>0", uid):
+        return None
+    c = odds()
+    key = random.choices(list(c), list(c.values()))[0]
+    if key not in await missing(uid):
+        with db.source("twin"):
+            await db.run("UPDATE players SET yuan=yuan+? WHERE user_id=?", GIRL_TWIN_YUAN, uid)
+        return key, False
+    await close(uid)
+    await db.run("INSERT INTO girls(user_id, key, lvl, created) VALUES(?,?,1,?)", uid, key, game.now())
     await recount(uid)
-    return key
+    return key, True
+
+
+def cost(key, lvl, p) -> int:
+    """Keyingi daraja narxi, chegirmasi bilan."""
+    return game.less(p, GIRL_UP * GIRLS[key]["pct"] * (lvl + 1))
+
+
+@db.whole
+async def upgrade(uid, key, lvl) -> str:
+    """lvl darajadan keyingisiga oshiradi. lvl — tugma chiqqan paytdagi daraja: ikki marta bosilsa, pul bir marta ketadi. Xatosini qaytaradi."""
+    now_ = (await mine(uid)).get(key)
+    if now_ != lvl:
+        return ""
+    if lvl >= GIRL_MAX:
+        return "U eng yuqori darajada."
+    c = cost(key, lvl, await game.get_player(uid))
+    await close(uid)
+    if not await game.pay(uid, c):
+        return f"Pul yetmaydi: {game.money(c)} kerak."
+    await db.run("UPDATE girls SET lvl=lvl+1 WHERE user_id=? AND key=?", uid, key)
+    await recount(uid)
+    return ""
 
 
 @db.whole

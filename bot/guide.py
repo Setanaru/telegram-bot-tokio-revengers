@@ -1,5 +1,5 @@
 """📖 Qo'llanma: mavzular tugma bilan tanlanadi. Hamma raqam data.py dan olinadi — sozlama o'zgarsa, matn ham o'zgaradi."""
-from . import game
+from . import game, girls
 from .config import ATTACK_TRAVEL_MINUTES
 from .data import *  # noqa: F401,F403
 from .handlers.street import SCENES
@@ -149,9 +149,9 @@ TOPICS = {
         "Arenada personaj qatnashmaydi. 🚨 Bosqinda chegaraga har to'dadan bitta personaj (va Takemichi) borishi mumkin. ♻️ Yangi mavsumda hamma personaj va artefaktlar o'chadi, premiumlar ham.",
         [("🦸 Personajlar", "hx")]),
     "girl": ("🎀 Support girl",
-        "Support girl'lar jang qilmaydi, butun to'dangizga yordam beradi.\n\n<b>Kim nima qiladi</b>\n" + "\n".join(f"• {x['emoji']} {x['name']}: " + (f"hamma hududlaringiz {x['pct']}% ko'proq yuan va oziq beradi" if x["kind"] == "income" else f"butun to'da {x['pct']}% kam oziq yeydi" if x["kind"] == "food" else f"to'da xarajatlarini {x['pct']}% kamaytiradi") for x in GIRLS.values())
-        + f"\n\n<b>Olish</b>\n• {VIP_PACKS['support']['title']} — {game.num(VIP_PACKS['support']['price'])} {PAY_CURRENCY}: bittasi random chiqadi, takrorlanmaydi. Kuchlisi kamroq tushadi, ehtimoli bo'limda yozilgan\n\n"
-        f"<b>Ishlatish</b>\n• Hech narsa qilish shart emas: qiz ochilishi bilan butun to'daga ishlaydi, hududga qo'yilmaydi\n• Bir xil yordam beradiganlarining foizi qo'shiladi\n• {GIRL_SAVES}\n\n♻️ Yangi mavsumda o'chadi.",
+        "Support girl'lar jang qilmaydi, butun to'dangizga yordam beradi.\n\n<b>Kim nima qiladi</b>\n" + "\n".join(f"• {x['emoji']} {x['name']}: " + (f"hamma hududlaringiz {girls.pct(k, 1)}–{x['pct']}% ko'proq yuan va oziq beradi" if x["kind"] == "income" else f"butun to'da {girls.pct(k, 1)}–{x['pct']}% kam oziq yeydi" if x["kind"] == "food" else f"to'da xarajatlarini {girls.pct(k, 1)}–{x['pct']}% kamaytiradi") for k, x in GIRLS.items())
+        + f"\n\n<b>Olish</b>\n• {VIP_PACKS['support']['title']} — {game.num(VIP_PACKS['support']['price'])} {PAY_CURRENCY}: bittasi random chiqadi. Kuchlisi kamroq tushadi, ehtimoli bo'limda yozilgan\n• Sizda bori yana tushsa, o'rniga {game.num(GIRL_TWIN_YUAN)} ¥ beriladi\n\n"
+        f"<b>Ishlatish</b>\n• Hech narsa qilish shart emas: qiz ochilishi bilan butun to'daga ishlaydi, hududga qo'yilmaydi\n• Yangi qiz 1-darajada keladi. Kartasidagi tugma bilan {GIRL_MAX}-darajagacha yuanga oshirasiz, har darajada foizi ko'payadi. Narxi: eng yuqori foizi × {GIRL_UP} ¥ × daraja raqami\n• Bir xil yordam beradiganlarining foizi qo'shiladi\n• {GIRL_SAVES}\n\n♻️ Yangi mavsumda o'chadi.",
         [("🎀 Support girl", "sg")]),
     "market": ("🏪 Hudud bozori",
         "Ko'chani boshqa sardorga sotish yoki undan sotib olish mumkin.\n\n<b>Sotish</b>\n1. 🗺 Hududlar → ko'chani tanlang → 🏷 Sotuvga qo'yish\n"

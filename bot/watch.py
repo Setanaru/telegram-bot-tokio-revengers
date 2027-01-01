@@ -45,7 +45,7 @@ GAINS = {
     "race":    ("🏁 Tungi poyga", "earn", RACE_DAILY, max(RACE_PRIZES), 0),
     "fest":    ("🏮 Festival", "earn", len(FESTIVALS), FEST_YUAN[1], FEST_FOOD[1]),
     "night":   ("🎬 Mavsum kechasi", "earn", None, max(CUP_PRIZES[0], TWIST_PRIZE), 0),
-    "twin":    ("🎴 Takror personaj", "earn", None, HERO_TWIN_YUAN, 0),
+    "twin":    ("🎴 Takror personaj yoki qiz", "earn", None, HERO_TWIN_YUAN, 0),
     "vipday":  ("👑 VIP kunlik sovg'a", "earn", 1, VIP_DAILY_YUAN, VIP_DAILY_FOOD),
     "quiz":    ("🧠 Quiz", "earn", None, QUIZ_PRIZE_MAX, 0),
     "week":    ("🏆 Hafta mukofoti", "earn", 1, max(WEEK_PRIZES), 0),
@@ -456,13 +456,13 @@ async def state() -> dict:
             "ON m.owner_id=p.user_id WHERE p.banned=0 AND p.boss=0"):
         out[r["user_id"]] = r | {"streets": 0, "rate": 0, "worth": r["money"] + r["bikes"] + r["units"] + r["bank"]}
     crew = {}
-    for g in await db.all("SELECT user_id, key FROM girls"):
-        crew.setdefault(g["user_id"], []).append(g["key"])
+    for g in await db.all("SELECT user_id, key, lvl FROM girls"):
+        crew.setdefault(g["user_id"], {})[g["key"]] = g["lvl"]
     for t in await db.all("SELECT t.owner_id, t.level, t.tier, t.special, t.damage FROM territories t WHERE t.owner_id IS NOT NULL"):
         p = out.get(t["owner_id"])
         if p:
             p["streets"] += 1
-            p["rate"] += int(game.rate(t | {"damage": 0}) * (1 + girls.total(crew.get(t["owner_id"], ()), "income") / 100))
+            p["rate"] += int(game.rate(t | {"damage": 0}) * (1 + girls.total(crew.get(t["owner_id"], {}), "income") / 100))
             p["worth"] += game.territory_value(t)
     return out
 

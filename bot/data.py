@@ -668,6 +668,11 @@ INV_HERO_STAT = 3                        # ularning har bir ko'rsatkichi shu dar
 INV_TRIO = ("zankuro", "dogen", "kurogane")      # hamma shahar Donlari pulga yollaydigan uchlik: har bosqinda shular keladi
 # admin tanlasa, uchlik o'rniga shu shaharning o'z jamoasi keladi (birinchisi — sardori). Ular yollanma emas va yengilmas ham emas
 INV_CREWS = {"osaka": {"name": "Osaka jamoasi", "who": 1, "keys": ("south", "ran", "rindo")}, "yokohama": {"name": "Yokohama jamoasi", "who": 5, "keys": ("senju", "wakasa", "benkei")}}
+# Uchlik qaysi shart bilan yollangan: admin bosqin tuzayotganda tanlaydi. O'yinchilarga oldindan aytilmaydi: buni jang ko'rsatadi
+INV_PACTS = {"border": ("🚧 Faqat chegara", "chegarada oxirigacha urishadi, yutsa ham, yutqazsa ham shaharga kirmay qaytadi, Don uchliksiz davom etadi"),
+             "time": ("⏱ Vaqti cheklangan", "jangning yarmida vaqti tugab ketadi, Don chegarada ham, shaharda ham uchliksiz davom etadi"),
+             "end": ("🔥 Oxirigacha", "chegaradan o'tsa, Don bilan shaharga kiradi va kuchi yetganicha Don hududigacha urishadi, jarohati har jangda o'zi bilan ketadi")}
+INV_WAY = 3                              # «oxirigacha»: chorrahagacha yo'lda eng qattiq qo'riqlangan shuncha ko'chada urishadi
 INV_LEADS = (INV_TRIO[0],) + tuple(c["keys"][0] for c in INV_CREWS.values())      # darajasini admin tanlaydigan sardorlar
 ZAN_MIGHT = 1.15                         # uchlik sardorining o'z zarbasi va joni shuncha barobar: katta bosqinda o'zi 300 dan ortiq odamni yiqitadi. Buni o'yinchilarga aytmaymiz: botda uning kuchi hech qayerda yozilmaydi
 ZAN_RIVALS = ("mikey", "draken")         # faqat shu ikkisi birga, ikkalasining darajasi ham yetsa, uni to'xtata oladi

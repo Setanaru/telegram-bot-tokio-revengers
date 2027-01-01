@@ -41,7 +41,7 @@ def endurance(units) -> float:
 
 # ------------------------------------------------------------------ saf: bir xil jangchilar bitta guruh
 class Group:
-    __slots__ = ("men", "type", "hero", "weight", "atk", "hp", "soft", "agi", "n", "dealt", "led", "hot", "cool")
+    __slots__ = ("men", "type", "hero", "weight", "atk", "hp", "soft", "agi", "n", "dealt", "led", "hot", "cool", "aura")
 
     def __init__(self, men):
         u = men[0]
@@ -53,6 +53,7 @@ class Group:
         self.n = float(len(men))
         self.led = u.get("led", ())                          # safini boshqarayotgan, skilli ochiq personajlar
         self.hot = self.cool = 1.0                           # yongan skillar: zarbasi va ko'radigan zarari shuncha barobar
+        self.aura = u.get("aura", (1.0, 1.0))                # jang o'rtasida ketadigan personajlar bergan (zarba, jon) buffi
         self.dealt = {}                                      # {raqib tomoni: unga yetkazilgan zarar}
 
 
@@ -119,6 +120,14 @@ def outwit(sides, G, rng) -> list:
 
 
 # ------------------------------------------------------------------ jang
+def leave(gs) -> tuple:
+    """Vaqti cheklangan personajlar ketadi: (qolganlar, ketganlar). Ular bergan buff ham o'zi bilan ketadi."""
+    gone = [g for g in gs if g.hero and g.men[0].get("till")]
+    for g in gs if gone else ():
+        g.atk, g.hp = g.atk / g.aura[0], g.hp / g.aura[1]
+    return [g for g in gs if g not in gone], gone
+
+
 def simulate(sides, rng=random, luck=BATTLE_LUCK):
     """sides: 2 yoki undan ko'p tomon. (g'olib raqami, statistika). Yiqilganlarning 'hp' si 0 bo'ladi.
     Uch va undan ko'p tomonda hamma hammaga qarshi. Safining BATTLE_BREAK qismi qolgan tomon qochadi."""
@@ -132,6 +141,8 @@ def simulate(sides, rng=random, luck=BATTLE_LUCK):
     time = hits = dodges = adv = 0.0
     skilled = [[g for g in gs if "skill" in g.men[0]] for gs in G]        # skilli ochiq personajlar
     fire, skills = False, []
+    timed = {i for i, s in enumerate(sides) if any(u.get("till") for u in s)}        # vaqti cheklanganlari bor tomonlar
+    away, half = {}, None
     fled, trace = [], [[_left(gs) for gs in G]] if fought else []        # trace — har qadamda qolgan kuch (jonli jang uchun)
     while len(alive) > 1:
         W = {i: size(G[i]) for i in alive}
@@ -174,6 +185,11 @@ def simulate(sides, rng=random, luck=BATTLE_LUCK):
                 g.n = max(0.0, g.n)
         time, hits, dodges, adv = time + dt, hits + swing * dt, dodges + dodge * dt, adv + good * dt
         trace.append([_left(gs) if i in alive else 0.0 for i, gs in enumerate(G)])
+        if timed and any(size(G[i]) <= start[i] * (1 + BATTLE_BREAK) / 2 for i in alive):         # jang yarmi: tomonlardan biri yengilishigacha bo'lgan yo'lning yarmini o'tdi
+            for i in timed:
+                G[i], away[i] = leave(G[i])
+                start[i] -= sum(g.weight for g in away[i])           # ketgani talafot emas
+            timed, half = set(), len(trace) - 1
         broken = [i for i in alive if size(G[i]) < start[i] * BATTLE_BREAK]
         if len(broken) == len(alive):              # bir vaqtda sindi — ko'proq kuchi qolgani maydonda qoladi
             broken.remove(max(broken, key=lambda i: _left(G[i])))
@@ -185,11 +201,13 @@ def simulate(sides, rng=random, luck=BATTLE_LUCK):
             for g in G[i]:
                 g.n *= 1 - caught
     w = alive[0] if alive else len(sides) - 1
+    for i, gs in away.items():                     # ketguncha yiqitganlari hisobida qoladi
+        G[i] += gs
     if fought:
         for j, gs in enumerate(G):
             _fall(gs, j == w, rng)
             _credit(G, j, rng)
-    return w, {"rounds": max(1, math.ceil(time)), "hits": round(hits), "dodges": round(dodges), "adv": round(adv), "fled": fled, "trace": trace, "skills": skills, "tricks": tricks}
+    return w, {"rounds": max(1, math.ceil(time)), "hits": round(hits), "dodges": round(dodges), "adv": round(adv), "fled": fled, "trace": trace, "skills": skills, "tricks": tricks, "half": half}
 
 
 def _left(gs) -> float:
@@ -203,9 +221,10 @@ def _fall(gs, won, rng) -> None:
     total = math.floor(sum(lost.values()) + 0.5)
     heroes = [g for g in gs if g.hero]
     for g in heroes:                               # jonining yarmidan ko'pini yo'qotgan personaj yiqiladi
+        g.men[0]["left"] = g.n                     # qolgan joni (0–1): keyingi jangga shu bilan boradi
         if g.n < 0.5 and not (won and not men and g is max(heroes, key=lambda x: x.n)):
             g.men[0]["hp"] = 0
-    if won and not any(g.men[0]["hp"] > 0 for g in heroes):
+    if won and not any(g.men[0]["hp"] > 0 and not g.men[0].get("till") for g in heroes):
         total = min(total, sum(len(g.men) for g in men) - 1)
     take = {k: math.floor(x) for k, x in lost.items()}
     rng.shuffle(men)

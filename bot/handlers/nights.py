@@ -5,9 +5,11 @@ from aiogram.types import CallbackQuery
 from .. import db, game, nights, trouble, twist, warplan
 from ..config import ADMIN_IDS
 from ..data import *  # noqa: F401,F403
+from ..invasion import next_zm
 from ..progress import local
 from ..ui import BACK, alert, grid, show
 from .admin import log
+from .invade import pact_line
 
 router = Router()
 owner = F.from_user.id.in_(ADMIN_IDS)
@@ -64,7 +66,7 @@ async def cb_season(cb: CallbackQuery):
             await alert(cb, why or "▶️ Boshlandi, guruhga xabar ketdi.")
         if act != "g":
             off = d in await nights.off()
-            warn = f"\n\n⚠️ Bu haqiqiy bosqin: odamlar halok bo'lishi mumkin. E'londan {nights.road(d)} soat keyin chegarada bo'ladi." if key == "inv" else \
+            warn = f"\n\n⚠️ Bu haqiqiy bosqin: odamlar halok bo'lishi mumkin. E'londan {nights.road(d)} soat keyin chegarada bo'ladi.\n{pact_line(await next_zm())}\n🛠 Shartni va sardor darajasini «🚨 Bosqin» → «Yangi bosqin tayyorlash» sahifasida tanlab qo'yasiz." if key == "inv" else \
                 f"\n\n🤕 Mushtlashgan personajlar {STROLL_REST_H} soat dam oladi." if key == "stroll" else "\n\n🕊 Hech kim hech narsa yo'qotmaydi."
             await show(cb, f"<b>{nights.title(key)}</b>\n🗓 {d[8:]}.{d[5:7]}, {hm}" + (" — ⏸ bekor qilingan" if off else "") + f"\n\n<i>{nights.tease(key)}</i>{warn}",
                        [[("▶️ Hozir boshlash", f"adm_ssn:g:{d}"), ("✅ Qaytarish" if off else "⏸ Bekor qilish", f"adm_ssn:s:{d}")], [("🎬 Taqvim", "adm_ssn"), ("🛠 Admin panel", "adm")]])

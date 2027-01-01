@@ -117,7 +117,7 @@ async def border(iid, end):
     shut = invasion.shut_at(inv) <= game.now()
     out = await saga.outcome(iid) if shut else None
     return {"inv": inv, "end": end, "names": [f"{game.esc(inv['don'])} ({game.esc(inv['city'])})", "Tokio"],
-            "shut": shut, "face": face, "saga": (await saga.load(iid))["log"], "sizes": [len(invasion.men(foe)), len(ours)], "heroes": (invasion.hero_names(invasion.opts_of(inv)["heroes"]), heroes.flock([*leads.values(), *extra.values()])), "gangs": {u: (who[u]["gang"], len(by[u])) for u in rank}, "guards": 0}
+            "shut": shut, "face": face, "saga": (await saga.load(iid))["log"], "sizes": [len(invasion.men(foe)), len(ours)], "heroes": ("vaqti tugab, ketdi" if await invasion.left(inv) else invasion.hero_names(invasion.opts_of(inv)["heroes"]), heroes.flock([*leads.values(), *extra.values()])), "gangs": {u: (who[u]["gang"], len(by[u])) for u in rank}, "guards": 0}
 
 
 def render_border(s, f, uid) -> str:

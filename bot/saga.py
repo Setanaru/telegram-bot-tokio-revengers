@@ -16,6 +16,7 @@ TIMES = (15, 83, 151, 219, 287, 355, 423, 491, INV_OPEN_SEC - 95) + tuple(INV_OP
 FALL, RISE = 4, 7                   # «orqadagi soya» (yiqilish) va «yiqilganlar turdi» boblari (0 dan)
 CALL, SHUT = 8, 9                   # «oxirgi chaqiriq» va «chegara yopildi»
 FOG = 15                            # shu bobdan boshlab tarozi yashirinadi: kim yutayotgani ko'rinmaydi
+LEAVE = 14                          # vaqti cheklangan uchlik shu bobning oxirida ketadi, keyingi boblarda ular yo'q
 LOUD = (0, SHUT, len(TIMES) - 1)    # hamma bob guruhga chiqadi (kanalga emas), lekin ovoz bilan faqat shular
 ASIDE = range(FALL, FOG)            # bu boblarda ⚡️ lavhalar bor: haqiqiy to'dalar jangning boshqa joylarida
 
@@ -285,6 +286,40 @@ BYE = {
             "Soat jiringladi, lekin uni o'chiradigan odam yo'q edi. {lead} yerda yotardi.\n\n{pair} yaqinlashdi, {lead}ning cho'ntagidan soatni oldi va o'chirdi. Keyin ikkalasi uning ikki yoniga o'tirdi: jangni davom ettirish uchun emas, <b>hurmat uchun</b>.\n\nTokio safi baravar bosh kiyimini yechdi.\n\n🏅 <b>Yengilmas yengildi!</b>"]}
 
 
+# ------------------------------------------------------------------ uchlikning sharti (data.INV_PACTS)
+LEAVING = [       # vaqti cheklangan: jang yarmida ketadi
+    "⏱ Jangning qoq o'rtasida <b>soat jiringladi</b>.\n\n{lead} ko'tarilgan mushtini havoda to'xtatdi.\n\n— Vaqtim tugadi, — dedi u.\n— Qanaqasiga? Jang hali tugamadi-ku! — baqirdi {don}.\n— Sen yarim kecha uchun to'lading. Qolgan yarmi o'zingniki.\n\n{wall} va {back} indamay uning ortidan yurdi. Uchta bayk tumanga kirib ketdi. {don} esa qo'shini bilan <b>uchliksiz</b> qoldi. U orqaga burilmadi.",
+    "⏱ {lead} birdan orqasiga o'girildi va yengini tuzatdi.\n\n— Qayerga?! — {don} uning yelkasidan ushlamoqchi bo'ldi, lekin qo'li havoda qoldi.\n— Pulingga yarasha urishdim. Yana istasang, ikki barobar.\n— Xazinada bir tiyin ham qolmadi...\n— Unda omad, Don.\n\nUchlik ko'prikdan chiqib ketdi, hech kim yo'lini to'smadi. {don} qo'shiniga qaradi: «Nimaga qarab turibsizlar? <b>O'zimiz davom etamiz!</b>»",
+    "⏱ Avval {back} to'xtadi. Keyin {wall}. Oxirida {lead} ham qo'lini tushirdi va soatiga qaradi: <b>vaqt tugagan</b>.\n\n— Kelishuv kelishuv, — dedi u qarshisidagi {h1}ga. — Davomi keyingi safar.\n\nUchta dvigatel o't oldi va ovozi uzoqlashdi. Ikki tomon ham bir lahza jim qoldi. Birinchi bo'lib {don} baqirdi: endi jang <b>uning o'z qo'li bilan</b> davom etadi.",
+    "⏱ {don} g'alaba haqida baqirayotgan edi, {lead} uning yonidan teskari tomonga o'tib ketdi.\n\n— Hoy! Shartnoma-chi?\n— Aynan shartnoma, — {lead} unga soatini ko'rsatdi. — Jangning yarmi. Yozilgan, imzo qo'yilgan.\n\n{wall} yerdagi kepkasini oldi, {back} motorni o't oldirdi. Bir daqiqadan keyin {city} qo'shini <b>yolg'iz</b> edi. Lekin u hali ham katta edi."]
+BYE_TIME = {        # jang tugadi, uchlik esa allaqachon ketgan
+    "win": ["{lead} va sheriklari bu payt uzoq yo'lda edi. Ketguncha {lead}ning qo'lidan <b>{n} kishi</b> o'tgandi. {wall} ortiga qaradi: ko'prik tomonda Tokio hayqiryapti.\n\n— Don yutqazdi shekilli.\n— Yarim kecha yarim g'alaba, — dedi {lead}. — Ikkinchi yarmini o'zi uddalay olmabdi.",
+            "— Uchlik ketmaganda... — dedi {don} yo'lda va gapini tugatmadi.\n\n{lead} yarim jangda <b>{n} kishini</b> yiqitib ketgan edi. Qolgan yarmi uchun esa Donning puli ham, kuchi ham yetmadi.",
+            "{h1} ko'prik panjarasiga suyandi:\n\n— U ketganda, bitta yangi nafas olgandek bo'ldik.\n— Ketguncha <b>{n} kishini</b> yotqizdi, — dedi {chief}. — Buni ham unutma."],
+    "lose": ["Uchlik allaqachon ketgan edi: yarim jangda {lead}ning qo'lidan <b>{n} kishi</b> o'tdi. Qolgan yo'lni esa {don} <b>o'zi</b> ochdi.\n\n— Endi hech kim bu g'alabani pulga sotib olding demaydi, — dedi u mushtidagi qonga qarab.",
+             "{lead} uzoqdan ko'prikdagi olovga qaradi. Ketishidan oldin u <b>{n} kishini</b> yiqitgandi.\n\n— Qaytamizmi? — so'radi {back}.\n— Nega? U usiz ham uddalabdi.\n\nTokio esa eng yomonini tushundi: {don} uchliksiz ham xavfli ekan.",
+             "— Ular ketdi-ku, — pichirladi yerda yotgan yigit. — Nega baribir yutqazdik?\n\n{chief} javob bermadi. Uchlik ketguncha <b>{n} kishi</b> yiqilgan, saf esa o'sha yerdan yorilgan edi."]}
+BYE_END = {        # «oxirigacha»: lose — Don bilan shaharga kiradi, stop — kuchi ko'prikda tugadi
+    "win": ["Don qochdi. {lead} esa qochmadi: uning shartnomasi <b>oxirigacha</b> edi. Atrofida <b>{n} kishi</b> yotibdi.\n\n— Davom etamizmi? — so'radi {wall}.\n— Kim uchun? — {lead} bo'sh ko'prikka qaradi. — To'lagan odamning o'zi qochib ketdi-ku. Demak, oxiri shu ekan.\n\nU Tokio safiga bosh irg'adi va sekin yurib ketdi. Hech kim orqasidan yugurmadi.",
+            "— Men oxirigacha yollanganman, — dedi {lead}. — <b>{n} kishi</b> ham meni to'xtata olmadi.\n— Unda nega ketyapsan? — so'radi {h1}.\n— Chunki oxiri keldi. Don emas, <b>sizlar</b> tugatdingiz.\n\nUchta bayk {don} qochgan tomonga emas, boshqa yo'lga burildi."],
+    "lose": ["{lead} <b>{n} kishining</b> ustidan hatlab o'tdi, lekin uyiga qaytmadi.\n\n— Vaqting tugamadimi? — so'radi {don}.\n— Bu safar soat bo'yicha kelishmadik. <b>Oxirigacha</b> deding.\n\nU shaharga qaradi. Uzoqda Shibuya chiroqlari yonib turardi.\n\n— Taxting o'sha yerdami? Yur.",
+             "Odatda uchlik ko'prikdan orqaga qaytadi. Bugun qaytmadi.\n\n{lead} bintini qayta bog'ladi. Ortida <b>{n} kishi</b> yotibdi, yelkasida esa jarohat bor.\n\n— Kuchimiz yetganicha, — dedi u {wall} va {back}ga. — Chorrahagacha.\n\nUchta bayk <b>shaharga</b> kirdi."],
+    "stop": ["{lead} oldinga bir qadam tashladi va to'xtadi. <b>{n} kishi</b> uni yiqita olmadi, lekin har biri bittadan zarba qoldirgan edi.\n\n— Shaharga o'zing kir, — dedi u {don}ga. — Mening kuchim shu yergacha yetdi.\n\nU panjaraga suyanib o'tirdi va shahar chiroqlariga uzoq qarab qoldi.",
+             "{don} qo'l siltadi: «Ketdik!» {lead} esa joyidan jilmadi.\n\n— Oxirigacha degandik, — eslatdi Don.\n— Shu oxiri, — dedi {lead} va bintlangan qo'lini ko'rsatdi. — <b>{n} kishi</b> meni yiqitolmadi. Lekin charchatdi.\n\nQo'shin uning yonidan shaharga oqib o'tdi."],
+    "none": ["— Bu yerda urishadigan odamning o'zi yo'q ekan, — esnadi {lead}.\n— Qaytasanmi? — xavotirlandi {don}.\n— Yo'q. <b>Oxirigacha</b> deding-ku. Chorrahada ham hech kim bo'lmasa, o'sha yerda uxlayman.\n\nUchlik eng oldinda shaharga kirib bordi."],
+    "hold": ["{lead} qarshisida {pair} hamon tik turibdi. Kuchlari <b>teng</b>.\n\n— Shartnomam oxirigacha, — dedi {lead}. — Lekin oxiri shu yerda ekan: sizlardan o'tolmadim.\n\nU mushtini tushirdi va ikkalasiga bosh irg'adi. Bugun u shaharga kirmaydi. Buning uchun <b>ikki kishi</b> yetdi.",
+             "Uch kishi bir-biriga suyanib qolgandek turibdi: urishga ham, yiqilishga ham kuch yo'q.\n\n— Chorrahagacha borishim kerak edi, — dedi {lead}.\n— Bizdan keyin, — dedi {pair} tomondan charchagan ovoz.\n\n{lead} birinchi marta ovoz chiqarib kuldi: «Unda bugun <b>bormas ekanman</b>»."]}
+
+
+def march(iid, came, up, hq) -> str:
+    """«Oxirigacha» shartida shaharga kirgan uchlik: chorrahagacha yo'lda kim qoldi. came — ko'prikdan o'tganlar, up — chorrahaga yetganlar."""
+    nm = lambda keys: " va ".join(filter(None, (", ".join(x[:-1]), x[-1]))) if (x := [f"<b>{heroes.name({'key': k})}</b>" for k in keys]) else ""
+    tired = [k for k in came if k not in up]
+    return ("👣 " + nm(came) + " chegaradan qaytmadi, Don bilan shaharga kirdi"
+            + (". " + nm(tired) + "ning kuchi yo'ldagi ko'chalarda tugadi" if tired else "")
+            + ((". " + (nm(up) if tired else "Ular") + " taxtgacha yetib bordi" if up else "") if hq else ""))
+
+
 def roles(keys) -> dict:
     """Dushman personajlari orasida rollar: sardor, qalqon va soya. Kam bo'lsa, bittasi bir nechta rolda chiqadi."""
     keys = sorted(keys, key=lambda k: not INV_HEROES[k]["rare"]) or [""]
@@ -357,7 +392,18 @@ def tidy(text) -> str:
 
 
 def tell(n, d, rng, o=None) -> tuple:
-    """n-bobning (sarlavhasi, matni). d — chegaradagi haqiqiy ma'lumot, o — hisoblangan jang. Ssenariy (d["plot"]) bo'lmasa, klassik hikoya."""
+    """n-bobning (sarlavhasi, matni). Vaqti cheklangan uchlik LEAVE bobining oxirida jangni tashlab ketadi."""
+    title, text = chapter(n, d, rng, o)
+    if n == LEAVE and d["ours"] and d.get("pact") == "time":
+        bye = BYE[d["face"]] if d["face"] in ("hold", "beat") else LEAVING
+        text += "\n\n" + tidy(turn_of(d.get("seed", 0), bye, 5).format(**d))
+        if d["face"] in ("hold", "beat"):
+            text += tidy("\n\nUchlik ketdi. {don} esa qo'shini bilan <b>uchliksiz</b> davom etmoqda.".format(**d))
+    return title, text
+
+
+def chapter(n, d, rng, o=None) -> tuple:
+    """d — chegaradagi haqiqiy ma'lumot, o — hisoblangan jang. Ssenariy (d["plot"]) bo'lmasa, klassik hikoya."""
     if not d["ours"]:
         title = "Bo'sh chegara" if n < SHUT else "Shahar sari"
         if n == CALL:
@@ -419,7 +465,10 @@ def epilog(inv, win, dead, who, face="") -> str:
 
 async def facts(inv, view, s, n) -> dict:
     """Matnlarga qo'yiladigan haqiqiy nomlar va raqamlar. view — clash.border() holati, s — hikoya holati: birinchi hujumga chiqqanlar oxirigacha o'zgarmaydi."""
-    from .invasion import opts_of, units_of, zan_level
+    from .invasion import opts_of, pact, units_of, zan_level
+    deal, team = pact(inv), opts_of(inv)["heroes"]
+    if deal == "time" and n > LEAVE:            # uchlik ketgan: bu boblarda ular yo'q, sardorga qarshi juftlik sahnasi ham
+        team, view = [], view | {"face": ""}
     gangs, units, lead, hq = {u: esc(g) for u, (g, _) in view["gangs"].items()}, units_of(inv), view["leads"] if "leads" in view else await heroes.at_border(), None if "leads" in view else await game.get_hq()
     order = sorted(gangs, key=lambda u: u not in lead)          # personajli to'dalar oldinga, ular ichida kuchlisi birinchi
     if gangs and (not s.get("duo") or n < 3):
@@ -437,7 +486,12 @@ async def facts(inv, view, s, n) -> dict:
             "g1": next(iter(gangs.values()), ""), "chief": f"Tokio Doni <b>{esc(boss['name'])}</b>" if boss else f"<b>{next(iter(gangs.values()), '')}</b> sardori",
             "duo": " va ".join(map(full, duo)), "h1": one(duo[0]) if duo else "", "h2": one(duo[1]) if len(duo) > 1 else "yonidagi do'sti", "late": s.get("late", 0),
             "rest": ("Yana bir personajimiz " if len(others) == 1 else "Qolgan personajlarimiz ") + ", ".join(others[:5]) + " va hamma yigitlarimiz" if others else "Hamma yigitlarimiz",
-            "mass": max(units, key=units.get), "face": view["face"], "pair": pair(), "zl": zan_level(opts_of(inv)["zl"]), "crew": any(k in opts_of(inv)["heroes"] for k in INV_LEADS[1:]), "left": game.spell(max(0, inv["arrive_at"] + INV_OPEN_SEC - game.now())), **roles(opts_of(inv)["heroes"])}
+            "mass": max(units, key=units.get), "face": view["face"], "pair": pair(), "zl": zan_level(opts_of(inv)["zl"]), "crew": any(k in team for k in INV_LEADS[1:]), "pact": deal, "left": game.spell(max(0, inv["arrive_at"] + INV_OPEN_SEC - game.now())), **roles(team)}
+
+
+def hired(d) -> list:
+    """1-bob: dushman personajlari qanday kelgani, uchlikning shartiga mos."""
+    return CREW if d["crew"] else {"time": HIRE[1:3], "end": HIRE[::3]}.get(d.get("pact"), HIRE)
 
 
 def pair() -> str:
@@ -450,21 +504,30 @@ def turn_of(i, texts, mix=0):
     return texts[(i + (i // mix if mix and len(texts) > 2 else 0)) % len(texts)]
 
 
-def ending(inv, win, fought, fell=(), face="", dead=0, d=None, felled=0) -> str:
-    """Yakuniy sahna. fell — haqiqatan yiqilgan dushman personajlari (None — noma'lum), face — juftlik holati, dead — talofatimiz, d — hikoyadagi nomlar."""
-    from .invasion import opts_of, zan_level
-    o, boss = opts_of(inv), INV_TRIO[0]
+def ending(inv, win, fought, fell=(), face="", dead=0, d=None, felled=0, go=True) -> str:
+    """Yakuniy sahna. go — «oxirigacha» shartida sardor shaharga kira oldimi. fell — haqiqatan yiqilgan dushman personajlari (None — noma'lum), face — juftlik holati, dead — talofatimiz, d — hikoyadagi nomlar."""
+    from .invasion import opts_of, pact, zan_level
+    o, boss, deal = opts_of(inv), INV_TRIO[0], pact(inv) if fought else "none"
     k, keys = "none" if not fought else "win" if win else "lose", [x for x in o["heroes"] if x != boss]
     nm = lambda x: f"<b>{heroes.name({'key': x})}</b>"
     known = fell or ()
     who, up = [nm(x) for x in keys if x in known], [nm(x) for x in keys if x not in known]
     both = lambda x: " va ".join(filter(None, (", ".join(x[:-1]), x[-1])))
     fate = "" if fell is None else " ".join(([both(who) + " yerda qimirlamay yotibdi."] if who else []) + ([both(up) + (" esa" if who else "") + (" zo'rg'a oyoqda turibdi." if win else " hamon oyoqda.")] if up else []))
+    if deal == "time":          # yiqilmaganlari jang yarmida ketgan
+        fate = both(who) + " uchlik ketmasidan oldin yiqilgan edi." if who else ""
     d = {"chief": "Tokio sardorlari", "h1": "Tokio yigitlari"} | (d or {}) | roles(o["heroes"]) | {
         "don": f"<b>{esc(inv['don'])}</b>", "city": esc(inv["city"]), "man": esc(inv["city"].lower()) + "lik", "fate": fate, "pair": pair(), "n": num(min(dead, max(felled, zan_level(o["zl"]) + 5)))}
     text = turn_of(inv["id"], END[k])
     if boss in o["heroes"]:
-        text += "\n\n" + turn_of(inv["id"], BYE[face if fought and face in ("hold", "beat") else k], 7)
+        pair_ = face if fought and face in ("hold", "beat") else ""
+        if pact(inv) == "end" and pair_ != "beat":
+            bye = BYE_END[pair_ or ("stop" if k == "lose" and not go else k)]
+        elif deal == "time" and pair_:          # juftlik bilan jangi uchlik ketgan bobda aytilgan
+            bye = [""]
+        else:
+            bye = (BYE_TIME if deal == "time" else BYE)[pair_ or k]
+        text += "\n\n" + turn_of(inv["id"], bye, 7)
     elif fought and (chief_ := next((x for x in o["heroes"] if x in INV_LEADS), "")):
         text += "\n\n" + turn_of(inv["id"], CREW_BYE["lose" if not win else "fell" if chief_ in known else "up"], 7)
     if k == "lose":
@@ -492,7 +555,7 @@ async def tick(bot, inv):
         s["plot"] = await plots.choose()            # bosqin oxirigacha o'zgarmaydi: bot qayta yonsa ham davomi chiqadi
     d = await facts(inv, view, s, n) | {"seed": inv["id"], "plot": s.get("plot")}
     trio = opts_of(inv)["heroes"]
-    d["hire"] = random.Random(inv["id"]).choice(CREW if d["crew"] else HIRE).format(trio=", ".join(f"<b>{heroes.name({'key': k})}</b>" for k in trio), **{k: d[k] for k in ("don", "city", "man", "lead", "wall", "back", "zl")}) if trio else ""
+    d["hire"] = random.Random(inv["id"]).choice(hired(d)).format(trio=", ".join(f"<b>{heroes.name({'key': k})}</b>" for k in trio), **{k: d[k] for k in ("don", "city", "man", "lead", "wall", "back", "zl")}) if trio else ""
     title, text = tell(n, d, random.Random(inv["id"] * 100 + n), o)
     if (await invasion.current() or {}).get("id") != inv["id"]:        # shu orada admin bekor qildi
         return
@@ -560,7 +623,7 @@ async def retell(inv, have=()) -> list:
             d = await facts(inv, view, s, n) | ({} if sent or not ids else {"ours": many}) | {"seed": inv["id"], "plot": s.get("plot"), "hire": "", "left": game.spell(max(0, INV_OPEN_SEC - TIMES[n]))} | {k: v for k, v in who.items() if v}
             keys = opts_of(inv)["heroes"]
             if keys:
-                d["hire"] = random.Random(inv["id"]).choice(CREW if d["crew"] else HIRE).format(trio=", ".join(f"<b>{heroes.name({'key': k})}</b>" for k in keys), **{k: d[k] for k in ("don", "city", "man", "lead", "wall", "back", "zl")})
+                d["hire"] = random.Random(inv["id"]).choice(hired(d)).format(trio=", ".join(f"<b>{heroes.name({'key': k})}</b>" for k in keys), **{k: d[k] for k in ("don", "city", "man", "lead", "wall", "back", "zl")})
             title, text = tell(n, d, random.Random(inv["id"] * 100 + n), flat if n >= SHUT else None)
         out.append((at + TIMES[n], "saga", {"iid": inv["id"], "no": n + 1, "title": title, "text": text, "city": inv["city"], "don": inv["don"]}))
     if ids:

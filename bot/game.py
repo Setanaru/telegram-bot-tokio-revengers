@@ -779,6 +779,11 @@ async def send_guards(uid, tid, utype, n):
     return sent
 
 
+async def helps(uid, tid) -> bool:
+    """uid ning bu ko'chadagi odamlari ittifoqdoshga yordamdami. Yordamchilarga majburiy qo'riq yo'q: jang bo'lmasa, istalgan payt qaytadi."""
+    return bool(await db.val("SELECT 1 FROM territories WHERE id=? AND owner_id IS NOT NULL AND owner_id!=?", tid, uid))
+
+
 def guard_locked(m) -> int:
     """Qo'riqchining majburiy muddati tugashiga necha soniya qoldi (0 — chaqirsa bo'ladi)."""
     return max(0, m["until"] - (GUARD_HOURS - GUARD_LOCK_HOURS) * 3600 - now())
@@ -786,9 +791,9 @@ def guard_locked(m) -> int:
 
 @db.whole
 async def recall_guards(uid, tid, utype=None, n=0):
-    """Qo'riqchilarni chaqirib oladi (utype=None — hammasini; n=0 — shu turdagilarning hammasini). Tinch paytda majburiy muddati tugaganlar qaytadi."""
+    """Qo'riqchilarni chaqirib oladi (utype=None — hammasini; n=0 — shu turdagilarning hammasini). Tinch paytda majburiy muddati tugaganlar, ittifoqdoshga yordamga borganlar esa hammasi qaytadi."""
     await consume_food(uid)
-    war = await war_enabled()
+    war = await war_enabled() or await helps(uid, tid)
     rows = [m for m in await guards_at(tid, uid) if (utype is None or m["type"] == utype) and (war or not guard_locked(m))]
     rows.sort(key=lambda m: m["until"])
     if n:

@@ -7,6 +7,7 @@ from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery
 
 from .. import db, game, girls, heroes, progress, raiders
+from .. import msg as msg_
 from ..data import *  # noqa: F401,F403
 from ..ui import BACK, alert, cut, grid, show, toast
 
@@ -335,11 +336,11 @@ async def guards_view(cb, player, tid, step=1):
     lines.append(f"🏠 Uyda: {game.count_str(home)}")
     daily = await game.daily_food(uid)
     lines.append(f"\n🍙 Oziq: {game.food_str(p['food'])} — to'dangiz kuniga {daily} ta yeydi (qo'riqdagilar 4 barobar ko'p)")
-    war = await game.war_enabled()
+    war = await game.war_enabled() or access == "ally"       # yordamga borganlarga majburiy qo'riq yo'q
     free = on_guard if war else game.count_members([m for m in mine if not game.guard_locked(m)])
     wait = [x for m in mine if (x := game.guard_locked(m))]
     lines.append(f"\n➕ — qo'riqqa yuborish. Qo'riqchilar {GUARD_HOURS} soatdan keyin o'zlari dam olishga ketadi.\n"
-                 + ("➖ — chaqirib olish: hozir urush payti, mumkin." if war else f"➖ — chaqirib olish: yuborilganiga {GUARD_LOCK_HOURS} soat bo'lganlarni (urushda istalgan payt)."
+                 + ("➖ — chaqirib olish: yordamga borganlar jang bo'lmasa istalgan payt qaytadi." if access == "ally" else "➖ — chaqirib olish: hozir urush payti, mumkin." if war else f"➖ — chaqirib olish: yuborilganiga {GUARD_LOCK_HOURS} soat bo'lganlarni (urushda istalgan payt)."
                     + (f"\n🔓 Hozir chaqirsa bo'ladi: {sum(free.values())} kishi" if mine else "")
                     + (f"\n🔒 Majburiy qo'riqda: {len(wait)} kishi, birinchisi {game.left(min(wait))}dan keyin bo'shaydi" if wait else "")))
     rows = [[(("✅ " if step == s_ else "") + f"{s_} tadan", f"g:{tid}:{s_}") for s_ in STEPS]]
@@ -350,7 +351,7 @@ async def guards_view(cb, player, tid, step=1):
         rows.append([(f"➖{step}{e}" if free[u] or not on_guard[u] else f"🔒{e}", f"gc:{tid}:{u}:{step}" if on_guard[u] else "noop"),
                      (f"{e} {on_guard[u]} | 🏠{home[u]}", "noop"),
                      (f"➕{step}{e}", f"gs:{tid}:{u}:{step}" if home[u] else "noop")])
-    if guests and war:
+    if guests:
         rows.append([("🤝 Ittifoqdoshlarni uyiga qaytarish", f"gh:{tid}")])
     rows += grid([("🛡 Hammani yuborish", f"ga:{tid}")] + ([("🏠 Hammani chaqirish", f"gr:{tid}")] if sum(free.values()) else [])
                  + ([("🦸 Personaj qo'yish", "hx"), ("⬅️ Hudud", f"t:{tid}")] if access == "own" else [BACK]))
@@ -399,9 +400,26 @@ async def cb_distribute(cb: CallbackQuery, player):
     await cb_terr(cb, player)
 
 
+_told: dict[tuple, float] = {}         # (yordamchi, ko'cha): oxirgi e'lon vaqti
+
+
+async def tell_help(bot, p, t):
+    """Ittifoqdoshga yordam ketgani guruhga va ko'cha egasiga aytiladi. Odamlar bo'lib-bo'lib yuborilsa ham, bitta jangga bitta xabar. Soni aytilmaydi: raqib bilib qolmasin."""
+    key, ts = (p["user_id"], t["id"]), game.now()
+    if _told.get(key, 0) > ts - HELP_NEWS_MIN * 60:
+        return
+    for k in [k for k, v in _told.items() if v <= ts - HELP_NEWS_MIN * 60]:
+        del _told[k]
+    _told[key] = ts
+    owner = await game.get_player(t["owner_id"])
+    await msg_.group_post(bot, f"🤝 <b>ITTIFOQ YORDAMI</b>\n\n<b>{esc(p['gang'])}</b> to'dasidan ittifoqchi <b>{esc(owner['gang'])}</b> to'dasining 📍 {esc(game.tfull(t))} hududiga yordam yuborildi!", channel=False)
+    await game.notify(bot, owner["user_id"], f"🤝 Ittifoqdoshingiz <b>{esc(p['gang'])}</b> {esc(game.tname(t))} hududingizga yordamga odam yubordi!")
+
+
 async def do_send(cb, player, tid, types, n):
     t = await game.get_territory(tid)
-    if not await guard_access(await game.get_player(player["user_id"]), t):
+    access = await guard_access(await game.get_player(player["user_id"]), t)
+    if not access:
         await alert(cb, "Bu hududga odam yubora olmaysiz.")
         return
     await game.consume_food(player["user_id"])
@@ -411,6 +429,8 @@ async def do_send(cb, player, tid, types, n):
     sent = 0
     for u in types:
         sent += await game.send_guards(player["user_id"], tid, u, n)
+    if sent and access == "ally":
+        await tell_help(cb.bot, await game.get_player(player["user_id"]), t)
     await toast(cb, f"🛡 {sent} ta a'zo qo'riqqa chiqdi")
     await guards_view(cb, player, tid, n if n in STEPS else 1)
 
@@ -427,8 +447,9 @@ async def cb_guard_send_all(cb: CallbackQuery, player):
     await do_send(cb, player, int(cb.data[3:]), UNIT_ORDER, 0)
 
 
-async def stuck(cb, player, tid, utype=None) -> bool:
-    """Qo'riqchini qaytarib bo'lmaydigan payt: ko'chada jang ketyapti yoki tinch paytda hammasining majburiy muddati tugamagan."""
+async def stuck(cb, player, tid, utype=None, helpers=False) -> bool:
+    """Qo'riqchini qaytarib bo'lmaydigan payt: ko'chada jang ketyapti yoki tinch paytda hammasining majburiy muddati tugamagan.
+    helpers — ittifoqdan kelgan yordamchilar qaytarilyapti: ularga faqat jang to'sqinlik qiladi."""
     end = await game.fight_end(tid)
     if end and not await game.fight_end(tid, seen=True):
         await alert(cb, game.BUSY)
@@ -436,7 +457,7 @@ async def stuck(cb, player, tid, utype=None) -> bool:
     if end:
         await alert(cb, f"⚔️ Bu ko'chada jang ketyapti! Tugashiga {game.mmss(end - game.now())}. Hozir odam chaqirib bo'lmaydi, faqat yordam yuborish mumkin.")
         return True
-    if await game.war_enabled():
+    if helpers or await game.war_enabled() or await game.helps(player["user_id"], tid):
         return False
     wait = [game.guard_locked(m) for m in await game.guards_at(tid, player["user_id"]) if utype in (None, m["type"])]
     if not wait or min(wait) == 0:
@@ -476,7 +497,7 @@ async def cb_helpers_home(cb: CallbackQuery, player):
     """Hudud egasi yordamga kelgan ittifoqdoshlarni egalariga qaytaradi."""
     uid, tid = player["user_id"], int(cb.data[3:])
     t = await own_territory(cb, player, tid)
-    if not t or await stuck(cb, player, tid):
+    if not t or await stuck(cb, player, tid, helpers=True):
         return
     back = {}
     for u in {m["owner_id"] for m in await game.guards_at(tid)} - {uid}:
@@ -485,6 +506,5 @@ async def cb_helpers_home(cb: CallbackQuery, player):
             back[u] = n
             await game.notify(cb.bot, u, f"🤝 <b>{esc(player['gang'])}</b> yordam uchun rahmat aytdi: {n} ta yigitingiz <b>{esc(game.tname(t))}</b>dan uyingizga qaytdi.")
     await alert(cb, f"🤝 {sum(back.values())} kishi o'z to'dasiga qaytdi." if back
-                else f"🔒 Yordamchilarni yuborilganidan {GUARD_LOCK_HOURS} soat keyin yoki urush paytida qaytarish mumkin." if any(m["owner_id"] != uid for m in await game.guards_at(tid))
                 else "Yordamchilar allaqachon qaytib ketgan.")
     await guards_view(cb, player, tid)

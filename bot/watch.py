@@ -423,6 +423,10 @@ REPAIRS = [
     ("qo'riqchi egasiz ko'chada qolib ketgan",
      "UPDATE members SET status='home', territory_id=NULL, until=NULL WHERE status='guard' AND NOT EXISTS "
      "(SELECT 1 FROM territories t WHERE t.id=members.territory_id AND t.owner_id IS NOT NULL)"),
+    ("qo'riqchi begona ko'chada qolib ketgan",
+     "UPDATE members SET status='home', territory_id=NULL, until=NULL WHERE status='guard' AND EXISTS "
+     "(SELECT 1 FROM territories t JOIN players o ON o.user_id=t.owner_id JOIN players p ON p.user_id=members.owner_id "
+     "WHERE t.id=members.territory_id AND o.user_id!=p.user_id AND COALESCE(o.commander_id, -1)!=COALESCE(p.commander_id, -2))"),
     ("bozorda egasi almashgan e'lon qolgan",
      "DELETE FROM market WHERE NOT EXISTS (SELECT 1 FROM territories t WHERE t.id=market.territory_id AND t.owner_id=market.seller)"),
 ]

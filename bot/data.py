@@ -146,6 +146,7 @@ START_YUAN = 500
 START_MEMBERS = 4
 INCOME_CAP_HOURS = 12
 GUARD_HOURS = 12                 # navbat: shundan keyin qo'riqchi o'zi uyga ketadi
+HELP_NEWS_MIN = 10               # bitta to'daning bitta ko'chaga yordami haqida guruhga necha daqiqada bir marta yoziladi
 GUARD_LOCK_HOURS = 4             # majburiy qism: urush yo'q payt shu vaqtgacha chaqirib olib bo'lmaydi
 HOSPITAL_HOURS = 3
 HEAL_COST = 50
@@ -154,6 +155,7 @@ WORK_COOLDOWN = 3600
 # 🤝 Ittifoqlar (handlers/alliance.py). TR_ALLIANCE=0 — menyu, reyting, qo'llanma va vazifalari bilan butunlay yopiladi
 ALLIANCE_ON = os.environ.get("TR_ALLIANCE", "1") == "1"
 ALLIANCE_LEVEL = 10               # shu darajadan boshlab ittifoq yaratiladi, undan pastdagilar ochiq ittifoqqa qo'shiladi
+ALLIANCE_STREETS = 5              # ittifoq yaratish uchun kerakli hudud
 ALLIANCE_PRICE = 5000             # ittifoq yaratish narxi, ¥
 ALLIANCE_BACK_H = 24              # chiqqan yoki chiqarilgan kapitan shu ittifoqqa necha soatdan keyin qayta kira oladi
 ALLIANCE_TAX = 0.05

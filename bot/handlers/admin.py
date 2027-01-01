@@ -684,8 +684,8 @@ async def reset_player(uid) -> str:
     ts = game.now()
     p = await game.get_player(uid)
     if p["role"] == "qomondon":         # qo'mondonsiz qolgan kapitanlar yana mustaqil sardor
-        await db.run("UPDATE players SET role='sardor', commander_id=NULL WHERE commander_id=? AND user_id!=?", uid, uid)
-        await db.run("DELETE FROM alliances WHERE cid=?", uid)
+        from .alliance import disband
+        await disband(uid)          # yordamdagi odamlar ham uyiga qaytadi
     for t in await game.territories_of(uid):
         await (game.dethrone() if t["special"] else game.free_territory(t["id"]))
     await db.run("DELETE FROM market WHERE seller=?", uid)

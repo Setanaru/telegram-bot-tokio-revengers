@@ -122,9 +122,9 @@ Zipda `.env` va `tokyo.db` yo'q, shuning uchun ustidan ochsangiz ham sozlama va 
 - Qo'riqchilar 12 soatdan keyin dam olishga uyga ketadi. Qo'riqchisiz hudud jangsiz qo'ldan ketadi.
 - Birdaniga ko'pi bilan 3 ta hujum (`ATTACKS_MAX`): keyingisi uchun yuborilganlardan biri uyga qaytishi kerak.
 - Hujumga faqat mototsikli bor a'zolar chiqadi (mopedchining o'z mopedi bor); hujumchilar 5 daqiqa yo'lda yuradi (`WAR_TRAVEL_MIN`), jang 3 daqiqa davom etadi (`FIGHT_SEC`), keyin ko'chada 2 daqiqa himoya yonadi.
-- 🤝 Ittifoqlar ochiq (`ALLIANCE_ON` — `bot/data.py`; `.env` da `TR_ALLIANCE=0` butunlay yopadi). 10-daraja va undan yuqori sardor 5000 ¥ ga ittifoq yaratadi (`ALLIANCE_LEVEL`, `ALLIANCE_PRICE`): nomi, rasmi, shiori bilan.
+- 🤝 Ittifoqlar ochiq (`ALLIANCE_ON` — `bot/data.py`; `.env` da `TR_ALLIANCE=0` butunlay yopadi). 10-daraja va undan yuqori, 5 ta hududi bor sardor 5000 ¥ ga ittifoq yaratadi (`ALLIANCE_LEVEL`, `ALLIANCE_PRICE`): nomi, rasmi, shiori bilan.
 - Ochiq ittifoqqa 10-darajaga yetmaganlar qo'shiladi; egasining taklif havolasi bilan kirgan do'st istalgan darajada, yopiq bo'lsa ham qo'shiladi. Ko'pi bilan **4 ta kapitan** (`CAPTAINS_MAX`), ular daromadining 5% qo'mondonga o'tadi.
-- Kapitan hujum paytida qo'mondondan yordam so'raydi → qo'mondon buyruq beradi → ko'ngillilar odam yuboradi.
+- Kapitan hujum paytida qo'mondondan yordam so'raydi → qo'mondon buyruq beradi → ko'ngillilar odam yuboradi (guruhga xabar chiqadi). Yordamchilar jang bo'lmasa istalgan payt qaytadi.
 - Qo'mondon roziligisiz chiqish — xiyonat, butun ittifoqqa xabar boradi.
 - Hududsiz to'da «Ishga borish» orqali pul topadi.
 - 🚧 **To'siq**: ko'chaga kirishga 1–7 darajali to'siq qurish mumkin (400 ¥/300 HP … 16000 ¥/12000 HP). Hujumchilar uni 3 urinishda buzishi kerak (🏏 kaltakchi 1.5× tez buzadi), buzolmasa hujum qaytariladi. To'siq ustida hujumchilardan ham odam yiqiladi. Shikastlangan to'siq 1 HP = 0.2 ¥ dan tiklanadi.

@@ -205,6 +205,7 @@ GAME += [
     _num("Botimizda to'da hujumga necha daqiqada yetib boradi?", WAR_TRAVEL_MIN, 1, 10, 15, 30),
     _num("Botimizda jang necha daqiqa davom etadi?", FIGHT_SEC // 60, 1, 5, 10, 15),
     ("Botimizda ittifoqqa darajasidan qat'i nazar kim qo'shila oladi?", "Egasi o'yinga taklif qilgan do'st", "Har qanday VIP o'yinchi", "Faqat Tokio Doni", "Hech kim"),
+    _num("Botimizda ittifoq yaratish uchun nechta hudud kerak?", ALLIANCE_STREETS, 1, 2, 3, 4),
     _num("Botimizda ittifoq nechanchi darajadan boshlab yaratiladi?", ALLIANCE_LEVEL, 3, 5, 20, 30),
     _num("Botimizda ustun turdagi yigit zarbasi necha foizga oshadi?", round((ADV_MULT - 1) * 100), 10, 25, 75, 100, unit="%"),
     _num("Botimizda arenada kuniga necha marta jang qilsa bo'ladi?", ARENA_DAILY, 3, 4, 10, 12),

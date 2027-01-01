@@ -1,6 +1,6 @@
 """Ittifoq: yaratish (nom, rasm, shior), qo'shilish, tinch chiqish, xiyonat, kapitanni chiqarish.
 
-ALLIANCE_LEVEL-daraja va undan yuqori sardor ALLIANCE_PRICE ¥ ga o'z ittifoqini yaratadi. Ochiq ittifoqqa shu darajaga yetmaganlar qo'shiladi.
+ALLIANCE_LEVEL-daraja va undan yuqori, ALLIANCE_STREETS ta hududi bor sardor ALLIANCE_PRICE ¥ ga o'z ittifoqini yaratadi. Ochiq ittifoqqa shu darajaga yetmaganlar qo'shiladi.
 Egasining taklif havolasi bilan o'yinga kirgan do'sti esa istalgan darajada va ittifoq yopiq bo'lsa ham kira oladi."""
 import html
 import sqlite3
@@ -54,7 +54,7 @@ CLOSED = ("🚫 <b>ITTIFOQLAR TO'LIQ YOPILDI</b>\n\nO'yinchilar qoidabuzarligi s
 
 
 OPENED = (f"🤝 <b>ITTIFOQLAR QAYTDI!</b>\n\n"
-          f"• 👑 {ALLIANCE_LEVEL}-daraja va undan yuqori sardorlar {ALLIANCE_PRICE} ¥ ga o'z ittifoqini yaratadi: nomi, rasmi va shiori bilan\n"
+          f"• 👑 {ALLIANCE_LEVEL}-daraja va undan yuqori, {ALLIANCE_STREETS} ta hududi bor sardorlar {ALLIANCE_PRICE} ¥ ga o'z ittifoqini yaratadi: nomi, rasmi va shiori bilan\n"
           f"• 🎖 {ALLIANCE_LEVEL}-darajaga yetmaganlar ochiq ittifoqlardan birini tanlab qo'shiladi\n"
           f"• 📨 Sizni o'yinga taklif qilgan do'stingiz ittifoq yaratgan bo'lsa, darajangizdan qat'i nazar unga qo'shila olasiz\n"
           f"• Bitta ittifoqda ko'pi bilan {CAPTAINS_MAX} ta kapitan, daromadining {int(ALLIANCE_TAX * 100)}% ulushi qo'mondonga o'tadi\n"
@@ -182,6 +182,8 @@ async def found(uid, name) -> str:
         return "Siz allaqachon ittifoqdasiz."
     if progress.level_of(p["xp"]) < ALLIANCE_LEVEL:
         return f"Ittifoqni {ALLIANCE_LEVEL}-darajadan boshlab yaratsa bo'ladi."
+    if await game.territory_count(uid) < ALLIANCE_STREETS:
+        return f"Ittifoq yaratish uchun {ALLIANCE_STREETS} ta hudud kerak, sizda {await game.territory_count(uid)}."
     if await db.val("SELECT 1 FROM alliances WHERE name=? COLLATE NOCASE OR cid=?", name, uid):
         return TAKEN
     if not await game.pay(uid, ALLIANCE_PRICE, ", role='qomondon', commander_id=user_id, tax_earned=0"):
@@ -213,7 +215,7 @@ async def lobby(cb, p, n=0):
     theirs = await get(by["user_id"]) if by else None
     rows, text = [], "🤝 <b>Ittifoq</b>\n\nIttifoqdoshlar bir-biriga hujum qilmaydi va jangda yordamga boradi.\n\n"
     if lvl >= ALLIANCE_LEVEL:
-        text += (f"👑 <b>O'z ittifoqingizni yarating</b>\nNarxi {game.money(ALLIANCE_PRICE)}. Nom berasiz, rasm va shior qo'yasiz. Ko'pi bilan {CAPTAINS_MAX} ta kapitan qo'shiladi, "
+        text += (f"👑 <b>O'z ittifoqingizni yarating</b>\nKerak: {ALLIANCE_STREETS} ta hudud (sizda {await game.territory_count(uid)}) va {game.money(ALLIANCE_PRICE)}. Nom berasiz, rasm va shior qo'yasiz. Ko'pi bilan {CAPTAINS_MAX} ta kapitan qo'shiladi, "
                  f"har birining daromadidan {int(ALLIANCE_TAX * 100)}% olasiz.\n")
         rows.append([(f"👑 Ittifoq yaratish — {game.money(ALLIANCE_PRICE)}", "ally_new")])
         if theirs and not don:
@@ -318,6 +320,8 @@ async def cb_new(cb: CallbackQuery, player, state: FSMContext):
         await alert(cb, "Siz allaqachon ittifoqdasiz.")
     elif progress.level_of(p["xp"]) < ALLIANCE_LEVEL:
         await alert(cb, f"Ittifoqni {ALLIANCE_LEVEL}-darajadan boshlab yaratsa bo'ladi.")
+    elif (have := await game.territory_count(p["user_id"])) < ALLIANCE_STREETS:
+        await alert(cb, f"Ittifoq yaratish uchun {ALLIANCE_STREETS} ta hudud kerak, sizda {have}.")
     elif p["yuan"] < ALLIANCE_PRICE:
         await alert(cb, f"Pul yetmaydi: ittifoq yaratish {game.money(ALLIANCE_PRICE)}, sizda {game.money(p['yuan'])}.")
     else:

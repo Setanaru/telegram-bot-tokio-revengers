@@ -222,13 +222,13 @@ TOPICS = {
         [("🕵️ Razvedka", "sp:0:0")]),
     "ally": ("🤝 Ittifoq",
         f"<b>Kimlar bor</b>\n• 👑 <b>Qo'mondon</b> — ittifoqni yaratgan sardor.\n• 🎖 <b>Kapitan</b> — ittifoqqa qo'shilgan sardor, ko'pi bilan {CAPTAINS_MAX} ta. To'dasini o'zi boshqaradi.\n• 🎩 <b>Don</b> hech kimga bo'ysunmaydi: kapitan bo'lolmaydi, faqat o'z ittifoqini yaratadi. Kapitan Don bo'lsa, ittifoqdan tinch chiqadi.\n\n"
-        f"<b>Yaratish</b>\n{ALLIANCE_LEVEL}-daraja va undan yuqori sardor {ALLIANCE_PRICE} ¥ ga yaratadi: nom beradi, rasm va shior qo'yadi. ✏️ Sozlashda ularni o'zgartirish, ittifoqni ochiq yoki yopiq qilish mumkin.\n\n"
+        f"<b>Yaratish</b>\n{ALLIANCE_LEVEL}-daraja va undan yuqori, {ALLIANCE_STREETS} ta hududi bor sardor {ALLIANCE_PRICE} ¥ ga yaratadi: nom beradi, rasm va shior qo'yadi. ✏️ Sozlashda ularni o'zgartirish, ittifoqni ochiq yoki yopiq qilish mumkin.\n\n"
         f"<b>Qo'shilish</b>\n• {ALLIANCE_LEVEL}-darajaga yetmaganlar 🤝 Ittifoq sahifasidagi ochiq ittifoqlardan birini tanlaydi\n• Sizni o'yinga taklif qilgan do'stingiz ittifoq yaratgan bo'lsa, istalgan darajada «🤝 Do'st ittifoqiga qo'shilish»ni bosasiz, u yopiq bo'lsa ham\n• Ittifoqdan chiqqan odam o'sha ittifoqqa {ALLIANCE_BACK_H} soatdan keyin qayta kira oladi\n\n"
         f"<b>Imkoniyatlari</b>\n• Ittifoqdoshlar bir-biriga hujum qilmaydi\n• 💴 Qo'mondon har kapitan yig'gan pul va oziqning {pct(ALLIANCE_TAX)} ini oladi\n• 📣 Butun ittifoqqa xabar yozish\n"
         f"• ⚔️ Bitta ko'chaga hujumni {FIGHT_SEC // 60} daqiqadan kam farq bilan yuborsangiz, bir tomonda urishasiz\n• 🏆 Ittifoqlar reytingi\n\n"
         f"<b>📣 Hujumda yordam</b>\n1. Ko'changizga hujum chiqsa xabar keladi. Kapitan «Qo'mondondan yordam so'rash»ni bosadi\n2. Qo'mondon buyruq beradi yoki rad etadi. O'z ko'chasi bo'lsa, kapitanlarni o'zi chaqiradi\n"
         f"3. Ittifoqdoshlar uydagi odamlarini yuboradi. Kim va qancha — o'zi hal qiladi\n4. Jang tugaguncha ulgurish kerak: yo'l {WAR_TRAVEL_MIN} daqiqa, jang {FIGHT_SEC // 60} daqiqa. Himoya jiddiy hujumni qaytarsa, yordamchi +30 obro' oladi\n"
-        f"⚠️ Yordamga borganlar ham o'lishi yoki yaralanishi mumkin. Ular {GUARD_HOURS} soatgacha turadi. {GUARD_LOCK_HOURS} soatdan keyin (urush paytida istalgan payt) qaytarsa bo'ladi: yordamchi o'zi 🗺 Hududlar sahifasidan chaqiradi yoki ko'cha egasi 🛡 Qo'riqchilar → «🤝 Ittifoqdoshlarni uyiga qaytarish»ni bosadi.\n\n"
+        f"⚠️ Yordamga borganlar ham o'lishi yoki yaralanishi mumkin. Ular {GUARD_HOURS} soatgacha turadi. O'sha ko'chada jang ketmayotgan bo'lsa, istalgan payt qaytarsa bo'ladi: yordamchi o'zi 🗺 Hududlar sahifasidan chaqiradi yoki ko'cha egasi 🛡 Qo'riqchilar → «🤝 Ittifoqdoshlarni uyiga qaytarish»ni bosadi.\n\n"
         "<b>Chiqish</b>\n• 🤝 Tinch — qo'mondon ruxsati bilan\n• 🗡 Xiyonat — ruxsatsiz. Hammaga xabar boradi va profilda belgi qoladi\n• Qo'mondon kapitanni chiqarishi mumkin. Ittifoqni faqat qo'mondonning o'zi tarqatadi.",
         [("🤝 Ittifoq", "ally"), ("🏆 Reyting", "top:i")]),
     "night": ("🌃 Tungi ko'cha, poyga, festival",

@@ -1,7 +1,7 @@
 """🎰 Kazino: o'yinchi yuan tikadi, natijani bot tasodifiy chiqaradi va hisoblab qo'yadi. Mini ilova (docs/kazino.html) tayyor natijani faqat ko'rsatadi:
 sahifani buzib kirgan odam ham hech narsa yutolmaydi.
 Tikish ilovadan boshlanadi: u o'yinchini /start cz<o'yin, tanlov, pul><kod>-<kalit>-<telefon>-<ko'rinish>-<modeli> havolasi bilan chatga qaytaradi.
-Ilovadagi demo o'yin bot bilan bog'lanmaydi: pul yechilmaydi va yutuq berilmaydi. Uning qoidalari sahifadagi RULES da, shu yerdagi bilan bir xil bo'lishi kerak (test solishtiradi). Har bir o'yinda tikilgan pulning o'rtacha 95–97% i qaytadi (test tekshiradi); CHANCE o'yinchiga ko'rsatiladi, shuning uchun haqiqiy ehtimolga teng bo'lishi shart."""
+Ilovadagi demo o'yin bot bilan bog'lanmaydi: pul yechilmaydi va yutuq berilmaydi. Uning qoidalari sahifadagi RULES da, shu yerdagi bilan bir xil bo'lishi kerak (test solishtiradi). Har bir o'yinda tikilgan pulning o'rtacha 95–97% i, minada esa 89–92% i qaytadi (test tekshiradi); CHANCE o'yinchiga ko'rsatiladi, shuning uchun haqiqiy ehtimolga teng bo'lishi shart."""
 import base64
 import hashlib
 import hmac
@@ -23,7 +23,7 @@ SLOT = ("👑", "🐉", "🏍", "🔥", "🍙", "🎭")
 # nechta uchlik chiqishi (100 dan) va yutuq: 👑👑👑, 🐉🐉🐉, 🏍🏍🏍, 🔥🔥🔥, qolgani yutqazadi
 SLOT_ODDS = ((3, 5), (4, 4), (8, 3), (27, 1.5), (58, 0))
 RUL_ZERO, COIN_EDGE = 3, 0      # 100 tadan nechtasida 0 tushadi / tanga qirrasi bilan turib qoladi
-MINE_BOMBS, MINE_CELLS = 4, 25
+MINE_BOMBS, MINE_CELLS = 5, 25
 RACERS = ("🔴 Qizil", "🔵 Ko'k", "🟢 Yashil", "🟡 Sariq", "🟣 Binafsha", "🟠 Olovrang")       # oxirgi ikkitasi endi qatnashmaydi, eski natijalarda ko'rinadi
 # o'yin: (belgisi, nomi, qoidasi, tanlovlar: kalit -> (tugmadagi nomi, necha barobar))
 GAMES = {
@@ -35,7 +35,7 @@ GAMES = {
     "rocket": ("🚀", "Raketa", "Raketa ko'tarilgani sari yutuq oshadi. Tanlagan balandligingizga yetguncha portlamasa, yutasiz.",
                {"15": ("×1.5 gacha", 1.5), "20": ("×2 gacha", 2), "30": ("×3 gacha", 3), "50": ("×5 gacha", 5), "12": ("×1.2 gacha", 1.2)}),
     "mine": ("💣", "Mina", f"{MINE_CELLS} ta katakda {MINE_BOMBS} ta bomba yashiringan. Nechta katakni bombasiz ochasiz?",
-             {"1": ("1 ta katak", 1.15), "3": ("3 ta katak", 1.65), "5": ("5 ta katak", 2.5), "6": ("6 ta katak", 3.15)}),
+             {"1": ("1 ta katak", 1.15), "3": ("3 ta katak", 1.8), "5": ("5 ta katak", 3.1), "6": ("6 ta katak", 4.1)}),
     "race": ("🏍", "Tungi poyga", "4 ta mototsiklchi poygada. Kim birinchi keladi?", {str(i): (n, 3.85) for i, n in enumerate(RACERS[:4])}),
     "card": ("♠️", "Katta karta", "Sizga ham, raqibga ham bittadan karta tushadi. Kimniki katta bo'lsa, o'sha yutadi. Teng chiqsa, pulingiz qaytadi.", {"0": ("♠️ Karta olish", 1.9)}),
 }
@@ -76,7 +76,7 @@ def draw(key, pick) -> tuple:
 
 
 CHANCE = {"rul": {"r": .485, "b": .485, "1": .3233, "2": .3233, "3": .3233}, "coin": {"0": .5, "1": .5}, "dice": {"s": 21 / 36, "7": 24 / 36, "b": 21 / 36},
-          "rocket": {"15": .97 / 1.5, "20": .97 / 2, "30": .97 / 3, "50": .97 / 5, "12": .97 / 1.2}, "mine": {"1": .84, "3": .5783, "5": .383, "6": .3064}, "race": dict.fromkeys("0123", .25),
+          "rocket": {"15": .97 / 1.5, "20": .97 / 2, "30": .97 / 3, "50": .97 / 5, "12": .97 / 1.2}, "mine": {"1": .8, "3": .4957, "5": .2918, "6": .2189}, "race": dict.fromkeys("0123", .25),
           "slot": {"0": .42}, "card": {"0": .4706}}
 
 

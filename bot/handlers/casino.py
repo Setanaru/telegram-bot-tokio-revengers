@@ -16,7 +16,7 @@ HOME = ("🎰 Kazino", "cz")
 
 async def main(p) -> tuple:
     uid = p["user_id"]
-    left = CASINO_DAILY - await casino.used(uid)
+    left = max(0, CASINO_DAILY - await casino.used(uid))
     locked = int(p["yuan"]) - await casino.free_yuan(p)
     text = (f"🎰 <b>KAZINO</b>\n\n💴 {money(p['yuan'])}" + (f" (shundan {money(locked)} packdan kelgan, tikilmaydi)" if locked else "") + f"\n🎟 Bugun: <b>{left}/{CASINO_DAILY}</b> ta o'yin qoldi\n"
             f"💵 Bitta o'yinga {money(CASINO_STAKES[0])} dan {money(CASINO_STAKES[-1])} gacha\n🕹 Demo rejim cheklanmagan: pul ketmaydi, yutuq ham berilmaydi\n\n"

@@ -370,7 +370,7 @@ INV_STREETS = 0.50                # mag'lubiyatda hujum qilinadigan ko'chalarnin
 PROMO_HELPER = (1000, 1000, 100)  # bitta kodda ko'pi bilan: bir kishiga yuan, oziq va necha kishiga
 PROMO_HELPER_DAY = 2              # 24 soatda nechta kod
 # --- kazino (casino.py)
-CASINO_DAILY = 10                # kuniga necha marta tikish mumkin
+CASINO_DAILY = 5                 # kuniga necha marta tikish mumkin
 CASINO_STAKES = (100, 200, 300, 500, 700, 1000)
 # --- o'yinli sovg'a (giveaway.py)
 GIFT_HOURS = (6, 12, 24, 46)      # muddati; 47 soatdan oshsa, Telegram xabarni o'chirishga ruxsat bermaydi

@@ -417,7 +417,9 @@ PAWN_LOCALS = {"bezori": 50}      # sherik egallagan ko'cha egasiz bo'lib, shu m
 KIS_THRONE_PART, KIS_THRONE_MIN = 0.15, 60      # o'z odamlariga qo'shimcha yig'adigani: shahar odamlarining shuncha ulushicha, kamida shuncha
 
 # --- Mavsum ---------------------------------------------------------------
-SEASON_DAYS = 30                  # mavsum necha kun davom etadi (tugagach top 10 o'zi aniqlanadi)
+SEASON_DAYS = 30                  # admin boshqacha belgilamagan mavsum necha kun davom etadi (tugagach top 10 o'zi aniqlanadi)
+SEASON_NEXT_DAYS = 45             # keyingi mavsumni rejalash sahifasidagi boshlang'ich taklif
+SEASON_AHEAD = 60                 # yangi mavsum boshlanishini ko'pi bilan shuncha kun oldinga belgilasa bo'ladi
 SEASON_TERR = 200                 # mavsum ochkosi = obro' + kuch/5 + har ko'cha uchun 200 + Don uchun 1000
 SEASON_POWER_DIV = 5
 SEASON_DON = 1000

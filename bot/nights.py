@@ -37,6 +37,11 @@ def opening(d) -> int:
     return int(local().replace(year=y, month=mo, day=dd, hour=h, minute=m, second=0, microsecond=0).timestamp())
 
 
+async def rest() -> bool:
+    """Mavsum yakunlangan, yangisi hali boshlanmagan: taqvimdagi voqealar kutib turadi."""
+    return await db.get_setting("season_closed") == str(await game.season_no())
+
+
 async def _list(key) -> list:
     return json.loads(await db.get_setting(key) or "[]")
 
@@ -106,7 +111,7 @@ async def begin(bot, key, d="") -> str:
         return "Uchlik allaqachon shaharda." if await stroll.now_on() else await stroll.begin(bot)
     if key == "inv":
         from . import invasion
-        if await db.get_setting("season_closed") == str(await game.season_no()):
+        if await rest():
             return "Mavsum yakunlangan."
         return "" if await invasion.spawn(bot, hours=road(d)) else "Hozir ham bosqin ketyapti."
     ts = game.now()
@@ -384,6 +389,8 @@ async def tick(bot) -> None:
     ts, d = game.now(), day()
     busy = await now_on()
     await step(bot)
+    if await rest():
+        return
 
     async def tell(_):
         await db.set_setting("night_tease", d)

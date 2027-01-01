@@ -228,7 +228,8 @@ async def tick(bot) -> None:
             await db.each("kulfat yakuni", [s], lambda _: finish(bot, s), lambda _: stop())
         return
     d = f"{now:%Y-%m-%d}"
-    if d not in TROUBLE_DAYS or not TROUBLE_AT[0] <= now.hour * 60 + now.minute < TROUBLE_AT[0] + 180 or await db.get_setting("trouble_day") == d:
+    if d not in TROUBLE_DAYS or not TROUBLE_AT[0] <= now.hour * 60 + now.minute < TROUBLE_AT[0] + 180 or await db.get_setting("trouble_day") == d \
+            or await db.get_setting("season_closed") == str(await game.season_no()):
         return
 
     async def start(_):

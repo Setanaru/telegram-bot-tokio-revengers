@@ -8,7 +8,7 @@ from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 
-from .. import db, discount, game, girls, premium
+from .. import db, discount, game, girls, premium, season
 from .. import msg as msg_
 from ..config import ADMIN_IDS, PAY_CARD, PAY_CARD_OWNER
 from ..data import *  # noqa: F401,F403
@@ -144,6 +144,8 @@ async def pack_page(cb, uid, key):
         have = await girls.mine(uid)
         lines += ["\n<b>Kim chiqishi mumkin</b> (ehtimoli):"] + [f"• {girls.name(k)} — {girls.grows(k)} · {c:.0f}%" + (" ✅ sizda bor" if k in have else "") for k, c in girls.odds().items()] + [f"\n⭐ Yangi qiz 1-darajada keladi, {GIRL_MAX}-darajagacha yuanga oshirasiz."]
     lines.append(f"\n💰 Narxi: {price_tag(key, await discount.price_for(uid, key))}" + (" (bir martalik)" if pk.get("once") else ""))
+    if rest := await season.rest_line():
+        lines.append(f"\n⚠️ {rest}" + (" VIP muddati esa saqlanadi." if key == "vip30" else ""))
     pend = await pending_line(uid)
     if done:
         lines.append("✅ Siz bu packni olgansiz.")

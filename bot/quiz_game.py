@@ -65,7 +65,7 @@ Q += [
     _n("urush yo'q paytda qo'riqchini kamida necha soat chaqirib olib bo'lmaydi?", GUARD_LOCK_HOURS, 1, 2, 8, 24),
     _n("bir sardor birdaniga ko'pi bilan nechta hujum yubora oladi?", ATTACKS_MAX, 1, 2, 5, 10),
     _n("jangda egallangan ko'chaga necha daqiqa tinchlik beriladi?", CAPTURE_SHIELD_MIN, 10, 30, 60, 120),
-    _n("mavsum necha kun davom etadi?", SEASON_DAYS, 7, 14, 60, 90),
+    _n("mavsum oxirida nechta eng yaxshi to'da chempionlar tarixiga yoziladi?", 10, 3, 5, 20, 50),
     _n("mavsum hisobida har bir ko'cha necha ochko beradi?", SEASON_TERR, 50, 100, 500, 1000),
     _n("mavsum hisobida Don taxti necha ochko beradi?", SEASON_DON, 100, 300, 500, 5000),
     _n("kunlik sandiqdan necha ¥ chiqadi?", CHEST[0], 50, 80, 200, 300),

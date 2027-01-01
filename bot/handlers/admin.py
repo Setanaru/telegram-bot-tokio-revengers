@@ -413,11 +413,6 @@ PROMPTS = {
     "adm_give": (Admin.give, "💴 Format: <code>ID summa</code> yoki <code>To'da_nomi summa</code>\nMasalan: <code>123456789 5000</code>"),
     "adm_find": (Admin.find, "🔎 O'yinchi ID raqami, @username, ismi yoki to'da nomini (bir qismini) yozing:"),
     "adm_gift": (Admin.gift, "🎁 Hammaga sovg'a. Format: <code>yuan oziq</code>\nMasalan: <code>300 200</code>"),
-    "adm_season": (Admin.season, "♻️ <b>Mavsum</b>\n\n🗓 Tugash muddatini belgilash uchun kun sonini yozing (masalan <code>30</code>) — "
-                                 "o'yinchilar sanoqni ko'radi. Muddat tugaganda top 10 o'zi aniqlanib e'lon qilinadi, lekin hech narsa o'chmaydi: yangi mavsumni siz boshlaysiz.\n\n"
-                                 "🏁 <b>Hozir yakunlash:</b> top, Don va rekordlar chempionlar tarixiga yoziladi, keyin hammaning puli, odamlari, bikelari, hududlari va darajasi "
-                                 "noldan boshlanadi. Saqlanadi: chempionlar, ism, to'da nomi, VIP muddati, medallar, to'lovlar tarixi.\n"
-                                 "Avval bazaning nusxasi sizga yuboriladi.\n\n⚠️ Rozi bo'lsangiz <code>MAVSUM</code> deb yozing:"),
     "adm_vip": (Admin.vip, "💎 Format: <code>ID pack</code> yoki <code>To'da_nomi pack</code>\n"
                            f"Packlar: {', '.join(VIP_PACKS)}\nMasalan: <code>Shamol oltin</code> (to'lovsiz sovg'a)"),
 }
@@ -781,30 +776,6 @@ async def cmd_delpromo(msg: Message):
     code = msg.text.partition(" ")[2].strip()
     n = await db.change("DELETE FROM promo WHERE code=?", code)
     await msg.answer("✅ O'chirildi." if n else "❗ Bunday kod yo'q.", reply_markup=ADM_BACK)
-
-
-@router.message(Admin.season, F.text, ~F.text.startswith("/"))
-async def msg_season(msg: Message, state: FSMContext):
-    await state.clear()
-    if re.fullmatch(r"[0-9]{1,3}", msg.text.strip()) and int(msg.text) > 0:
-        if await season.closed():
-            await msg.answer("❗ Bu mavsum yakunlangan, chempionlar yozilgan. Muddatini uzaytirib bo'lmaydi: yangi mavsum boshlang.", reply_markup=ADM_BACK)
-            return
-        await db.set_setting("season_end", game.now() + int(msg.text) * 86400)
-        await log(msg.from_user.id, f"Mavsum muddati: {int(msg.text)} kun")
-        await msg.answer(f"✅ Mavsum {int(msg.text)} kundan keyin tugaydi. O'shanda top 10 o'zi aniqlanadi.", reply_markup=ADM_BACK)
-        return
-    if msg.text.strip() != "MAVSUM":
-        await msg.answer("Bekor qilindi — hech narsa o'zgarmadi.", reply_markup=ADM_BACK)
-        return
-    try:        # nusxa yuborilmasa, hech narsa o'chirilmaydi
-        await send_backup(msg.bot, msg.from_user.id, "💾 Yangi mavsumdan oldingi nusxa — saqlab qo'ying!")
-    except Exception as e:
-        await msg.answer(f"❗ Nusxa olib bo'lmadi, mavsum boshlanmadi: {esc(e)}", reply_markup=ADM_BACK)
-        return
-    n = await season.new_season(msg.bot)
-    await log(msg.from_user.id, f"Yangi mavsum boshlandi ({n} o'yinchi)")
-    await msg.answer(f"✅ Yangi mavsum boshlandi! {n} ta to'da noldan boshladi.", reply_markup=ADM_BACK)
 
 
 @router.message(Admin.vip, F.text, ~F.text.startswith("/"))

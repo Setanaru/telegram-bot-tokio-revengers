@@ -1,10 +1,14 @@
-"""🎩 Tokio Doni taxti va 🗓 mavsumlar: ochkolar, rekordlar, chempionlar tarixi, yangi mavsum."""
+"""🎩 Tokio Doni taxti va 🗓 mavsumlar: ochkolar, rekordlar, chempionlar tarixi, yangi mavsum.
+
+Admin mavsumni yangilaganda (plan_next) hozirgisi yakunlanadi, keyingisi esa belgilangan vaqtda o'zi ochiladi (launch). Ungacha o'yin davom etadi.
+settings: season_end — shu mavsum tugashi, season_closed — yakunlangan mavsum raqami, season_next = "vaqt:kun" — rejalangan yangi mavsum."""
 import logging
 import time
 
 from . import bank, book, boss, db, game, girls, heroes, msg, twist, watch
 from .config import ADMIN_IDS
 from .data import *  # noqa: F401,F403
+from .progress import local
 
 log = logging.getLogger(__name__)
 esc, money, now, num = game.esc, game.money, game.now, game.num
@@ -20,6 +24,26 @@ def span(sec) -> str:
 async def closed() -> bool:
     """Shu mavsum yakunlangan (chempionlar yozilgan), yangisi hali boshlanmagan."""
     return await db.get_setting("season_closed") == str(await game.season_no())
+
+
+def day_time(ts) -> str:
+    """«03.01.2027, 20:00» — Toshkent vaqti."""
+    return f"{local(ts):%d.%m.%Y, %H:%M}"
+
+
+async def coming() -> tuple:
+    """Rejalangan yangi mavsum: (boshlanishi, necha kun) yoki (0, 0)."""
+    at, _, days = (await db.get_setting("season_next") or "0:0").partition(":")
+    return int(at), int(days)
+
+
+async def rest_line() -> str:
+    """Mavsum yakunlangan, yangisi boshlanmagan paytdagi eslatma (boshqa payt bo'sh)."""
+    if not await closed():
+        return ""
+    at, days = await coming()
+    return (f"♻️ Yangi mavsum <b>{day_time(at)}</b> da boshlanadi va <b>{days} kun</b> davom etadi." + (f" {span(at - now())} qoldi." if at > now() else "") if at else "♻️ Yangi mavsum tez orada boshlanadi.") \
+        + " Ungacha o'yin davom etadi, lekin yangi mavsumda hamma noldan boshlaydi."
 
 
 async def score_rows(fresh=False):
@@ -125,14 +149,42 @@ async def close_season(ended) -> str:
 
 @db.tagged("season")
 @db.whole
-async def reset() -> tuple:
-    """Hammani noldan boshlaydi: yo hammasi bajariladi, yo hech narsa o'zgarmaydi. (yakunlangan mavsum e'loni, o'yinchilar soni)"""
+async def plan_next(at, days) -> tuple:
+    """Hozirgi mavsumni yakunlaydi va yangisining vaqtini belgilaydi. (natijalar e'loni, hozir yakunlandimi, reja o'zgardimi)"""
+    first = not await closed()
+    result = await close_season(now())
+    if first:
+        await db.set_setting("book_due", f"{await game.season_no()}:0")
+    new = await coming() != (at, days)
+    await db.set_setting("season_next", f"{at}:{days}")
+    return result, first, new
+
+
+async def renew(bot, at, days) -> None:
+    """Admin «Mavsumni yangilash»ni tasdiqladi: natijalar va yangi mavsum vaqti e'lon qilinadi."""
+    n = await game.season_no()
+    async with db.hold():
+        result, first, new = await plan_next(at, days)
+        if first or new:
+            text = ((result or f"🏁 <b>{n}-MAVSUM YAKUNLANDI!</b>") if first else f"🗓 <b>{n + 1}-MAVSUM VAQTI BELGILANDI!</b>") + "\n\n" + await rest_line()
+            await msg.group_post(bot, text)
+            await msg.broadcast(bot, text)
+
+
+@db.tagged("season")
+@db.whole
+async def reset(days=SEASON_DAYS, plan=None) -> tuple:
+    """Hammani noldan boshlaydi: yo hammasi bajariladi, yo hech narsa o'zgarmaydi. (yakunlangan mavsum e'loni, o'yinchilar soni)
+    plan — rejadagi vaqti kelib ochilyapti: shu orada admin rejani o'zgartirgan bo'lsa, None qaytadi."""
+    if plan and await coming() != plan:
+        return None
     ts = now()
     result = await close_season(ts)
     await db.run("UPDATE don_log SET until=? WHERE until IS NULL", ts)
     await db.set_setting("season_no", await game.season_no() + 1)
     await db.set_setting("season_start", ts)
-    await db.set_setting("season_end", ts + SEASON_DAYS * 86400)
+    await db.set_setting("season_end", ts + days * 86400)
+    await db.set_setting("season_next", "")
     await db.set_setting("don_from", ts + DON_START_DELAY_H * 3600)
     await db.set_setting("don_decree", "")
     await db.set_setting("don_decree_at", 0)
@@ -177,17 +229,52 @@ def forget_scores() -> None:
     _cache = (0.0, [])
 
 
-async def new_season(bot) -> int:
-    """Natijalarni saqlab, yangi mavsumni ochadi. Ism, to'da nomi, VIP, belgi, medal va to'lovlar saqlanadi."""
-    result, n = await reset()
+async def new_season(bot, days=SEASON_DAYS, plan=None):
+    """Natijalarni saqlab, yangi mavsumni ochadi. Ism, to'da nomi, VIP, belgi, medal va to'lovlar saqlanadi. Nechta to'da boshlagani (reja o'zgargan bo'lsa — None)."""
+    done = await reset(days, plan)
+    if done is None:
+        return None
+    result, n = done
     if result:
         await msg.group_post(bot, result)
         await msg.broadcast(bot, result)
-    text = (f"♻️ <b>{await game.season_no()}-MAVSUM BOSHLANDI!</b>\n\nHamma noldan boshlaydi: 1 ta ko'cha, 4 yigit va teng imkoniyat. Mavsum {SEASON_DAYS} kun davom etadi.\n"
+    text = (f"♻️ <b>{await game.season_no()}-MAVSUM BOSHLANDI!</b>\n\nHamma noldan boshlaydi: 1 ta ko'cha, 4 yigit va teng imkoniyat. Mavsum {days} kun davom etadi.\n"
             f"🐣 {NEWBIE_SHIELD_H} soat tinchlik — to'dangizni quring!\n🎩 Birinchi Don {DON_START_DELAY_H} soatdan keyin aniqlanadi.")
     await msg.group_post(bot, text)
     await msg.broadcast(bot, text)
     return n
+
+
+_launch_at = 0          # shu vaqtgacha yangi mavsumni ochishga qayta urinilmaydi
+
+
+async def launch(bot) -> None:
+    """Rejalangan vaqt keldi: avval bazaning nusxasi olinadi, keyin yangi mavsum ochiladi. Nusxa chiqmasa, hech narsa o'chmaydi, 10 daqiqadan keyin yana uriniladi."""
+    global _launch_at
+    from .config import DB_PATH
+    at, days = await coming()
+    if not at or at > now() or _launch_at > now() or not await closed():
+        return
+    _launch_at = now() + 600
+    from .handlers.admin import send_backup
+    try:
+        if DB_PATH != ":memory:":
+            await db.backup(DB_PATH + ".mavsum")        # serverda ham qoladi: Telegram faylni olmasa ham, eski mavsum yo'qolmaydi
+    except Exception as e:
+        log.exception("mavsumdan oldingi nusxa")
+        for a in ADMIN_IDS:
+            await msg.notify(bot, a, f"❗ Yangi mavsum boshlanmadi: bazaning nusxasini olib bo'lmadi ({esc(e)}). Hech narsa o'chmadi, 10 daqiqadan keyin yana urinaman.")
+        return
+    for a in ADMIN_IDS:
+        try:
+            await send_backup(bot, a, "💾 Yangi mavsumdan oldingi nusxa — saqlab qo'ying!")
+        except Exception as e:
+            log.warning("nusxa adminga bormadi: %s", e)
+    n = await new_season(bot, days, (at, days))
+    _launch_at = 0
+    if n is not None:
+        for a in ADMIN_IDS:
+            await msg.notify(bot, a, f"✅ Yangi mavsum o'zi boshlandi: {n} ta to'da noldan boshladi, {days} kun davom etadi.")
 
 
 async def send_book(bot) -> None:
@@ -221,7 +308,8 @@ async def tick(bot):
             await msg.broadcast(bot, text)
         for a in ADMIN_IDS:
             await msg.notify(bot, a, "🏁 Mavsum muddati tugadi! Top 10 aniqlandi va chempionlar tarixiga yozildi. Hech kimning puli va odamlari o'chirilmadi: "
-                                     "o'yin davom etyapti.\n\nHammani noldan boshlatib yangi mavsum ochish uchun: /admin → ♻️ Mavsum.")
+                                     "o'yin davom etyapti.\n\nYangi mavsum qachon boshlanishi va necha kun bo'lishini belgilang: /admin → Sozlamalar → ♻️ Mavsum.")
     if end and end <= now() and not await closed():
         await db.each("mavsum yakuni", [{"id": end}], finale)
     await send_book(bot)
+    await launch(bot)

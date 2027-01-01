@@ -269,7 +269,7 @@ async def cb_season(cb: CallbackQuery, player):
     if await season.closed():
         res = await db.all("SELECT * FROM season_results WHERE season=? AND kind='top' ORDER BY place", n)
         await show(cb, f"🏁 <b>{n}-MAVSUM YAKUNLANDI</b>\n\n👑 <b>Top 10 chempion</b>\n" + "\n".join(f"{medal(r['place'])} <b>{esc(r['gang'])}</b> — {esc(r['val'])}" for r in res)
-                   + "\n\n♻️ Yangi mavsum tez orada boshlanadi.", season_kb("season", await reading(n)))
+                   + "\n\n" + await season.rest_line(), season_kb("season", await reading(n)))
         return
     lines = [f"🗓 <b>{n}-MAVSUM</b>\n⏳ O'tdi: <b>{season.span(now - start)}</b>\n⌛️ Qoldi: <b>{season.span(end - now)}</b>\n{bar(max(0, now - start), max(1, end - start), 12)}",
              "\n🏆 <b>Top 10</b>"]

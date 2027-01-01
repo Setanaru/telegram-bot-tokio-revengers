@@ -31,8 +31,10 @@ class Reg(StatesGroup):
     gang = State()
 
 
-class AllyInvite(StatesGroup):
-    gang = State()
+class Ally(StatesGroup):
+    name = State()
+    photo = State()
+    motto = State()
 
 
 class VipReceipt(StatesGroup):

@@ -276,8 +276,7 @@ async def status_text(uid, public=False):
     total = sum(sum(s.values()) for s in st.values())
     ally = "yo'q"
     if p["commander_id"]:
-        c = await game.get_player(p["commander_id"])
-        ally = f"{esc(c['gang'])} ittifoqi"
+        ally = f"<b>{esc(await db.val('SELECT name FROM alliances WHERE cid=?', p['commander_id']) or '—')}</b>"
     lvl = progress.level_of(p["xp"])
     text = (f"👤 <b>{esc(p['name'])}</b>{badge(p) + ' VIP' if game.is_vip(p) else ''} {p['medals']}\n{title(p)}"
             f"✨ {lvl}-daraja — {progress.title_of(lvl)} ({game.num(p['xp'])} obro', bu hafta {game.num(p['week_xp'])})\n"
@@ -357,7 +356,7 @@ async def top_rows(tab):
         rows.sort(key=lambda r: (-r["pw"], -r["n"], r["user_id"]))
     elif tab == "i":
         rows = await db.all(
-            f"SELECT c.user_id, c.gang, c.badge, c.vip_until, (SELECT COUNT(*) FROM players k WHERE k.commander_id=c.user_id) n, "
+            f"SELECT c.user_id, COALESCE((SELECT name FROM alliances WHERE cid=c.user_id), c.gang) gang, c.badge, c.vip_until, (SELECT COUNT(*) FROM players k WHERE k.commander_id=c.user_id) n, "
             f"(SELECT COUNT(*) FROM territories t JOIN players k ON k.user_id=t.owner_id WHERE k.commander_id=c.user_id) tc, "
             f"(SELECT CAST(COALESCE(SUM({pw}),0) AS INTEGER) FROM members m JOIN players k ON k.user_id=m.owner_id "
             f"WHERE k.commander_id=c.user_id) pw FROM players c WHERE c.role='qomondon' AND c.boss=0 ORDER BY tc DESC, pw DESC")

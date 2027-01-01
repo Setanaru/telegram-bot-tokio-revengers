@@ -89,7 +89,7 @@ Zipda `.env` va `tokyo.db` yo'q, shuning uchun ustidan ochsangiz ham sozlama va 
 | `bot/handlers/territory.py` | Hududlar, rivojlantirish, ta'mirlash, sotish, qo'riqchilar |
 | `bot/handlers/war.py` | Urush, hujum tarkibi, yordam so'rash, qo'mondon buyrug'i |
 | `bot/handlers/vip.py` | 💎 VIP do'kon: kartaga to'lov, chek, admin tasdig'i, kunlik VIP sovg'a, /paysupport |
-| `bot/handlers/alliance.py` | Ittifoq, taklif, tinch chiqish, xiyonat |
+| `bot/handlers/alliance.py` | Ittifoq: yaratish, qo'shilish, sozlash, chiqish, xiyonat |
 | `bot/watch.py`, `bot/handlers/live.py` | 📡 Real-time view game: kuzatuv, signallar, avto-tuzatish |
 | `bot/handlers/admin.py` | Admin panel (`/admin`) |
 | `bot/acts.py`, `docs/hisobot.html` | 📱 Yordamchilar ishlarining hisoboti (mini ilova) va har birini bekor qilish |
@@ -122,8 +122,8 @@ Zipda `.env` va `tokyo.db` yo'q, shuning uchun ustidan ochsangiz ham sozlama va 
 - Qo'riqchilar 12 soatdan keyin dam olishga uyga ketadi. Qo'riqchisiz hudud jangsiz qo'ldan ketadi.
 - Birdaniga ko'pi bilan 3 ta hujum (`ATTACKS_MAX`): keyingisi uchun yuborilganlardan biri uyga qaytishi kerak.
 - Hujumga faqat mototsikli bor a'zolar chiqadi (mopedchining o'z mopedi bor); hujumchilar 5 daqiqa yo'lda yuradi (`WAR_TRAVEL_MIN`), jang 3 daqiqa davom etadi (`FIGHT_SEC`), keyin ko'chada 2 daqiqa himoya yonadi.
-- ⛔️ Ittifoqlar hozir yopiq (`ALLIANCE_ON` — `bot/data.py`); `True` qilinsa, quyidagilar qaytadi.
-- 5 ta hududi bor sardor ittifoq tuzib qo'mondon bo'ladi va o'ziga ko'pi bilan **3 ta kapitan** oladi (`CAPTAINS_MAX`), boshqa hech kim qo'shilmaydi; kapitanlar daromadining 5% unga o'tadi. Taklif 3 kun kuchda turadi.
+- 🤝 Ittifoqlar ochiq (`ALLIANCE_ON` — `bot/data.py`; `.env` da `TR_ALLIANCE=0` butunlay yopadi). 10-daraja va undan yuqori sardor 5000 ¥ ga ittifoq yaratadi (`ALLIANCE_LEVEL`, `ALLIANCE_PRICE`): nomi, rasmi, shiori bilan.
+- Ochiq ittifoqqa 10-darajaga yetmaganlar qo'shiladi; egasining taklif havolasi bilan kirgan do'st istalgan darajada, yopiq bo'lsa ham qo'shiladi. Ko'pi bilan **4 ta kapitan** (`CAPTAINS_MAX`), ular daromadining 5% qo'mondonga o'tadi.
 - Kapitan hujum paytida qo'mondondan yordam so'raydi → qo'mondon buyruq beradi → ko'ngillilar odam yuboradi.
 - Qo'mondon roziligisiz chiqish — xiyonat, butun ittifoqqa xabar boradi.
 - Hududsiz to'da «Ishga borish» orqali pul topadi.

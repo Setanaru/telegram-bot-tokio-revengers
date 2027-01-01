@@ -235,7 +235,7 @@ async def new_day(bot):
         await db.set_setting("day", day)
         await db.run("UPDATE territories SET npc=100 WHERE owner_id IS NULL")      # mahalliy to'dalar qayta to'planadi
         await db.run("DELETE FROM pending WHERE at<?", now() - 2 * 86400)
-        await db.run("DELETE FROM invites WHERE at<?", now() - INVITE_DAYS * 86400)
+        await db.run("DELETE FROM ally_out WHERE at<?", now() - ALLIANCE_BACK_H * 3600)
         if await game.war_enabled():
             await db.set_setting("war_day", day)
         await db.run("DELETE FROM casino WHERE day<?", day_key(now() - 60 * 86400))
@@ -312,7 +312,7 @@ async def startup(bot):
     """Bot har yonganda. Birida xato chiqsa ham bot yonadi."""
     # bosqin kunlik nusxa yangilanmasidan oldin: undan bosqingacha bo'lgan holat o'qiladi
     await jobs(bot, split_x2, watch.startup, kisaki.gift_bikes, invasion.startup, season.startup, invasion.give_missed, watch.refund_false, stroll.startup, nights.startup, twist.startup,
-               book.startup, quiz.startup, premium.load_badges, heroes.undo_free4, girls.startup, bank.startup, device.startup, discount.startup, tidy, close_alliances, upgrade_v2, upgrade_v4)
+               book.startup, quiz.startup, premium.load_badges, heroes.undo_free4, girls.startup, bank.startup, device.startup, discount.startup, tidy, alliances, upgrade_v2, upgrade_v4)
 
 
 @db.whole
@@ -332,10 +332,10 @@ async def tidy(bot):
 
 
 @db.whole
-async def close_alliances(bot):
+async def alliances(bot):
     from .handlers import alliance
-    if await alliance.close_all():
-        await msg.broadcast(bot, alliance.CLOSED)
+    if text := await alliance.switched():
+        await msg.broadcast(bot, text)
 
 
 @db.whole

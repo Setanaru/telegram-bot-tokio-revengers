@@ -66,7 +66,7 @@ GAINS = {
 }
 TITLES_OUT = {"recruit": "👥 Odam yollash", "bike": "🏍 Mototsikl", "bed": "🛏 Palata", "heal": "🏥 Davolash", "bail": "⛓ Garov",
               "build": "🏗 Ko'cha qurilishi", "train": "🏋️ Mashg'ulot", "spy": "🕵️ Razvedka", "rename": "✏️ Nom almashtirish",
-              "hunger": "🍚 To'da ovqati", "bank": "🏦 Bank", "safe": "🔐 Safe", "attack": "🏍 Hujumga chiqish", "ally": "🤝 Ittifoq"}
+              "hunger": "🍚 To'da ovqati", "bank": "🏦 Bank", "safe": "🔐 Safe", "attack": "🏍 Hujumga chiqish", "ally": "🤝 Ittifoq yaratish"}
 # tugma boshi -> bo'lim
 BUTTONS = {
     "collect": "income", "income": "income", "tay": "income", "qclaim": "quest", "quests": "quest", "gift": "gift",

@@ -78,7 +78,7 @@ async def reigns(season, limit=5):
 
 
 async def top_alliance():
-    return await db.one("SELECT c.user_id, c.gang, (SELECT COUNT(*) FROM territories t JOIN players k ON k.user_id=t.owner_id "
+    return await db.one("SELECT c.user_id, COALESCE((SELECT name FROM alliances WHERE cid=c.user_id), c.gang) gang, (SELECT COUNT(*) FROM territories t JOIN players k ON k.user_id=t.owner_id "
                         "WHERE k.commander_id=c.user_id) n FROM players c WHERE c.role='qomondon' AND c.banned=0 AND c.boss=0 "
                         "ORDER BY n DESC LIMIT 1")
 
@@ -190,7 +190,7 @@ async def reset(days=SEASON_DAYS, plan=None) -> tuple:
     await db.set_setting("don_decree_at", 0)
     await game.set_war(False)
     await db.set_setting("war_until", 0)
-    for table in ("members", "attacks", "police", "missions", "invasion", "inv_undo", "market", "sales", "counters", "spies", "invites", "raids", "kisaki_deals", "kisaki_jobs"):
+    for table in ("members", "attacks", "police", "missions", "invasion", "inv_undo", "market", "sales", "counters", "spies", "alliances", "ally_out", "raids", "kisaki_deals", "kisaki_jobs"):
         await db.run(f"DELETE FROM {table}")
     await db.run("DELETE FROM inv_msgs WHERE inv_id>0")           # manfiylari — ketayotgan sovg'a xabarlari
     await db.set_setting("kisaki", "")

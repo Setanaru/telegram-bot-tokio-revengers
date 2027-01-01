@@ -211,8 +211,9 @@ async def cb_ref(cb: CallbackQuery, player):
                      "LEFT JOIN players p ON p.user_id=r.user_id WHERE r.inviter=?", uid)
     await show(cb, f"📨 <b>Do'st taklif qilish</b>\n\nHavolangiz:\n<code>https://t.me/{me.username}?start=r{uid}</code>\n\n"
                    f"🎁 Do'stingiz darrov +{REF_WELCOME} ¥ oladi.\n"
-                   f"🎁 U {REF_LEVEL}-darajaga chiqqach, siz +{REF_REWARD[0]} ¥ va +{REF_REWARD[1]} 🍙 olasiz. Cheklov yo'q: har bir do'st uchun beriladi!\n\n"
-                   f"📊 <b>Natijangiz</b>\n🔗 Havolangizdan kirgan: <b>{r['link']} kishi</b>\n✅ Ro'yxatdan o'tgan: <b>{r['joined']}</b>\n"
+                   f"🎁 U {REF_LEVEL}-darajaga chiqqach, siz +{REF_REWARD[0]} ¥ va +{REF_REWARD[1]} 🍙 olasiz. Cheklov yo'q: har bir do'st uchun beriladi!\n"
+                   + (f"🤝 Ittifoq yaratsangiz, havolangiz bilan kelgan do'st darajasidan qat'i nazar unga qo'shila oladi.\n" if ALLIANCE_ON else "") + "\n"
+                   + f"📊 <b>Natijangiz</b>\n🔗 Havolangizdan kirgan: <b>{r['link']} kishi</b>\n✅ Ro'yxatdan o'tgan: <b>{r['joined']}</b>\n"
                    f"⭐ {REF_LEVEL}-darajaga chiqqan: <b>{r['grown']}</b> (hammasi uchun bonus berilgan)", [[("⚙️ Yana", "more"), BACK]])
 
 

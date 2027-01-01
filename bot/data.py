@@ -151,9 +151,11 @@ HOSPITAL_HOURS = 3
 HEAL_COST = 50
 WORK_MIN, WORK_MAX = 15, 30
 WORK_COOLDOWN = 3600
-# 🤝 Ittifoqlar yopiq. True qilinsa, menyu, reyting, qo'llanma va vazifalari bilan to'liq qaytadi (TR_ALLIANCE=1 ham yoqadi)
-ALLIANCE_ON = os.environ.get("TR_ALLIANCE") == "1"
-COMMANDER_MIN_TERRITORIES = 5
+# 🤝 Ittifoqlar (handlers/alliance.py). TR_ALLIANCE=0 — menyu, reyting, qo'llanma va vazifalari bilan butunlay yopiladi
+ALLIANCE_ON = os.environ.get("TR_ALLIANCE", "1") == "1"
+ALLIANCE_LEVEL = 10               # shu darajadan boshlab ittifoq yaratiladi, undan pastdagilar ochiq ittifoqqa qo'shiladi
+ALLIANCE_PRICE = 5000             # ittifoq yaratish narxi, ¥
+ALLIANCE_BACK_H = 24              # chiqqan yoki chiqarilgan kapitan shu ittifoqqa necha soatdan keyin qayta kira oladi
 ALLIANCE_TAX = 0.05
 
 STATUS_NAMES = {"home": "🏠 uyda", "guard": "🛡 qo'riqda", "attack": "🏍 hujumda",
@@ -265,8 +267,7 @@ SERIOUS_ATTACK = 0.3              # himoya kuchining 30% idan zaif hujum qaytari
 DEFENDED_SHIELD_MIN = 2          # qaytarilgan hujumdan keyingi tinchlik
 COMEBACK_WAIT_H = 24              # hududsiz qolgan to'da shuncha soatdan keyin yangi ko'cha oladi
 COMEBACK_COOLDOWN_H = 72
-CAPTAINS_MAX = 3                  # qo'mondon oladigan eng ko'p kapitan
-INVITE_DAYS, INVITE_AGAIN_MIN = 3, 10   # taklif necha kun kuchda turadi va bir odamga necha daqiqada qayta yuboriladi
+CAPTAINS_MAX = 4                  # qo'mondon oladigan eng ko'p kapitan
 TZ_OFFSET = 5 * 3600              # Toshkent vaqti
 
 # --- Razvedka 🕵️ ----------------------------------------------------------

@@ -59,7 +59,7 @@ async def get_player(uid):
 async def attacker(a):
     """Hujumchi jangda qanday ko'rinsa, shunday: soxta nom bilan kelgan bo'lsa, nomi ham, sardor ismi ham soxta."""
     p = await get_player(a["attacker_id"])
-    return p | {"gang": a["alias"], "name": a["alias"]} if p and a["alias"] else p
+    return p | {"gang": a["alias"], "name": a["alias"], "commander_id": None} if p and a["alias"] else p          # niqobli o'z ittifoqdoshiga ham begona: bir tomonda chiqsa, kimligi bilinib qoladi
 
 
 async def get_player_by_gang(gang):

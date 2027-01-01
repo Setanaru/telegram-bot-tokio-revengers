@@ -608,11 +608,19 @@ CREATE TABLE IF NOT EXISTS kisaki_jobs(
     at INTEGER NOT NULL,
     sent INTEGER NOT NULL DEFAULT 0
 );
-CREATE TABLE IF NOT EXISTS invites(
-    inviter INTEGER NOT NULL,       -- qo'mondon (yoki qo'mondon bo'lmoqchi sardor)
-    user_id INTEGER NOT NULL,       -- kim taklif qilingan
+CREATE TABLE IF NOT EXISTS alliances(
+    cid INTEGER PRIMARY KEY,        -- egasi (qo'mondon)
+    name TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    photo TEXT NOT NULL DEFAULT '', -- Telegram file_id
+    motto TEXT NOT NULL DEFAULT '',
+    open INTEGER NOT NULL DEFAULT 1, -- 1 — istagan yangi sardor qo'shiladi, 0 — faqat egasining do'stlari
+    at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS ally_out(
+    cid INTEGER NOT NULL,           -- qaysi ittifoqdan
+    user_id INTEGER NOT NULL,       -- kim chiqqan yoki chiqarilgan
     at INTEGER NOT NULL,
-    PRIMARY KEY(inviter, user_id)
+    PRIMARY KEY(cid, user_id)
 );
 CREATE TABLE IF NOT EXISTS casino(
     id INTEGER PRIMARY KEY AUTOINCREMENT,

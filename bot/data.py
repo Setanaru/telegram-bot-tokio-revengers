@@ -402,6 +402,17 @@ KIS_BETRAY_MIN = 10               # yangi Don taxtda shuncha o'tiradi
 KIS_TURN = 0.25                   # xiyonatda har sherikning o'z odamlaridan shuncha qismi Kisaki tomonga o'tib, chorrahani qo'riqlaydi
 # bir martalik: 2027-01-01 00:00 dan 20:00 gacha (Toshkent) taxtdagi Kisakiga har soat boshida shuncha odam qo'shiladi (20 marta, jami 200)
 KIS_MORE_AT, KIS_MORE_HOURS, KIS_MORE = 1798743600, 20, {"kaltakchi": 6, "mopedchi": 4}
+# bir martalik: 2027-01-01 14:00–18:00 taxtdagi Kisaki o'rtancha sardorlarni aldaydi, 22:00 gacha hammasi tugaydi (pawns.py)
+PAWN_AT, PAWN_CLOSE, PAWN_END = 1798794000, 1798808400, 1798822800
+PAWN_OFFERS, PAWN_MOST = 10, 5    # nechta odamga yozadi va ko'pi bilan nechtasi kiradi
+PAWN_LAST_MIN = 30                # oxirgi taklif yopilishdan shuncha oldin boradi
+PAWN_ACTIVE_H = 24                # shuncha soat ichida kirganlar orasidan
+PAWN_RANK = (0.15, 0.45)          # kuch bo'yicha o'rni: eng kuchli 15% ham, quyi yarmi ham emas
+PAWN_UNITS = {"mopedchi": 50, "kaltakchi": 20}        # har kaltakchiga bittadan kuchli mototsikl ham
+PAWN_MIN = 10                     # uyda shundan kam Kisaki odami qolsa, buyruq bormaydi
+PAWN_FORCE_MIN, PAWN_IDLE_MIN, PAWN_BETRAY_MIN = 3, 45, 85      # buyruqqa qancha kutadi; taxtga hech kim hujum qilmasa, urush boshidan shuncha daqiqada kuchlilarga yuboradi; qachon aldaydi
+PAWN_FOE_MAX = 2                  # bitta dushmanga ko'pi bilan shuncha zarba
+PAWN_LOCALS = {"bezori": 50}      # sherik egallagan ko'cha egasiz bo'lib, shu mahalliy to'da qo'riqiga o'tadi
 KIS_THRONE_PART, KIS_THRONE_MIN = 0.15, 60      # o'z odamlariga qo'shimcha yig'adigani: shahar odamlarining shuncha ulushicha, kamida shuncha
 
 # --- Mavsum ---------------------------------------------------------------

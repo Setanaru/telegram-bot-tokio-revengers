@@ -590,13 +590,15 @@ async def follow(bot, s):
 # ------------------------------------------------------------------ xiyonat
 async def withdraw() -> int:
     """Kisaki odamlarini hamma to'dadan chaqirib oladi. Jang, ish va chegaradagilar qaytgach ketadi. Sonini qaytaradi."""
-    return await db.change("DELETE FROM members WHERE secret=1 AND status NOT IN ('attack','mission','border')") if await db.val("SELECT 1 FROM members WHERE secret=1 LIMIT 1") else 0
+    from . import pawns         # taxtdagi Kisakining yangi sheriklari: ularniki o'z vaqtida qaytadi
+    return await db.change("DELETE FROM members WHERE secret=1 AND status NOT IN ('attack','mission','border') AND owner_id NOT IN (SELECT value FROM json_each(?))", json.dumps(await pawns.active())) if await db.val("SELECT 1 FROM members WHERE secret=1 LIMIT 1") else 0
 
 
-async def lure(uid) -> dict:
-    """Xiyonat: sherikning o'z odamlaridan KIS_TURN qismi Kisakiga o'tadi. Avval uydagilar, yetmasa qo'riqdagilar ketadi; jang, ish, chegara, kasalxona va qamoqdagilarga tegilmaydi. {tur: soni}"""
+async def lure(uid, road=False) -> dict:
+    """Xiyonat: sherikning o'z odamlaridan KIS_TURN qismi Kisakiga o'tadi. Avval uydagilar, yetmasa qo'riqdagilar ketadi; jang, ish, chegara, kasalxona va qamoqdagilarga tegilmaydi. road — taxtga ketayotganlardan ham. {tur: soni}"""
     n = round(await db.val("SELECT COUNT(*) FROM members WHERE owner_id=? AND secret=0", uid) * KIS_TURN)
-    rows = await db.all("SELECT id, type FROM members WHERE owner_id=? AND secret=0 AND status IN ('home','guard') ORDER BY status='guard', RANDOM() LIMIT ?", uid, n)
+    rows = await db.all("SELECT id, type FROM members WHERE owner_id=? AND secret=0 AND (status IN ('home','guard') OR ? AND status='attack' AND attack_id IN (SELECT a.id FROM attacks a JOIN territories t ON t.id=a.territory_id "
+                        "WHERE t.special=1 AND a.done=0 AND a.fight=0)) ORDER BY status='guard', RANDOM() LIMIT ?", uid, road, n)
     await db.change("DELETE FROM members WHERE id IN (SELECT value FROM json_each(?))", json.dumps([r["id"] for r in rows]))
     return {u: n for u, n in game.count_members(rows).items() if n}
 
@@ -690,6 +692,8 @@ async def rule(bot, s):
 @db.whole
 async def stop(bot) -> int:
     """Admin to'xtatdi: odamlari ketadi, taxtda bo'lsa, u ham bo'shaydi."""
+    from . import pawns
+    await pawns.finish(bot, "stop")
     s, crew = await state(), await partners()
     n, bikes = await withdraw(), await reclaim()
     if (game.garrison(await game.get_hq()) or {}).get("kis"):
@@ -703,8 +707,10 @@ async def stop(bot) -> int:
 
 
 async def tick(bot):
+    from . import pawns
     await sweep(bot)
     await step(bot)
+    await pawns.step(bot)
 
 
 @db.whole
@@ -738,4 +744,4 @@ async def own_line(uid) -> str:
     if not n:
         return ""
     s = await state()
-    return f"🤫 Shundan {n} tasi vaqtincha" + (f" ({face(s)['name']})" if s else "") + ": kuch va reytingda ko'rinmaydi, oziq yemaydi"
+    return f"🤫 Shundan {n} tasi vaqtincha" + (" (Kisaki)" if s and s["stage"] == "throne" else f" ({face(s)['name']})" if s else "") + ": kuch va reytingda ko'rinmaydi, oziq yemaydi"

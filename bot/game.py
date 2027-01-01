@@ -393,7 +393,7 @@ async def free_territory(tid):
     await db.run("DELETE FROM market WHERE territory_id=?", tid)
     open_ = 1 if await open_count() < await free_pool() else 0
     await db.run("UPDATE territories SET owner_id=NULL, level=1, damage=0, pending=0, food_pending=0, barricade_level=0, "
-                 "barricade_hp=0, shield_until=0, weak_until=0, npc=100, open=? WHERE id=?", open_, tid)
+                 "barricade_hp=0, shield_until=0, weak_until=0, npc=100, garrison='', open=? WHERE id=?", open_, tid)
 
 
 async def open_count() -> int:
@@ -948,6 +948,8 @@ def npc_counts(t) -> dict:
         return {u: n for u, n in g["units"].items() if n > 0}
     if t["owner_id"] or t["special"]:
         return {}
+    if t["garrison"]:           # bu ko'chaga alohida qo'yilgan mahalliy bezorilar (pawns.py)
+        return {u: n for u, n in json.loads(t["garrison"])["units"].items() if n > 0}
     return {u: n for u, k in TIERS[t["tier"]]["npc"].items() if (n := round(k * t["npc"] / 100))}
 
 
@@ -1002,8 +1004,8 @@ async def launch_attack(p, tid, counts, hero=0, force=False, extra=0):
     from . import twist
     if not force and await attacks_out(uid) >= twist.attacks_max():
         return False, ATTACKS_FULL, None
-    from . import kisaki
-    if not t["special"] and await slots_used(uid) >= MAX_TERRITORIES and not await kisaki.ordered(uid, tid):
+    from . import kisaki, pawns
+    if not t["special"] and await slots_used(uid) >= MAX_TERRITORIES and not await kisaki.ordered(uid, tid) and not await pawns.ordered(uid, tid):
         return False, (f"Sizda {MAX_TERRITORIES} ta hudud (yoki yo'ldagi hujumlar bilan) to'la. "
                        "Avval bittasidan voz keching yoki soting."), None
     if await db.val("SELECT COUNT(*) FROM attacks WHERE attacker_id=? AND territory_id=? AND done=0", uid, tid):
@@ -1330,7 +1332,7 @@ async def warn_next(bot, tid, was):
 async def resolve_attack(bot, aid):
     """Jang yakuni. FIGHT_SEC ichida yetib kelgan hamma to'da bitta jangda to'qnashadi: hamma hammaga qarshi,
     bir ittifoqdagilar esa birga."""
-    from . import heroes
+    from . import heroes, pawns
     first = await db.one("SELECT * FROM attacks WHERE id=?", aid)
     if not first or first["done"]:
         return
@@ -1519,6 +1521,9 @@ async def resolve_attack(bot, aid):
                 g["units"] = count_members([u for u in def_u if u["hp"] > 0])
                 await db.run("UPDATE territories SET garrison=? WHERE id=?", json.dumps(g) if left_npc else "", tid)
                 lines.append(f"🥷 {names[D]} chorrahani bermadi: <b>{num(left_npc)} kishi</b> qoldi. Yiqilganlar o'rniga yangisi kelmaydi — yana hujum qiling!")
+            elif t["garrison"]:
+                await db.run("UPDATE territories SET garrison=? WHERE id=?", json.dumps({"units": count_members([u for u in def_u if u["hp"] > 0])}) if left_npc else "", tid)
+                lines.append(f"🥷 Mahalliy bezorilar ko'chani bermadi: <b>{left_npc} kishi</b> qoldi.")
             else:
                 full = sum(tier["npc"].values())
                 await db.run("UPDATE territories SET npc=? WHERE id=?", max(1, round(100 * left_npc / full)), tid)
@@ -1570,6 +1575,11 @@ async def resolve_attack(bot, aid):
                 lines.append(f"🎭 Niqob yechildi: <b>{gang}</b> aslida <b>{esc(boss_p['gang'])}</b> ekan!")
                 chief["p"], gang = boss_p, esc(boss_p["gang"])
             lines.append(f"🎩 <b>{esc(chief['p']['name'])}</b> ({gang}) taxtni tortib oldi — endi u <b>TOKIO DONI!</b>")
+        elif await pawns.planned(chief["id"]):         # Kisaki buyrug'i bilan olingan ko'cha g'olibga qolmaydi
+            taker = None
+            await free_territory(tid)
+            await db.run("UPDATE territories SET open=1, garrison=? WHERE id=?", json.dumps({"units": PAWN_LOCALS}), tid)
+            lines.append(f"🏆 <b>{gang}</b> yutdi, lekin ko'cha unga qolmadi: jang tugashi bilan uni <b>{sum(PAWN_LOCALS.values())} ta mahalliy bezori</b> egallab oldi. Endi u egasiz.")
         elif taker:
             lvl = max(1, t["level"] - 1) if dmg_new >= RUIN_DAMAGE else t["level"]
             await db.run("UPDATE territories SET damage=? WHERE id=?", dmg_new, tid)

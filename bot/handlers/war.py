@@ -122,7 +122,7 @@ async def cb_free_streets(cb: CallbackQuery, player):
                      ("▶️" if page < last else "·", f"wf:{tier}:{page + 1}" if page < last else "noop")])
     rows.append([("⬅️ Toifalar", "wf"), BACK])
     text = (f"{x['emoji']} <b>{x['name']} — {len(free)} ta egasiz ko'cha</b>\n{x['about'].capitalize()}, daromad ×{x['mult']}\n\n"
-            + ("🥷 Bu ko'chalarni mahalliy to'da qo'riqlaydi, avval ularni yengish kerak.\n" if x["npc"] else "Qo'riqlanmaydi.\n") + "\n👇 Hujum qilish uchun ko'chani tanlang")
+            + ("🥷 Bu ko'chalarni mahalliy to'da qo'riqlaydi, avval ularni yengish kerak.\n" if x["npc"] else "Qo'riqlanmaydi" + (", faqat 🥷 belgilisida mahalliy to'da bor" if any(game.npc_counts(t) for t in free) else "") + ".\n") + "\n👇 Hujum qilish uchun ko'chani tanlang")
     if not await game.war_enabled():
         text += "\n\n🕊 Hozir urush yopiq — ko'chalarni urush ochilganda egallash mumkin."
     await show(cb, text, rows)

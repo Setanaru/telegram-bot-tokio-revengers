@@ -7,7 +7,7 @@ from aiogram.exceptions import TelegramBadRequest
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery
 
-from .. import db, game, kisaki
+from .. import db, game, kisaki, pawns
 from ..config import ADMIN_IDS
 from ..data import *  # noqa: F401,F403
 from ..ui import alert, cut, grid, kb, show, toast
@@ -33,6 +33,27 @@ async def cb_answer(cb: CallbackQuery, player):
     await kisaki.fade(m.chat.id, m.message_id, KIS_BYE_SEC)
     await db.run("UPDATE kisaki_msgs SET del_at=MIN(del_at, ?) WHERE user_id=? AND offer=1", game.now() + KIS_BYE_SEC, uid)
     await reply(cb, f"{text}\n\n<i>⏳ Bu suhbat {KIS_BYE_SEC // 60} daqiqadan keyin o'chadi.</i>")
+
+
+@router.callback_query(F.data.in_({"kp:yes", "kp:no", "kp:why", "kp:go"}))
+async def cb_pawn(cb: CallbackQuery, player):
+    """Taxtdagi Kisakining «seni Don qilaman» degan taklifi va buyrug'i (pawns.py)."""
+    if not player:
+        return
+    uid, act, m = player["user_id"], cb.data[3:], cb.message
+    if act == "go":
+        text, again = await pawns.go(cb.bot, uid)
+        if again:
+            await alert(cb, re.sub(r"<[^>]+>", "", text.split("\n\n", 1)[-1])[:200])
+            return
+        await kisaki.fade(m.chat.id, m.message_id, KIS_KEEP_MIN * 60)
+        await reply(cb, text)
+        return
+    text, rows = await pawns.answer(cb.bot, uid, act)
+    if not rows:
+        await db.run("UPDATE kisaki_msgs SET offer=0 WHERE user_id=? AND msg_id=?", uid, m.message_id)
+        await kisaki.fade(m.chat.id, m.message_id, KIS_KEEP_MIN * 60)
+    await reply(cb, text, rows or ())
 
 
 @router.callback_query(F.data.startswith("kis:do:"))
@@ -87,7 +108,11 @@ async def view() -> tuple:
     held = game.garrison(await game.get_hq())
     if s["stage"] == "throne" and held:
         text += f"\n\n🎩 {DON_STREET[1]}da: {game.count_str(held['units'])}"
+    if s["stage"] == "throne":
+        text += await pawns.lines()
     rows = {"offer": [[("⏩ Yig'ishni tugatish", "adm_kis:fast")]], "ready": [[("⚔️ Zarbani boshlash", "adm_kis:hit")]], "crowned": [[("🎭 Hozir xiyonat qilsin", "adm_kis:now")]]}.get(s["stage"], [])
+    if (await pawns.state()).get("stage") in ("offer", "war"):
+        rows = [[("♟ Hiylani to'xtatish", "adm_kis:pawn0")]]
     if s["stage"] == "ready":
         text += "\n\n⚔️ Urush " + ("ochiq: zarbani boshlasa bo'ladi." if await game.war_enabled() else "yopiq. Sheriklar Donga faqat urush paytida hujum qiladi: urush ochilsa, reja o'zi boshlanadi.")
     rows = [[("🤝 Kim bilan bitim tuzgan", "adm_kis:who")]] + rows
@@ -153,6 +178,10 @@ async def cb_admin(cb: CallbackQuery, state: FSMContext):
         await show(cb, "🛑 <b>Kisaki hikoyasi to'xtatilsinmi?</b>\n\nBergan odamlari to'dalardan ketadi, pul qoladi. Kisaki taxtda bo'lsa, taxtga eng kuchli faol sardor o'tiradi.",
                    [[("✅ Ha, to'xtatilsin", "adm_kis:off"), ("❌ Yo'q", "adm_kis")]])
         return
+    elif act == "pawn0":
+        n = await pawns.finish(cb.bot, "stop")
+        note = f"♟ To'xtatildi: {n} ta sherikdan odam va mototsikllar qaytarib olindi."
+        await log(cb.from_user.id, "Kisaki: " + note)
     elif act == "off" and s:
         n = await kisaki.stop(cb.bot)
         note = f"🛑 To'xtatildi: {n} kishi qaytarib olindi."

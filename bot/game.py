@@ -12,6 +12,7 @@ from .battle import attack, death_rate, endurance, matchup, side_power, siege, s
 from .data import *  # noqa: F401,F403
 from .msg import group_post, info, notify, war_post  # noqa: F401
 from .progress import add_xp, day_key, track
+from .tune import most
 
 log = logging.getLogger(__name__)
 esc = lambda s: html.escape(str(s), quote=False)
@@ -1002,7 +1003,8 @@ async def attacks_out(uid) -> int:
                         "JOIN attacks a ON a.id=m.attack_id WHERE m.owner_id=? AND m.status='attack' AND a.done=1)", uid, uid)
 
 
-ATTACKS_FULL = f"Birdaniga ko'pi bilan {ATTACKS_MAX} ta hujum yuborsa bo'ladi. Yuborgan odamlaringizdan biri qaytishini kuting."
+def attacks_full() -> str:
+    return f"Birdaniga ko'pi bilan {ATTACKS_MAX} ta hujum yuborsa bo'ladi. Yuborgan odamlaringizdan biri qaytishini kuting."
 
 
 @db.whole
@@ -1020,7 +1022,7 @@ async def launch_attack(p, tid, counts, hero=0, force=False, extra=0):
         return False, reason, None
     from . import twist
     if not force and await attacks_out(uid) >= twist.attacks_max():
-        return False, ATTACKS_FULL, None
+        return False, attacks_full(), None
     from . import kisaki, pawns
     if not t["special"] and await slots_used(uid) >= MAX_TERRITORIES and not await kisaki.ordered(uid, tid) and not await pawns.ordered(uid, tid):
         return False, (f"Sizda {MAX_TERRITORIES} ta hudud (yoki yo'ldagi hujumlar bilan) to'la. "
@@ -1092,7 +1094,7 @@ LOST = ContextVar("lost", default=None)       # bosqin yozuvi: kim halok bo'ldi 
 
 
 @db.whole
-async def handle_wounded(units_down, fatal, rate=DEATH_BASE):
+async def handle_wounded(units_down, fatal, rate):
     """Yiqilganlar taqdiri: rate qismi joyida halok bo'ladi, qolgani palataga yotadi,
     palata yetmasa o'ladi (fatal) yoki to'dadan ketadi. {owner: (halok, kasalxonaga, ketdi)}"""
     by_owner = {}
@@ -1147,9 +1149,10 @@ async def season_no() -> int:
 async def make_room(bot, uid, keep=0):
     """Don hududi ham 5 talik chegaraga kiradi: joy bo'lmasa, eng kam daromadli ko'cha egasiz qoladi."""
     ts = [t for t in await territories_of(uid) if not t["special"] and t["id"] != keep]
-    extra = await db.val("SELECT COUNT(*) FROM territories WHERE owner_id=? AND id!=?", uid, keep) - (MAX_TERRITORIES - 1)
-    if extra <= 0:
+    have = await db.val("SELECT COUNT(*) FROM territories WHERE owner_id=? AND id!=?", uid, keep)
+    if have < MAX_TERRITORIES:
         return []
+    extra = max(1, have - most("MAX_TERRITORIES") + 1)          # chegara kamaytirilgan bo'lsa, eskidan ko'pi borning faqat bittasi ketadi
     ts.sort(key=lambda t: LEVEL_INCOME[t["level"]] * TIERS[t["tier"]]["mult"])
     for t in ts[:extra]:
         y, f = await grab_income(t)

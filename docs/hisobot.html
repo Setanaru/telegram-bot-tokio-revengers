@@ -47,12 +47,17 @@
 "use strict";
 /* Ro'yxatni bot tayyorlaydi, sahifa faqat ko'rsatadi. Bekor qilish bosilsa, bosh admin chatga qaytadi va ishni bot bajaradi (bot/acts.py).
    KINDS bot/acts.py dagi bilan bir xil bo'lishi kerak. */
-const KINDS = {"quiz": ["🧠", "Quiz boshladi"], "stop": ["⏹", "Quizni to'xtatdi"], "topic": ["📚", "Quiz mavzusini o'zgartirdi"], "promo": ["🎟", "Promokod ochdi"], "ban": ["🚫", "Blokladi"], "free": ["✅", "Blokdan chiqardi"], "inv": ["🚨", "Bosqin boshladi"], "now": ["⚔️", "Jangni erta boshladi"], "off": ["❌", "Bosqinni bekor qildi"], "old": ["📄", "Oldingi ish"]};
+const KINDS = {"quiz": ["🧠", "Quiz boshladi"], "stop": ["⏹", "Quizni to'xtatdi"], "topic": ["📚", "Quiz mavzusini o'zgartirdi"], "promo": ["🎟", "Promokod ochdi"], "ban": ["🚫", "Blokladi"], "free": ["✅", "Blokdan chiqardi"], "inv": ["🚨", "Bosqin boshladi"], "now": ["⚔️", "Jangni erta boshladi"], "off": ["❌", "Bosqinni bekor qildi"], "old": ["📄", "Oldingi ish"], "war": ["⚔️", "Urush"], "sched": ["🗓", "Urush jadvali"], "x2": ["💥", "x2 daromad"], "raid": ["🥷", "Bezorilar"], "uch": ["🚶", "Uchlik"], "night": ["🎬", "Kecha"], "tb": ["🌩", "Kulfat"], "fest": ["🏮", "Festival"], "cz": ["🎰", "Kazino"], "ask": ["✍️", "Quiz savoli"], "news": ["📰", "Kanal posti"], "mail": ["📢", "Xabar"], "sale": ["🏷", "Chegirma"], "gw": ["🎮", "O'yinli sovg'a"], "mod": ["🧹", "O'chirdi"], "gift": ["🎁", "Sovg'a berdi"], "land": ["🏙", "Ko'chalar"], "pay": ["💳", "To'lov"]};
 /* bekor qilish turi: [tugma, tasdiqlash savoli] */
 const ASK = {
   ban: ["Blokdan chiqarish", "O'yinchi yana o'ynay oladi. Chiqarilsinmi?"], free: ["Qayta bloklash", "O'yinchi yana bloklanadi. Bloklansinmi?"],
   promo: ["Kodni to'xtatish", "Kodni endi hech kim ishlata olmaydi. Olib bo'lganlarning puli o'zida qoladi."], inv: ["Bosqinni bekor qilish", "Yo'ldagi bosqin to'xtaydi, chegaradagilar uyiga qaytadi."],
-  quiz: ["Quizni to'xtatish", "Quiz shu yerda tugaydi, berilgan javoblar bo'yicha mukofot chiqadi."], topic: ["Avvalgisiga qaytarish", "Quiz mavzulari shu o'zgarishdan oldingi holatiga qaytadi."] };
+  quiz: ["Quizni to'xtatish", "Quiz shu yerda tugaydi, berilgan javoblar bo'yicha mukofot chiqadi."], topic: ["Avvalgisiga qaytarish", "Quiz mavzulari shu o'zgarishdan oldingi holatiga qaytadi."],
+  war: ["Urushni to'xtatish", "Urush hozir tugaydi va yakuni e'lon qilinadi."], x2: ["x2 ni to'xtatish", "Daromad oddiy holatiga qaytadi, to'plangani o'zida qoladi."],
+  raid: ["Bezorilarni qaytarish", "Hali jang qilmagan hamma guruh orqaga qaytadi."], uch: ["Uchlikni chiqarish", "Uchlik shahardan ketadi."], night: ["Kechani to'xtatish", "Kecha tugaydi, mukofot berilmaydi."],
+  tb: ["Kulfatni to'xtatish", "Hech kimga zarar yetmaydi."], sale: ["Chegirmani to'xtatish", "Packlar asl narxiga qaytadi."], gw: ["Sovg'ani tugatish", "Sovg'a tugaydi, olib bo'lganlarniki o'zida qoladi."],
+  mod: ["Qaytarib qo'yish", "O'chirilgani egasiga qaytadi."], gift: ["Qaytarib olish", "Berilgani qaytarib olinadi. Sarflab bo'lingani olinmaydi, o'yinchiga xabar boradi."] };
+const PLAIN = ["Bekor qilish", "Avvalgi holatiga qaytadi. Bekor qilinsinmi?"];
 const TAKE = { promo: ["Bonusni qaytarib olish", "Kod to'xtaydi va bonus uni olgan hammadan qaytarib olinadi. Sarflab bo'lingani olinmaydi. Ularga xabar boradi."],
   quiz: ["Mukofotni qaytarib olish", "Yutganlardan quiz mukofoti qaytarib olinadi. Sarflab bo'lingani olinmaydi. Ularga xabar boradi."] };
 const tg = window.Telegram && window.Telegram.WebApp, $ = id => document.getElementById(id), q = new URLSearchParams(location.search);
@@ -74,7 +79,7 @@ function row([id, w, kind, min, undone, can, name, note]) {
   if (who < 0 && T[1].length > 1) t.append(el("small", T[1][w]));
   if (note) t.append(el("small", note));
   if (undone && undone < 4) t.append(el("small", ["", kind === "promo" ? "To'xtatilgan" : "Bekor qilingan", "Bekor qilingan, bonus qaytarib olingan", "O'tgan mavsumda"][undone], "done"));
-  const ways = []; if (can & 1 && ASK[kind]) ways.push(["u", ...ASK[kind]]); if (can & 2 && TAKE[kind]) ways.push(["t", ...TAKE[kind]]);
+  const ways = []; if (can & 1) ways.push(["u", ...(ASK[kind] || PLAIN)]); if (can & 2 && TAKE[kind]) ways.push(["t", ...TAKE[kind]]);
   if (can & 4) ways.push(["u", "Bekor qilish", "Bosqin tugagan. Botda nimalar qaytishini ko'rib, keyin tasdiqlaysiz."]);
   if (ways.length) {
     const box = el("div", "", "act"), sel = ways.find(x => open === id + x[0]); li.append(box);

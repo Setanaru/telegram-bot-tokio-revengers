@@ -92,9 +92,11 @@ Zipda `.env` va `tokyo.db` yo'q, shuning uchun ustidan ochsangiz ham sozlama va 
 | `bot/handlers/vip.py` | 💎 VIP do'kon: kartaga to'lov, chek, admin tasdig'i, kunlik VIP sovg'a, /paysupport |
 | `bot/handlers/alliance.py` | Ittifoq: yaratish, qo'shilish, sozlash, chiqish, xiyonat |
 | `bot/watch.py`, `bot/handlers/live.py` | 📡 Real-time view game: kuzatuv, signallar, avto-tuzatish |
-| `bot/handlers/admin.py` | Admin panel (`/admin`) |
+| `bot/handlers/admin.py`, `people.py`, `promos.py`, `orders.py`, `unions.py` | Admin panel (`/admin`): bosh sahifa va voqealar; o'yinchi kartasi va berish; promokodlar; to'lovlar; ittifoqlar |
+| `bot/bans.py`, `bot/handlers/bans.py` | ⛔ Bloklash: sababi, muddati (o'zi ochiladi) va bloklanganlar ro'yxati |
+| `bot/tune.py`, `bot/handlers/rules.py` | 🎛 Qoidalar va qiyinlik: asosiy sonlarni admin paneldan o'zgartirish (`RULES`), standart qiyinlik `HARD` |
 | `bot/acts.py`, `docs/hisobot.html` | 📱 Yordamchilar ishlarining hisoboti (mini ilova) va har birini bekor qilish |
-| `bot/staff.py`, `bot/handlers/staff.py` | 👮 Yordamchi adminlar: quiz (faqat rasmiy guruhda), promokod (`PROMO_HELPER*` chegarasi bilan), bloklash va bosqin vazifalari |
+| `bot/staff.py`, `bot/sure.py`, `bot/handlers/staff.py` | 👮 Yordamchi adminlar: 23 ta vazifa (`ROLES`), har biri «o'zi bajaradi» yoki «ruxsat bilan» (`sure.py` so'rovni bosh adminga olib keladi) |
 
 ## O'yin qoidalari (qisqacha)
 
@@ -222,9 +224,13 @@ Bosh sahifada holat, urush tugmasi va 6 ta bo'lim bor: ⚔️ Voqealar, 👥 O'y
 
 - **Urush**: 1/2/3 soatlik (o'zi tugaydi) yoki cheksiz; «🗓 Urush jadvali» — haftaning har kuniga alohida vaqt va davomiylik, bir martalik urushlar ham (`bot/warplan.py`). Tugaganda guruhga hisobot.
 - Kanaldagi har bir post ostida bot havolasi turadi (`BOT_LINK`, `bot/config.py`).
-- **Voqealar**: 💥 x2 daromad (2/6/24 soat), 🚨 bosqin nazorati (dushman soni, turi, mototsikli, vaqti va oqibatlarini tanlash, yo'ldagisini yoki bo'lib o'tgan oxirgi 3 tasidan istaganini bekor qilish: zarar qaytadi, mukofot (pul, obro') olib qo'yiladi, kitobdagi boblari va 2 kunlik xabarlari o'chadi — `tokyo.db.undo` bekor qilishdan oldingi nusxa), 🎁 hammaga sovg'a, 🎟 promokod — kanalga tugma bilan avtomatik chiqadi (`/promos`, `/delpromo KOD`).
+- **Voqealar**: 💥 x2 daromad (2/6/24 soat), 🚨 bosqin nazorati (dushman soni, turi, mototsikli, vaqti va oqibatlarini tanlash, yo'ldagisini yoki bo'lib o'tgan oxirgi 3 tasidan istaganini bekor qilish: zarar qaytadi, mukofot (pul, obro') olib qo'yiladi, kitobdagi boblari va 2 kunlik xabarlari o'chadi — `tokyo.db.undo` bekor qilishdan oldingi nusxa), 🎁 hammaga sovg'a (kimga va qanchaligini ko'rib, tasdiqlaysiz), 🎟 promokod — kanalga tugma bilan avtomatik chiqadi (`/promos`, `/delpromo KOD`).
 - **📢 Xabar** — istalgan turdagi pochta (matn, rasm, video, fayl, ovoz, stiker, albom, so'rovnoma) havolali va o'yin tugmalari bilan; kimga borishi tanlanadi, kanal va guruhga ham chiqarsa bo'ladi (`bot/handlers/mail.py`).
-- **O'yinchi kartasi**: qidirish, pul/oziq berish-olish, ko'cha, VIP, xabar yozish, bloklash.
+- **O'yinchi kartasi**: pul, oziq, odam, pack va ko'cha berish-olish, hududlari, tarixi, taklif qilganlari, ittifoqi, xabar yozish, pasaytirish, bloklash.
+- **⛔ Bloklanganlar** — kim, qachon, kim tomonidan, nima uchun va qachongacha bloklangani; qidirish, sabab bo'yicha saralash, blokdan chiqarish. Muddatli blok (1–30 kun) o'zi ochiladi (`bot/bans.py`).
+- **🤝 Ittifoqlar** — hamma ittifoq, a'zolari va kuchi; a'zoni chiqarish, egalikni o'tkazish, rasm va shiorini o'chirish, tarqatish.
+- **🎛 Qoidalar va qiyinlik** (⚙️ Sozlamalar ichida) — umumiy qiyinlik (Oson 70% … Dahshat 200%, standart 130%) va 50 ga yaqin qoida: daromad, narxlar, mototsikl va mashg'ulot, limitlar, urush, ittifoq, packlar, yordamchilar chegarasi. O'zgarish darrov hamma joyga (qo'llanma va quizga ham) tushadi, «↩️ Asliga» qaytaradi.
+- **👮 Yordamchi adminlar** — har biriga 23 ta vazifadan keraklisini berasiz: ✅ o'zi bajaradi yoki 🙋 avval sizdan ruxsat so'raydi. Tayyor to'plamlar ham bor. Hamma ishi 📱 hisobotda turadi va bittadan bekor qilinadi.
 - **🏙 Egasizlar** — egasiz ko'chalar soni (0–150) va **🏮 Festival** (yoqish/o'chirish, qayta e'lon).
 - **🤖 AI yordamchi (ixtiyoriy)** — `GEMINI_API_KEY` yozilsa, admin botga shaxsiy chatda `/ai` bilan savol beradi, `/aiexit` bilan chiqadi. Fon tekshiruvi yangi xatolarni adminga xabar qiladi. Modelga token, email, karta, ID va o'yinchi ismlari yuborilmaydi. Bepul limit: `AI_DAILY_LIMIT`.
 - **🥷 Bezorilar** — mayda bezorilar yuborish: necha kishi va nechta guruh ekanini tanlaysiz. Kuchli to'dalarning ko'chasiga boradi; 4 soat haydalmasa, ko'cha egasiz qoladi (`ROAM_*` sozlamalari).
@@ -233,7 +239,7 @@ Bosh sahifada holat, urush tugmasi va 6 ta bo'lim bor: ⚔️ Voqealar, 👥 O'y
 - **📢 Obuna** — majburiy obuna: kanal va guruhni `.env` siz ulash: botni admin qilib qo'shing yoki `@nomi` ni yozing (yopiq guruhda `/ulash`).
 - **📊 Statistika** — bugun kechaga nisbatan, xulosa va 5 sahifa: umumiy, o'yinchilar, o'yin, o'yin puli, savdo (`bot/handlers/stats.py`).
 - **💾 Baza** — nusxasi faqat admin shaxsiy chatiga keladi; server ham har kuni `tokyo.db.backup` ni yangilaydi.
-- **📜 Tarix** — qaysi admin nima qilgani. **🔧 Texnik** — botni vaqtincha yopish.
+- **📜 Jurnal** — qaysi admin nima qilgani, admin bo'yicha saralanadi. Xavfli tugmalar avval «❓ Rostdanmi?» deb so'raydi. **🔧 Texnik** — botni vaqtincha yopish.
 - **👥 O'yinchilar → 📨 Takliflar** — kim nechta do'st taklif qilgani, do'stlarining darajasi, faol (oxirgi `REF_ACTIVE_DAYS` = 3 kunda o'ynagan) va nofaollari.
 - **📡 Kuzatuv → 📖 Kitob → 📸 Sardorlar rasmi** — komiks uchun yuborilgan rasmlar: ko'rib chiqish, odobsizini o'chirish, rasm qo'ymaganlardan qayta so'rash. Rasm darrov komiksga tushadi, admin esa keyin ko'radi.
 - **📡 Kuzatuv → 📖 Kitob** — shu paytgacha yozilgan komiks-kitobni butunlay yoki bitta bobini PDF qilib yuklash. Mavsum tugaganda kitob guruh, kanal va hamma o'yinchiga o'zi yuboriladi (keyin shu yerdan qayta yuborsa ham bo'ladi). Bo'lib o'tgan hamma bosqin kitobga kiradi (bekor qilingani kirmaydi), kitobdan oldingilari bazadagi izlardan tiklanadi. Niqobli to'da soxta nomi bilan yoziladi.

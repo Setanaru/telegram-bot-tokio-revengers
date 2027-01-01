@@ -90,6 +90,12 @@ def alt_on(plan) -> list:
     return [s for s, d in times({"w": {}, "once": [], "alt": a}) if s > game.now()][:3] if a else []
 
 
+def on_day(plan, day) -> bool:
+    """Shu kuni (date) urush rejalashtirilganmi."""
+    a = plan.get("alt")
+    return str(day.weekday()) in plan["w"] or bool(a) and (n := (day - date.fromisoformat(a[0])).days) >= 0 and n % 2 == 0 or any(local(s).date() == day for s, _ in plan["once"])
+
+
 def dur(m) -> str:
     h, m = divmod(m, 60)
     return " ".join(x for x in (f"{h} soat" if h else "", f"{m} daqiqa" if m else "") if x)

@@ -189,7 +189,7 @@ async def cb_race(cb: CallbackQuery, player):
     p = await game.get_player(player["user_id"])
     used, bike = await progress.today(p["user_id"], "race"), await best_bike(p)
     text = ("🏁 <b>TUNGI POYGA</b>\n\nTo'rt chavandoz, uch bosqich. Har bosqichda tezlikni o'zingiz tanlaysiz.\n\n"
-            f"🏍 Mototsiklingiz: {BIKES[bike]['name'] if bike else 'yo`q — mahalladan ijaraga olasiz (sekinroq)'}\n"
+            f"🏍 Mototsiklingiz: {BIKES[bike]['name'] if bike else '''yo'q — mahalladan ijaraga olasiz (sekinroq)'''}\n"
             f"🎟 Bugun: {used}/{RACE_DAILY}, qatnashish {RACE_FEE} ¥\n"
             f"🥇 {RACE_PRIZES[0]} ¥   🥈 {RACE_PRIZES[1]} ¥   🥉 {RACE_PRIZES[2]} ¥\n💴 Pulingiz: {money(p['yuan'])}")
     await show(cb, text, ([[("🏁 Startga!", "rc:start")]] if used < RACE_DAILY else [[(f"Ertaga yana {RACE_DAILY} ta poyga", "noop")]]) + [[("🌃 Ko'cha", "street"), BACK]])

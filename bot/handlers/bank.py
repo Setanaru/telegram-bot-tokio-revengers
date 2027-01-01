@@ -114,8 +114,8 @@ async def view(uid, sec=""):
         return text, [[(f"📈 {d} kunga", f"bk:dp{d}:?") for d in DEPOSITS], [HOME, BACK]]
     text = (f"🏦 <b>BANK VA OMBOR</b>\n\n💴 Qo'lda: {money(p['yuan'])}   {food_str(p['food'])}\n"
             f"🔐 Safeda: <b>{money(p['safe'])}</b>\n📦 Omborda: <b>{food_str(p['stock'])}</b>\n"
-            f"📈 Omonat: {money(dep['due']) + (' — tayyor ✅' if dep['until'] <= ts else ' — ' + left(dep['until'] - ts) + ' qoldi') if dep else 'yo`q'}\n"
-            f"💳 Qarz: {money(loan['due']) if loan else 'yo`q'}")
+            f"📈 Omonat: {money(dep['due']) + (' — tayyor ✅' if dep['until'] <= ts else ' — ' + left(dep['until'] - ts) + ' qoldi') if dep else '''yo'q'''}\n"
+            f"💳 Qarz: {money(loan['due']) if loan else '''yo'q'''}")
     return text, grid([("🔐 Safe", "bk:s"), ("📦 Ombor", "bk:f"), ("💳 Kredit", "bk:l"), ("📈 Omonat", "bk:d"), BACK])
 
 

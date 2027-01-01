@@ -6,17 +6,16 @@ from aiogram import F, Router
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 
-from .. import db, discount, game
+from .. import db, discount, game, staff
 from .. import msg as msg_
-from ..config import ADMIN_IDS
+from ..acts import log
 from ..data import *  # noqa: F401,F403
 from ..ui import Admin, alert, grid, kb, show
-from .admin import log
 from .vip import som
 
 router = Router()
-router.message.filter(F.from_user.id.in_(ADMIN_IDS))
-router.callback_query.filter(F.from_user.id.in_(ADMIN_IDS))
+router.message.filter(staff.Allowed())
+router.callback_query.filter(staff.Allowed())
 esc = lambda s: html.escape(str(s), quote=False)
 BACK_ADM = [("🛠 Admin panel", "adm")]
 
@@ -62,7 +61,7 @@ async def cb_discount(cb: CallbackQuery, state: FSMContext):
     if act == "stop":
         if on:
             await discount.stop()
-            await log(cb.from_user.id, f"Chegirma to'xtatildi (−{on['pct']}%)")
+            await log(cb.from_user.id, f"Chegirma to'xtatildi (−{on['pct']}%)", "sale", "", f"−{on['pct']}% to'xtatdi")
         await show(cb, *await view())
         return
     if act and on:          # eski xabardagi tugma: ikki marta yoqilib, ikki marta e'lon ketmasin
@@ -85,7 +84,7 @@ async def cb_discount(cb: CallbackQuery, state: FSMContext):
             await alert(cb, "Kamida bitta packni tanlang.")
             return
         now_on = await discount.start(d["pct"], d["days"], d["name"], d["packs"])
-        await log(cb.from_user.id, f"Chegirma yoqildi: −{d['pct']}%, {d['days']} kun, {len(d['packs'])} ta pack")
+        await log(cb.from_user.id, f"Chegirma yoqildi: −{d['pct']}%, {d['days']} kun, {len(d['packs'])} ta pack", "sale", now_on["until"], f"−{d['pct']}%, {d['days']} kun")
         if arg == "1":
             text = announce_text(now_on)
             await msg_.group_post(cb.bot, text)

@@ -29,7 +29,7 @@ async def cb_subs(cb: CallbackQuery, state: FSMContext):
         ok = await chats.is_admin(cb.bot, c["id"])
         lines.append(f"{chats.NAMES[k]}: <b>{esc(c['title'] or c['id'])}</b>\n"
                      f"    {'✅ bot admin' if ok else '❌ bot admin emas — obunani tekshira olmaydi!'}\n"
-                     f"    {'🔗 ' + esc(c['url']) if c['url'] else '❌ havola yo`q — tugma chiqmaydi'}")
+                     f"    {'🔗 ' + esc(c['url']) if c['url'] else '''❌ havola yo'q — tugma chiqmaydi'''}")
         off.append((f"❌ {'Kanalni' if k == 'channel' else 'Guruhni'} uzish", f"adm_unsub:{k}"))
     lines.append("\n<b>Qanday ulanadi:</b>\n"
                  "1. Botni kanalga (yoki guruhga) <b>admin</b> qilib qo'shing — bot o'zi tanib, ulashni taklif qiladi.\n"

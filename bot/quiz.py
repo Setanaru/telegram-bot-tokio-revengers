@@ -9,7 +9,7 @@ from contextlib import suppress
 from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError, TelegramRetryAfter
 from aiogram.methods import SendPoll
 
-from . import db, game, msg, quiz_data
+from . import db, game, msg, quiz_data, tune
 from .chats import CHATS
 from .data import *  # noqa: F401,F403
 from .progress import track
@@ -33,6 +33,7 @@ async def topics() -> dict:
     """kalit: (nomi, savollar, tanlanganmi)"""
     raw = await db.get_setting("quiz_topics")
     on = set(json.loads(raw)) if raw else None
+    tune.fresh()
     every = quiz_data.TOPICS | {"own": ("✍️ O'z savollarim", await own())}
     return {k: (t, qs, on is None or k in on) for k, (t, qs) in every.items() if qs}
 

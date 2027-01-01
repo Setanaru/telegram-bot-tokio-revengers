@@ -8,14 +8,14 @@ from aiogram.exceptions import TelegramRetryAfter
 from aiogram.filters import Command
 from aiogram.types import CallbackQuery, Message
 
-from .. import db, game, watch
-from ..config import ADMIN_IDS
+from .. import db, game, staff, watch
+from ..acts import log
 from ..progress import level_of, local
 from ..ui import alert, cut, grid, homeward, kb, show, toast
 
 router = Router()
-router.message.filter(F.from_user.id.in_(ADMIN_IDS), F.chat.type == "private")
-router.callback_query.filter(F.from_user.id.in_(ADMIN_IDS))
+router.message.filter(staff.Allowed(), F.chat.type == "private")
+router.callback_query.filter(staff.Allowed())
 esc, money, num = lambda s: html.escape(str(s), quote=False), game.money, game.num
 REFRESH_SEC, REFRESH_N = 5, 60         # 5 soniyada bir, 5 daqiqa davomida
 HOME = [("📡 Jonli kuzatuv", "rt"), ("🛠 Admin panel", "adm")]
@@ -30,10 +30,6 @@ def clock(ts) -> str:
 
 def signed(n) -> str:
     return ("+" if n >= 0 else "−") + money(abs(n))
-
-
-async def log(admin_id, text):
-    await db.run("INSERT INTO admin_log(admin_id, text, created) VALUES(?,?,?)", admin_id, text, game.now())
 
 
 async def gangs(ids) -> dict:
@@ -361,9 +357,9 @@ async def cb_settings(cb: CallbackQuery):
         await log(cb.from_user.id, f"Kuzatuv sozlamasi «{key}» o'zgartirildi")
     auto, push = [await db.get_setting(f"rt_{k}", "1") == "1" for k in ("auto", "push")]
     await show(cb, "⚙️ <b>Kuzatuv sozlamasi</b>\n\n"
-               f"🤖 <b>Avto-tuzatish: {'yoniq' if auto else 'o`chiq'}</b>\nMukofot o'yin qoidasidan ko'p olinsa (masalan, kunlik sovg'a bir kunda bir necha marta), "
+               f"🤖 <b>Avto-tuzatish: {'yoniq' if auto else '''o'chiq'''}</b>\nMukofot o'yin qoidasidan ko'p olinsa (masalan, kunlik sovg'a bir kunda bir necha marta), "
                f"bot ortiqchasini qaytarib oladi va o'sha bo'limni o'yinchiga {watch.LOCK_H} soat yopadi. O'chiq bo'lsa — faqat sizga xabar beradi.\n\n"
-               f"🔔 <b>Xabarnoma: {'yoniq' if push else 'o`chiq'}</b>\nYangi signal darrov shaxsiy chatingizga keladi. Bir xil muammo bir marta aytiladi.",
+               f"🔔 <b>Xabarnoma: {'yoniq' if push else '''o'chiq'''}</b>\nYangi signal darrov shaxsiy chatingizga keladi. Bir xil muammo bir marta aytiladi.",
                [[("🤖 Avto-tuzatishni " + ("o'chirish" if auto else "yoqish"), "rt:s:auto")],
                 [("🔔 Xabarnomani " + ("o'chirish" if push else "yoqish"), "rt:s:push")], HOME])
 

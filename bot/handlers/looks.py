@@ -1,5 +1,6 @@
 """🎨 Profil bezagi: rasm/video, unvon, nom almashtirish; admin uchun premium emoji va profil belgilari."""
 import html
+import json
 import logging
 import re
 import sqlite3
@@ -9,8 +10,9 @@ from aiogram import F, Router
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 
-from .. import book, db, game, premium
+from .. import book, db, game, premium, staff
 from .. import msg as msg_
+from ..acts import log as write
 from ..config import ADMIN_IDS
 from ..data import *  # noqa: F401,F403
 from ..ui import BACK, Admin, Player, alert, grid, kb, show, toast
@@ -91,7 +93,7 @@ async def msg_media(msg: Message, player, state: FSMContext):
     uid = player["user_id"]
     await db.run("UPDATE players SET media_type=?, media_id=? WHERE user_id=?", kind, f.file_id, uid)
     await msg.answer("✅ Profilingiz bezatildi! Guruhda /status yozib ko'ring.", reply_markup=kb([[("👤 Profil", "profile"), BACK]]))
-    for a in ADMIN_IDS:          # tartib uchun: admin ko'radi va kerak bo'lsa o'chiradi
+    for a in staff.crew("mod"):          # tartib uchun: admin ko'radi va kerak bo'lsa o'chiradi
         if a != uid:
             with suppress(Exception):
                 await getattr(msg.bot, "send_" + kind)(a, f.file_id, caption=f"🖼 <b>{esc(player['gang'])}</b> ({esc(player['name'])}) profiliga shuni qo'ydi.",
@@ -110,10 +112,12 @@ async def cb_media_remove(cb: CallbackQuery, player, state: FSMContext):
     await cb_profile(cb, player, state)
 
 
-@router.callback_query(is_admin, F.data.startswith("pmdel:"))
+@router.callback_query(staff.Can("mod"), F.data.regexp(r"^pmdel:\d{1,15}$"))
 async def cb_media_moderate(cb: CallbackQuery):
     uid = int(cb.data[6:])
+    p = await game.get_player(uid)
     if await db.change("UPDATE players SET media_type='', media_id='' WHERE user_id=? AND media_id!=''", uid):
+        await write(cb.from_user.id, f"{p['gang']}: profilidagi rasm yoki video o'chirildi", "mod", f"media:{uid}", f"{p['gang']}: rasm", info=json.dumps({"media_type": p["media_type"], "media_id": p["media_id"]}))
         await game.notify(cb.bot, uid, "🗑 Admin profilingizdagi rasm/videoni o'chirdi. Iltimos, odobli rasm qo'ying.")
     await toast(cb, "O'chirildi.")
     with suppress(Exception):
@@ -179,7 +183,7 @@ async def msg_motto(msg: Message, player, state: FSMContext):
     await state.clear()
     await db.run("UPDATE players SET motto=? WHERE user_id=?", new, p["user_id"])
     await msg.answer(f"✅ Shioringiz tayyor:\n{game.motto(p | {'motto': new})}\n\nGuruhda /status yozib ko'ring.", reply_markup=kb([[("👤 Profil", "profile"), BACK]]))
-    for a in ADMIN_IDS:          # tartib uchun: admin ko'radi va kerak bo'lsa o'chiradi
+    for a in staff.crew("mod"):          # tartib uchun: admin ko'radi va kerak bo'lsa o'chiradi
         if a != p["user_id"] and new != p["motto"]:
             await game.notify(msg.bot, a, f"🗣 <b>{esc(p['gang'])}</b> ({esc(p['name'])}) yangi shior yozdi:\n<blockquote>{esc(new)}</blockquote>",
                               kb([[("🗑 O'chirish", f"mottodel:{p['user_id']}"), ("👤 Kartasi", f"ap:{p['user_id']}:view")]]))
@@ -192,10 +196,12 @@ async def cb_motto_remove(cb: CallbackQuery, player, state: FSMContext):
     await cb_motto(cb, player, state)
 
 
-@router.callback_query(is_admin, F.data.regexp(r"^mottodel:\d+$"))
+@router.callback_query(staff.Can("mod"), F.data.regexp(r"^mottodel:\d{1,15}$"))
 async def cb_motto_moderate(cb: CallbackQuery):
     uid = int(cb.data[9:])
+    p = await game.get_player(uid)
     if await db.change("UPDATE players SET motto='' WHERE user_id=? AND motto!=''", uid):
+        await write(cb.from_user.id, f"{p['gang']}: shiori o'chirildi — {p['motto']}", "mod", f"motto:{uid}", f"{p['gang']}: shior", info=json.dumps({"motto": p["motto"]}, ensure_ascii=False))
         await game.notify(cb.bot, uid, "🗑 Admin shioringizni o'chirdi. Iltimos, odobli shior yozing.")
     await show(cb, "🗑 Shior o'chirildi.", [[("👤 Kartasi", f"ap:{uid}:view"), ("🛠 Admin panel", "adm")]])
 
@@ -263,7 +269,7 @@ async def msg_rename(msg: Message, player, state: FSMContext):
     if what == "gang":
         await book.renamed(p["user_id"], p["gang"], new)
         await msg_.group_post(msg.bot, f"✏️ <b>{esc(p['gang'])}</b> to'dasi endi <b>{esc(new)}</b> deb ataladi.", minor=True)
-    await msg.answer(f"✅ {'To`dangiz' if what == 'gang' else 'Ismingiz'} endi <b>{esc(new)}</b>!", reply_markup=kb([[("👤 Profil", "profile"), BACK]]))
+    await msg.answer(f"✅ {'''To'dangiz''' if what == 'gang' else 'Ismingiz'} endi <b>{esc(new)}</b>!", reply_markup=kb([[("👤 Profil", "profile"), BACK]]))
 
 
 # ------------------------------------------------------------------ admin: premium emoji
@@ -276,7 +282,7 @@ async def cb_premium(cb: CallbackQuery, state: FSMContext):
     have = " ".join(list(premium.MAP)[:60])
     miss = " ".join(e for e in MAIN if e not in premium.MAP)
     seen = lambda k: {True: "✅ premium", False: "❌ Telegram oddiyga aylantirdi"}.get(premium.SEEN.get(k), "hali xabar chiqmadi")
-    await show(cb, f"✨ <b>Premium emoji</b> — {len(premium.MAP)} ta\n{have or 'hali qo`shilmagan'}\n\n"
+    await show(cb, f"✨ <b>Premium emoji</b> — {len(premium.MAP)} ta\n{have or '''hali qo'shilmagan'''}\n\n"
                    "Qo'shilgan emoji VIP o'yinchilarning butun botida va botning kanal, guruhdagi xabarlarida chiqadi. "
                    f"Oddiy a'zolar /status, /top va botda oddiysini ko'radi.\n\n💬 Guruh: {seen('group')}\n📢 Kanal: {seen('channel')}\n\n<b>Qo'shish — shu yerga yuboring:</b>\n"
                    "• premium emojilarning o'zini (nechta bo'lsa ham), yoki\n"
@@ -366,7 +372,7 @@ async def msg_premium(msg: Message):
 async def cb_badges(cb: CallbackQuery, state: FSMContext):
     await state.set_state(Admin.badge)
     text, rows = premium.badge_grid("adm_bdx:", "adm_badge:", int(cb.data.partition(":")[2] or 0) if cb.data.startswith("adm_badge") else 0)
-    await show(cb, f"🎭 <b>Profil belgilari</b> — {len(premium.BADGES)} ta\n\n{text or 'Ro`yxat bo`sh: VIP o`yinchilarda faqat 👑 chiqadi.'}\n\n"
+    await show(cb, f"🎭 <b>Profil belgilari</b> — {len(premium.BADGES)} ta\n\n{text or '''Ro'yxat bo'sh: VIP o'yinchilarda faqat 👑 chiqadi.'''}\n\n"
                    "VIP o'yinchi ismi yoniga belgini <b>faqat shu ro'yxatdan</b> tanlaydi. ✨ Premium emoji bo'limidagilar bu yerga tushmaydi.\n\n"
                    "➕ <b>Qo'shish:</b> shu yerga premium yoki oddiy emojini yuboring (nechta bo'lsa ham). Butun to'plam uchun — <code>t.me/addemoji/Nomi</code>\n"
                    "🗑 <b>O'chirish:</b> pastdan belgini bosing.",

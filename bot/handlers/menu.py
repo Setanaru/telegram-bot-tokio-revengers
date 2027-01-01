@@ -47,7 +47,7 @@ async def menu_view(p):
             f"💴 {money(p['yuan'])}   🍙 {game.food_str(p['food'])}\n"
             f"🗺 {tcount}/{MAX_TERRITORIES} hudud\n"
             f"⚔️ Urush: {war_s}\n"
-            f"{'👑 Haqiqiy Don' if real else '🎩 Tokio Doni'}: {'<b>' + esc(don['gang']) + '</b>' if don else ('🐍 Kisaki qo`lida!' if held.get('kis') else '🥷 bosqinchi qo`lida!') if (held := game.garrison(hq)) else 'taxt bo`sh'}")
+            f"{'👑 Haqiqiy Don' if real else '🎩 Tokio Doni'}: {'<b>' + esc(don['gang']) + '</b>' if don else ('''🐍 Kisaki qo'lida!''' if held.get('kis') else '''🥷 bosqinchi qo'lida!''') if (held := game.garrison(hq)) else '''taxt bo'sh'''}")
     loan = await bank.get(uid, "loan")
     if loan:
         text += (f"\n🚨 <b>QARZ MUDDATI O'TGAN: {money(loan['due'])}</b> — har topganingizni bank oladi!" if loan["late"] else
@@ -269,8 +269,9 @@ async def reg_other(msg: Message):
 
 
 # ------------------------------------------------------------------ profil va reyting
-async def status_text(uid, public=False):
-    """Profil matni. public — guruhdagi /status: odamlar, hududlar, mashg'ulot, mototsikl va kuch raqiblarga ko'rinmaydi."""
+async def status_text(uid, public=False, secret=True):
+    """Profil matni. public — guruhdagi /status: odamlar, hududlar, mashg'ulot, mototsikl va kuch raqiblarga ko'rinmaydi.
+    secret — maxfiy bitim odamlari ham yoziladi (yordamchi admin ochgan kartada — yo'q)."""
     await game.consume_food(uid)
     p = await game.get_player(uid)
     st = await game.member_stats(p["user_id"])
@@ -287,7 +288,7 @@ async def status_text(uid, public=False):
             f"🍙 Oziq: {game.food_str(p['food'])}" + ("\n" if public else f" (to'da kuniga {await game.daily_food(uid)} ta yeydi)\n"
             f"🗺 Hududlar: {await game.territory_count(p['user_id'])}/{MAX_TERRITORIES}\n"
             f"👥 A'zolar: {total} ta — {game.count_str({u: sum(st[u].values()) for u in UNIT_ORDER})}\n"
-            + (f"{extra}\n" if (extra := await kisaki.own_line(p["user_id"])) else "") +
+            + (f"{extra}\n" if secret and (extra := await kisaki.own_line(p["user_id"])) else "") +
             f"🏍 Mototsikllar: eski {p['bikes_eski']}, ko'cha {p['bikes_kocha']}, kuchli {p['bikes_kuchli']}\n"
             f"💪 Kuch: {await game.power(p['user_id'])}" + (f" (shundan 🦸 uydagi personajlar: {hp[1]})" if (hp := (await heroes.home_power(p["user_id"])).get(p["user_id"])) else "") + "\n"))
     w = await db.one("SELECT COALESCE(MAX(CASE event WHEN 'battle_win' THEN n END),0) b, "
@@ -449,7 +450,7 @@ async def cb_income(cb: CallbackQuery, player):
         lines.append(f"⏳ Daromad ko'pi bilan {INCOME_CAP_HOURS} soat to'planadi — vaqtida yig'ib turing! "
                      f"(👑 VIP'da {VIP_CAP_HOURS} soat va +{int(VIP_INCOME_BONUS * 100)}%)")
     if player["role"] == "kapitan":
-        lines.append(f"🤝 Qo'mondonga {int(ALLIANCE_TAX * 100)}% ulush o'tadi.")
+        lines.append(f"🤝 Qo'mondonga {round(ALLIANCE_TAX * 100)}% ulush o'tadi.")
     await show(cb, "\n".join(lines), [[("💴 Yig'ish", "collect")], [BACK]])
 
 

@@ -1,6 +1,7 @@
 import asyncio
 import logging
 from contextlib import suppress
+from contextvars import ContextVar
 
 from aiogram.exceptions import TelegramBadRequest, TelegramNetworkError, TelegramRetryAfter, TelegramServerError
 from aiogram.fsm.state import State, StatesGroup
@@ -17,10 +18,10 @@ WAR, EARN, TRADE, TOP = ("⬅️ Urush", "war"), ("⬅️ Pul topish", "earn"), 
 PARENT = {"terr": WAR, "sp": WAR, "train": WAR, "hx": WAR, "sg": ("⬅️ Personajlar", "hx"), "don": WAR, "quests": EARN, "gift": EARN, "miss": EARN, "income": EARN, "street": EARN, "arena": EARN, "cz": EARN,
           "shop": TRADE, "bank": TRADE, "mk": TRADE, "season": TOP}
 # admin paneldagi bo'limlar (handlers/admin.py SECTIONS): ulardagi sahifalarda «Admin panel» tugmasi bo'limning o'ziga qaytaradi
-for _up, _pages in ((("⬅️ Voqealar", "adm_g:ev"), "adm_sched adm_x2 adm_cz adm_inv adm_ic adm_iu adm_raid adm_kis adm_uch adm_ssn adm_tb adm_fest adm_donx"),
-                    (("⬅️ O'yinchi", "adm_g:pl"), "adm_find adm_gw adm_list adm_ref adm_give adm_gift adm_pool ap"), (("⬅️ To'lovlar", "adm_g:pay"), "adm_orders adm_vip adm_ds"),
-                    (("⬅️ E'lonlar", "adm_g:ad"), "adm_bc adm_ml adm_news adm_quiz adm_promo"), (("⬅️ Kuzatuv", "adm_g:mon"), "rt adm_stats adm_book adm_fc adm_log adm_backup"),
-                    (("⬅️ Sozlama", "adm_g:set"), "adm_subs adm_hp adm_prem adm_badge adm_st adm_sa adm_season")):
+for _up, _pages in ((("⬅️ Voqealar", "adm_g:ev"), "adm_sched adm_x2 adm_cz adm_inv adm_ic adm_iu adm_raid adm_kis adm_uch adm_ssn adm_tb adm_tw adm_fest adm_donx"),
+                    (("⬅️ O'yinchi", "adm_g:pl"), "adm_find adm_gw:tw adm_gw:old adm_list adm_ref adm_give adm_pool adm_pt adm_bl adm_bn st_ban adm_al ap"), (("⬅️ To'lovlar", "adm_g:pay"), "adm_orders adm_ordh adm_vip adm_ds"),
+                    (("⬅️ E'lonlar", "adm_g:ad"), "adm_bc adm_ml adm_news adm_newsok adm_quiz adm_quizq adm_promo adm_pr adm_gw adm_gift"), (("⬅️ Kuzatuv", "adm_g:mon"), "rt adm_stats adm_book adm_fc adm_log adm_backup"),
+                    (("⬅️ Sozlama", "adm_g:set"), "adm_tn adm_subs adm_hp adm_prem adm_badge adm_st adm_sa adm_season")):
     PARENT |= dict.fromkeys(_pages.split(), _up)
 SHORT = {"⬅️ Bosh menyu": "⬅️ Menyu", "🛠 Admin panel": "🛠 Admin", "📡 Jonli kuzatuv": "📡 Kuzatuv", "🦸 Personajlar": "🦸 Personaj"}      # uchta yonma-yon tursa
 WAIT_MAX = 5        # Telegram shuncha soniyagacha kuttirsa, sahifa o'zi kutib chiqadi
@@ -47,8 +48,6 @@ class WarSearch(StatesGroup):
 
 class Admin(StatesGroup):
     broadcast = State()
-    give = State()
-    vip = State()
     find = State()
     amount = State()
     mail_btn = State()
@@ -69,6 +68,8 @@ class Admin(StatesGroup):
     hero_pic = State()
     staff = State()
     staff_ban = State()
+    ban_why = State()
+    tune = State()
 
 
 class Player(StatesGroup):
@@ -100,7 +101,7 @@ def tone(text, data):
     """Tugma rangi (None — oddiy). Tanlangan narsani bildiradigan ✅ belgisi rang bermaydi."""
     if data == "noop":
         return None
-    if text.startswith(("❌", "🗑", "🚀 HUJUM", "🚀 Yuborish", "⚔️ OZOD", "⚔️ Hujum")) or data.startswith(DANGER) or data.endswith(":reset2"):
+    if text.startswith(("❌", "🗑", "🚀 HUJUM", "🚀 Yuborish", "⚔️ OZOD", "⚔️ Hujum")) or data.startswith(DANGER) or data.endswith((":reset2", "!")):       # «!» — muhim admin ishiga «Ha» (sure.py)
         return "danger"
     if data.startswith(GREEN) or ":ok:" in data or text.startswith("🛡 Qo'riqchi yuborish") or data.startswith("ho:") and text.startswith("✅"):
         return "success"
@@ -148,7 +149,7 @@ def grid(buttons, most=3):
 
 def kb(rows):
     out = []
-    risky = any(b[1].startswith(DANGER) for row in rows for b in row)       # xavfli savolda faqat «Ha» qizil, «Yo'q» emas
+    risky = any(b[1].startswith(DANGER) or b[1].endswith("!") for row in rows for b in row)       # xavfli savolda faqat «Ha» qizil, «Yo'q» emas
     for row in rows:
         r = []
         for text, data, *icon in row:           # uchinchisi — tugmadagi premium emoji id si (ixtiyoriy)
@@ -258,12 +259,21 @@ async def show_photo(cb: CallbackQuery, photo: str, text: str, rows, swap=False)
         await cb.answer()
 
 
+HEARD = ContextVar("heard", default=None)       # bosh admin ruxsati bilan keyin bajarilayotgan ish: tugma eskirgan, oynacha yozuvi shu ro'yxatga tushadi (sure.py)
+
+
 async def alert(cb: CallbackQuery, text: str):
+    if HEARD.get() is not None:
+        HEARD.get().append(text)
+        return
     with suppress(Exception):
         await cb.answer(text, show_alert=True)
 
 
 async def toast(cb: CallbackQuery, text: str = ""):
     """Ekran tepasida bir zum ko'rinadigan yozuv. Tugma eskirgan yoki internet uzilgan bo'lsa ham boshlangan ish davom etadi."""
+    if text and HEARD.get() is not None:
+        HEARD.get().append(text)
+        return
     with suppress(Exception):
         await cb.answer(text or None)

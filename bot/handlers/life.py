@@ -6,7 +6,7 @@ from aiogram.filters import Command, CommandObject
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 
-from .. import db, game, guide, progress, world
+from .. import db, game, guide, progress, tune, world
 from ..data import *  # noqa: F401,F403
 from ..ui import BACK, Player, alert, bar, grid, kb, show
 
@@ -263,10 +263,12 @@ async def msg_promo(msg: Message, player, state: FSMContext):
 # ------------------------------------------------------------------ qo'llanma
 @router.callback_query(F.data.startswith("help:"))
 async def cb_help(cb: CallbackQuery):
+    tune.fresh()
     await show(cb, *guide.view(cb.data[5:]))
 
 
 @router.message(Command("help"))
 async def cmd_help(msg: Message):
+    tune.fresh()
     text, rows = guide.view("")
     await msg.answer(text, reply_markup=kb(rows))

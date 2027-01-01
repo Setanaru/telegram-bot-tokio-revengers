@@ -5,16 +5,16 @@ from aiogram import F, Router
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 
-from .. import db, device, game, giveaway
+from .. import db, device, game, giveaway, staff
+from ..acts import log
 from ..chats import CHATS
-from ..config import ADMIN_IDS, GIFT_URL
+from ..config import GIFT_URL
 from ..data import *  # noqa: F401,F403
 from ..ui import Admin, alert, kb, show
-from .admin import log
 
 router = Router()
-router.message.filter(F.from_user.id.in_(ADMIN_IDS))
-router.callback_query.filter(F.from_user.id.in_(ADMIN_IDS))
+router.message.filter(staff.Allowed())
+router.callback_query.filter(staff.Allowed())
 esc = game.esc
 ADM = ("🛠 Admin panel", "adm")
 CANCEL = [[("❌ Bekor qilish", "adm_gw")]]
@@ -22,17 +22,17 @@ PAGES_HELP = ("📄 Mini ilova sahifasi ochilmayapti: {}.\n\nBuni bir marta yoqi
               "2. Source: <b>Deploy from a branch</b>\n3. Branch: <b>main</b>, papka: <b>/docs</b> → <b>Save</b>\n4. 2 daqiqa kutib, qayta urinib ko'ring\n\nSahifa: {}")
 
 
-async def view() -> tuple:
-    g = await giveaway.active()
-    twins = len(await device.groups())
-    more = [(f"🕵️ Bir qurilma ({twins})", "adm_gw:tw")] if twins or await device.groups(True) else []
+async def view(me) -> tuple:
+    g, more = await giveaway.active(), []
+    if staff.can(me, "ban") and ((twins := len(await device.groups())) or await device.groups(True)):
+        more = [(f"🕵️ Bir qurilma ({twins})", "adm_gw:tw")]
     if g:
         return (f"🎮 <b>O'yinli sovg'a</b> — ketyapti ✅\n\n🎁 {esc(g['name'])}\n💰 {giveaway.prize(g)}\n👥 Oldi: <b>{await giveaway.taken(g['id'])}</b> kishi\n"
                 f"⏳ Tugashiga: {game.left(max(60, g['until'] - game.now()))}\n\n<i>Olgan odamda xabar darrov o'chadi. Muddati tugaganda kanal, guruh va qolganlardagisi ham o'chadi.</i>",
                 [[("🔄 Yangilash", "adm_gw"), ("⛔ Tugatish", "adm_gw:stop")], more, [ADM]])
     d = await giveaway.draft()
     return (f"🎮 <b>O'yinli sovg'a</b>\n\n✏️ Nomi: <b>{esc(d['name'] or 'yozilmagan')}</b>\n💰 Miqdori: <b>{giveaway.prize(d) or 'yozilmagan'}</b>\n⏳ Muddati: <b>{d['hours']} soat</b>\n\n"
-            "«🎁 Olish» tugmasi kichik o'yinni ochadi. Yutgan odam sovg'ani oladi va xabari o'chadi. 3 marta yutqazganga berilmaydi. Bitta telefondan ikki akkaunt olsa, sizga xabar keladi.\n\nQayerga yuborilsin:",
+            "«🎁 Olish» tugmasi kichik o'yinni ochadi. Yutgan odam sovg'ani oladi va xabari o'chadi. 3 marta yutqazganga berilmaydi.\n\nQayerga yuborilsin:",
             [[("✏️ Nomi", "adm_gw:name"), ("💰 Miqdori", "adm_gw:sum")], [(("• " if d["hours"] == h else "") + f"{h} soat", f"adm_gw:h:{h}") for h in GIFT_HOURS],
              *[[(("✅ " if k in d["chats"] else "▫️ ") + t, f"adm_gw:c:{k}")] for k, t in giveaway.WHERE.items()], [("📨 Yuborish", "adm_gw:ask")], more, [ADM]])
 
@@ -47,13 +47,13 @@ async def cb_giveaway(cb: CallbackQuery, state: FSMContext):
         return
     if act == "stop2" and g:
         await giveaway.finish(cb.bot, g)
-        await log(cb.from_user.id, f"O'yinli sovg'a tugatildi: {g['name']}")
+        await log(cb.from_user.id, f"O'yinli sovg'a tugatildi: {g['name']}", "gw", "", "tugatdi")
     if act in ("", "stop", "stop2"):
-        await show(cb, *await view())
+        await show(cb, *await view(cb.from_user.id))
         return
     if g:               # eski xabardagi tugma
         await alert(cb, "Hozir bitta sovg'a ketyapti. Avval uni tugating.")
-        await show(cb, *await view())
+        await show(cb, *await view(cb.from_user.id))
         return
     if act == "name":
         await state.set_state(Admin.gw_name)
@@ -84,8 +84,8 @@ async def cb_giveaway(cb: CallbackQuery, state: FSMContext):
             await show(cb, PAGES_HELP.format(why, GIFT_URL), [[("🔄 Qayta urinish", "adm_gw:go")]] + ([[("📨 Sahifa menda ochiladi, yuborilsin", "adm_gw:force")]] if "serverdan" in why else []) + [[("🎮 O'yinli sovg'a", "adm_gw"), ADM]])
             return
         if g := await giveaway.start(cb.bot, cb.from_user.id, d):
-            await log(cb.from_user.id, f"O'yinli sovg'a: {g['name']}, {giveaway.prize(g)}, {d['hours']} soat")
-    await show(cb, *await view())
+            await log(cb.from_user.id, f"O'yinli sovg'a: {g['name']}, {giveaway.prize(g)}, {d['hours']} soat", "gw", g["id"], g["name"])
+    await show(cb, *await view(cb.from_user.id))
 
 
 @router.message(Admin.gw_name, F.text, ~F.text.startswith("/"))
@@ -109,5 +109,5 @@ async def msg_sum(msg: Message, state: FSMContext):
 async def done(msg, state, part):
     await state.clear()
     await giveaway.save(await giveaway.draft() | part)
-    text, rows = await view()
+    text, rows = await view(msg.from_user.id)
     await msg.answer(text, reply_markup=kb(rows))

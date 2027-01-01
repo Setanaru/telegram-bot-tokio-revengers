@@ -7,8 +7,9 @@ import json
 import re
 from urllib.parse import urlencode, urljoin
 
-from . import db, game, invasion, msg, quiz, staff
+from . import bans, db, discount, game, giveaway, invasion, msg, nights, quiz, staff, stroll, trouble
 from .config import ADMIN_IDS, BOT_LINK, BOT_TOKEN, GIFT_URL
+from .data import UNITS
 
 now = game.now
 KEEP = 60 * 86400           # hisobotda shuncha kun turadi
@@ -17,8 +18,12 @@ URL_MAX = 1700              # ro'yxatning havoladagi uzunligi: Telegram juda uzu
 KINDS = {       # ish: (belgisi, nomi). docs/hisobot.html dagi KINDS bilan bir xil bo'lishi kerak
     "quiz": ("🧠", "Quiz boshladi"), "stop": ("⏹", "Quizni to'xtatdi"), "topic": ("📚", "Quiz mavzusini o'zgartirdi"), "promo": ("🎟", "Promokod ochdi"),
     "ban": ("🚫", "Blokladi"), "free": ("✅", "Blokdan chiqardi"), "inv": ("🚨", "Bosqin boshladi"), "now": ("⚔️", "Jangni erta boshladi"),
-    "off": ("❌", "Bosqinni bekor qildi"), "old": ("📄", "Oldingi ish")}
+    "off": ("❌", "Bosqinni bekor qildi"), "old": ("📄", "Oldingi ish"),
+    "war": ("⚔️", "Urush"), "sched": ("🗓", "Urush jadvali"), "x2": ("💥", "x2 daromad"), "raid": ("🥷", "Bezorilar"), "uch": ("🚶", "Uchlik"), "night": ("🎬", "Kecha"),
+    "tb": ("🌩", "Kulfat"), "fest": ("🏮", "Festival"), "cz": ("🎰", "Kazino"), "ask": ("✍️", "Quiz savoli"), "news": ("📰", "Kanal posti"), "mail": ("📢", "Xabar"),
+    "sale": ("🏷", "Chegirma"), "gw": ("🎮", "O'yinli sovg'a"), "mod": ("🧹", "O'chirdi"), "gift": ("🎁", "Sovg'a berdi"), "land": ("🏙", "Ko'chalar"), "pay": ("💳", "To'lov")}
 UNDO, BACK, PAGE = 1, 2, 4          # nima qilsa bo'ladi: bekor qilish/to'xtatish, mukofotni qaytarib olish, botdagi sahifada ko'rib bekor qilish
+QUIET = {"topic", "stop", "land", "ask"}         # bosh adminga alohida xabar bormaydi, faqat hisobotda turadi
 
 
 async def load():
@@ -31,16 +36,26 @@ async def load():
             await db.run("INSERT INTO staff_acts(uid, kind, name, created) VALUES(?,'old',?,?)", r["admin_id"], r["text"] or "", r["created"] or 0)
 
 
-async def did(bot, uid, kind, name="", ref="", text="", rows=()) -> int:
+async def did(bot, uid, kind, name="", ref="", text="", rows=(), info="") -> int:
     """Yordamchi ish qildi: hisobotga yoziladi, text bo'lsa bosh adminga xabar ham boradi. Bosh adminning o'z ishi yozilmaydi (0)."""
     if uid in ADMIN_IDS:
         return 0
-    aid = await db.run("INSERT INTO staff_acts(uid, kind, ref, name, created) VALUES(?,?,?,?,?)", uid, kind, str(ref), str(name), now())
+    aid = await db.run("INSERT INTO staff_acts(uid, kind, ref, name, info, created) VALUES(?,?,?,?,?,?)", uid, kind, str(ref), str(name), info, now())
     if text:
         from .ui import kb
-        rows = [*rows] + ([[("↩️ Bekor qilish", f"adm_sd:{aid}")]] if kind in ("ban", "free", "promo", "quiz") else [])
+        rows = [*rows] + ([[("↩️ Bekor qilish", f"adm_sd:{aid}")]] if kind in ("ban", "free", "promo", "quiz") or kind in OFF and ref != "" else [])
         await staff.tell_owners(bot, uid, text, kb(rows) if rows else None)
     return aid
+
+
+async def log(uid, text, kind="", ref="", name="", rows=(), info="") -> int:
+    """Admin jurnali. kind berilsa va buni yordamchi qilgan bo'lsa, hisobotiga ham tushadi va bosh adminga xabar boradi.
+    name — hisobotdagi qisqa yozuvi, ref — bekor qilish uchun kerakli belgi (bo'sh — bekor qilib bo'lmaydi)."""
+    await db.run("INSERT INTO admin_log(admin_id, text, created) VALUES(?,?,?)", uid, text, now())
+    if not kind or uid in ADMIN_IDS:
+        return 0
+    icon, label = KINDS[kind]
+    return await did(msg.BOT, uid, kind, name or text, ref, "" if kind in QUIET else f"{icon} {label}: {game.esc(text)}", rows, info)
 
 
 async def topics_changed(uid, was, count):
@@ -94,7 +109,170 @@ async def state(a) -> tuple:
             note = "mukofot berilmagan"
     elif k == "topic":
         can = UNDO * (not gone)
+    elif k in OFF and ref and not gone:
+        can = UNDO * bool(await OFF[k][0](a))
+        note = "" if can else OFF[k][2]
     return (0 if gone == 3 else can), note
+
+
+# ------------------------------------------------------------------ yangi turlar: (hali bekor qilsa bo'ladimi, bekor qilish, bo'lmasa izohi)
+async def war_on(a):
+    return await game.war_enabled() and str(await db.get_setting("war_start")) == a["ref"]
+
+
+async def war_off(bot, a):
+    from . import world
+    await world.stop_war(bot)
+    return "urush to'xtatildi"
+
+
+async def x2_on(a):
+    return str(await db.get_setting("x2_from")) == a["ref"] and int(await db.get_setting("x2_until", 0) or 0) > now()
+
+
+async def x2_off(bot, a):
+    for t in await db.all("SELECT * FROM territories WHERE owner_id IS NOT NULL"):      # shu paytgacha to'plangani x2 stavkada qoladi
+        await game.settle(t)
+    await db.set_setting("x2_until", now())
+    return "x2 daromad to'xtatildi"
+
+
+async def raid_on(a):
+    return await db.val("SELECT 1 FROM raids WHERE kind='adm' AND done=0 AND created=?", int(a["ref"]))
+
+
+async def raid_off(bot, a):
+    n = await db.change("UPDATE raids SET done=1, result='gone' WHERE kind='adm' AND done=0 AND created=?", int(a["ref"]))
+    return f"{n} guruh bezori qaytarildi"
+
+
+async def uch_on(a):
+    s = await stroll.now_on()
+    return s and str(s["end"]) == a["ref"]
+
+
+async def uch_off(bot, a):
+    await stroll.finish(bot, await stroll.now_on())
+    return "uchlik shahardan chiqarildi"
+
+
+async def night_on(a):
+    s = await nights.now_on()
+    return s and str(s["id"]) == a["ref"]
+
+
+async def night_off(bot, a):
+    await nights.save(await nights.now_on() | {"on": 0})
+    return "kecha to'xtatildi, mukofot berilmaydi"
+
+
+async def tb_on(a):
+    s = await trouble.state()
+    return s and str(s["id"]) == a["ref"]
+
+
+async def tb_off(bot, a):
+    await trouble.stop()
+    return "kulfat to'xtatildi, hech kimga zarar yetmaydi"
+
+
+def switch(key, base, on, off):
+    """Yoqib-o'chiriladigan sozlama: ref — yordamchi qo'ygan qiymat ("1"/"0")."""
+    async def same(a):
+        return await db.get_setting(key, base) == a["ref"]
+
+    async def back(bot, a):
+        await db.set_setting(key, "0" if a["ref"] == "1" else "1")
+        return off if a["ref"] == "1" else on
+    return same, back
+
+
+async def sale_on(a):
+    d = await discount.active()
+    return d and str(d["until"]) == a["ref"]
+
+
+async def sale_off(bot, a):
+    await discount.stop()
+    return "chegirma to'xtatildi"
+
+
+async def gw_on(a):
+    g = await giveaway.active()
+    return g and str(g["id"]) == a["ref"]
+
+
+async def gw_off(bot, a):
+    await giveaway.finish(bot, await giveaway.active())
+    return "o'yinli sovg'a tugatildi. Olib bo'lganlarniki o'zida qoladi"
+
+
+async def ask_on(a):
+    """ref: +1,2,3 — qo'shgan savollari; -5 — o'chirgani (matni info da)."""
+    return a["ref"][0] == "-" or any([await db.val("SELECT 1 FROM quiz_q WHERE id=?", int(x)) for x in a["ref"][1:].split(",")])
+
+
+async def ask_off(bot, a):
+    if a["ref"][0] == "-":
+        await db.run("INSERT INTO quiz_q(data) VALUES(?)", a["info"])
+        return "o'chirilgan savol qaytarildi"
+    n = sum([await db.change("DELETE FROM quiz_q WHERE id=?", int(x)) for x in a["ref"][1:].split(",")])
+    return f"{n} ta savol o'chirildi"
+
+
+MOD = {     # tartib: nima -> (jadval, kalit ustun, ustun)
+    "media": ("players", "user_id", "media_id"), "motto": ("players", "user_id", "motto"), "face": ("players", "user_id", "face_id"),
+    "aname": ("alliances", "cid", "name"), "aphoto": ("alliances", "cid", "photo"), "amotto": ("alliances", "cid", "motto")}
+
+
+async def mod_on(a):
+    """Egasi hali yangisini qo'ymagan bo'lsa, o'chirilganini qaytarsa bo'ladi. ref: nima:ID, info: eskisi (JSON)."""
+    what, uid = a["ref"].split(":")
+    table, key, col = MOD[what]
+    row, old = await db.one(f"SELECT {col} v FROM {table} WHERE {key}=?", int(uid)), json.loads(a["info"])
+    if what == "aname" and await db.val("SELECT 1 FROM alliances WHERE name=? COLLATE NOCASE AND cid!=?", old["name"], int(uid)):
+        return False            # bu nomni boshqa ittifoq olib bo'lgan
+    return row and row["v"] == old.get("now", "")
+
+
+async def mod_off(bot, a):
+    what, uid = a["ref"].split(":")
+    table, key, _ = MOD[what]
+    old = {k: v for k, v in json.loads(a["info"]).items() if k != "now"}
+    await db.run(f"UPDATE {table} SET {', '.join(f'{k}=?' for k in old)} WHERE {key}=?", *old.values(), int(uid))
+    return "o'chirilgani egasiga qaytarildi"
+
+
+async def gift_on(a):
+    return await game.get_player(int(a["ref"].split(":")[0])) is not None
+
+
+async def gift_off(bot, a):
+    """ref: ID:yuan:500 yoki ID:bezori:10"""
+    uid, what, n = a["ref"].split(":")
+    uid, n = int(uid), int(n)
+    if what in ("yuan", "food"):
+        _, y, f = await take_back(bot, {uid: (n, 0) if what == "yuan" else (0, n)}, "Adashib berilgan sovg'a bekor qilindi.")
+        return f"sovg'a qaytarib olindi: {game.money(y) if what == 'yuan' else game.food_str(f)}"
+    k = await db.change("DELETE FROM members WHERE id IN (SELECT id FROM members WHERE owner_id=? AND type=? AND status='home' AND secret=0 ORDER BY id DESC LIMIT ?)", uid, what, n)
+    if k:
+        await msg.notify(bot, uid, f"↩️ Adashib berilgan sovg'a bekor qilindi: {k} ta {UNITS[what]['emoji']} {UNITS[what]['name']} ketdi.")
+    return f"sovg'a qaytarib olindi: {k} ta {UNITS[what]['name']}"
+
+
+async def land_on(a):
+    return True
+
+
+async def land_off(bot, a):
+    tier, n = map(int, a["ref"].split(":"))
+    return f"{tier}-toifada {abs(await game.change_tier_pool(tier, -n))} ta ko'cha avvalgi holatiga qaytdi"
+
+
+OFF = {"war": (war_on, war_off, "tugagan"), "x2": (x2_on, x2_off, "tugagan"), "raid": (raid_on, raid_off, "tugagan"), "uch": (uch_on, uch_off, "tugagan"), "night": (night_on, night_off, "tugagan"),
+       "tb": (tb_on, tb_off, "tugagan"), "fest": (*switch("fest_on", "1", "festivallar yoqildi", "festivallar o'chirildi"), "keyin o'zgartirilgan"),
+       "cz": (*switch("casino", "1", "kazino ochildi", "kazino yopildi"), "keyin o'zgartirilgan"), "sale": (sale_on, sale_off, "tugagan"), "gw": (gw_on, gw_off, "tugagan"),
+       "ask": (ask_on, ask_off, "o'chirilgan"), "mod": (mod_on, mod_off, "egasi yangisini qo'ygan"), "gift": (gift_on, gift_off, "o'yinchi yo'q"), "land": (land_on, land_off, "")}
 
 
 # ------------------------------------------------------------------ mini ilova
@@ -165,7 +343,7 @@ async def undo(bot, me, aid, back=False) -> tuple:
         return "Bu ish allaqachon bekor qilingan.", []
     more = []
     if k in ("ban", "free"):
-        await db.run("UPDATE players SET banned=? WHERE user_id=?", int(k == "free"), int(a["ref"]))
+        await (bans.free(bot, int(a["ref"])) if k == "ban" else bans.ban(bot, int(a["ref"]), me, (await game.get_player(int(a["ref"])))["ban_why"]))
         done = f"<b>{esc(a['name'])}</b> " + ("blokdan chiqarildi" if k == "ban" else "yana bloklandi")
         more = [[("👤 O'yinchi kartasi", f"ap:{a['ref']}:view")]]
     elif k == "promo":
@@ -184,6 +362,8 @@ async def undo(bot, me, aid, back=False) -> tuple:
     elif k == "topic":
         await db.set_setting("quiz_topics", a["ref"])
         done = "quiz mavzulari avvalgi holatiga qaytdi"
+    elif k in OFF:
+        done = await OFF[k][1](bot, a)
     else:
         n = await invasion.cancel(bot)
         done = "bosqin bekor qilindi" + (f", chegaradan {n} kishi uyga qaytdi" if n else "")

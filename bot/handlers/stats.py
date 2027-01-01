@@ -4,7 +4,7 @@ import html
 from aiogram import F, Router
 from aiogram.types import CallbackQuery
 
-from .. import db, game, watch
+from .. import db, game, staff, watch
 from ..config import ADMIN_IDS
 from ..data import *  # noqa: F401,F403
 from ..progress import level_of, local
@@ -13,7 +13,7 @@ from .live import earned
 from .vip import som
 
 router = Router()
-router.callback_query.filter(F.from_user.id.in_(ADMIN_IDS))
+router.callback_query.filter(staff.Allowed())
 esc = lambda s: html.escape(str(s), quote=False)
 money, num = game.money, game.num
 TABS = {"adm_stats": "📊 Umumiy", "adm_stats:p": "👥 O'yinchilar", "adm_stats:g": "🎮 O'yin", "adm_stats:e": "💴 O'yin puli", "adm_stats:s": "💰 Savdo"}
@@ -60,7 +60,8 @@ async def between(a, b) -> dict:
 FIGHTS = "SELECT COUNT(DISTINCT territory_id || ':' || fight) FROM attacks WHERE done=1 AND result IS NOT NULL AND result!='free' AND arrive_at BETWEEN ? AND ?"
 
 
-async def main_page() -> str:
+async def main_page(boss=True) -> str:
+    """boss — bosh admin: tushum va to'lovlar faqat unga ko'rinadi."""
     ts, a = game.now(), midnight()
     now_, was = await between(a, ts), await between(a - DAY, ts - DAY)
     total = await db.val("SELECT COUNT(*) FROM players WHERE banned=0")
@@ -77,7 +78,7 @@ async def main_page() -> str:
         tips.append(f"💤 {total - week} kishi 7 kundan beri kirmagan. 📢 Xabar → «💤 kirmaganlar» orqali chaqirsa bo'ladi")
     if homeless:
         tips.append(f"🏚 {homeless} faol o'yinchida hudud yo'q. 👥 O'yinchilar → «🏠 Hududsizga ko'cha»")
-    if pend:
+    if pend and boss:
         tips.append(f"🧾 {pend} ta to'lov tasdiq kutyapti")
     if sig:
         tips.append(f"🚨 {sig} ta ochiq signal bor, Real-time bo'limida ko'ring")
@@ -86,7 +87,7 @@ async def main_page() -> str:
             "<b>Bugun</b> <i>(kecha shu paytga nisbatan)</i>\n"
             f"🙋 O'ynaganlar: {versus(now_['people'], was['people'])}\n🆕 Yangi kelganlar: {versus(now_['new'], was['new'])}\n"
             f"👆 Tugma bosishlar: {versus(now_['clicks'], was['clicks'])}\n⚔️ Janglar: {versus(now_['fights'], was['fights'])}\n"
-            f"💰 Tushum: <b>{som(now_['cash'])}</b> (kecha {som(was['cash'])})\n\n"
+            + (f"💰 Tushum: <b>{som(now_['cash'])}</b> (kecha {som(was['cash'])})\n" if boss else "") + "\n"
             "<b>💡 Xulosa</b>\n" + ("\n".join(tips) or "✅ Hammasi joyida, qiladigan ish yo'q."))
 
 
@@ -124,7 +125,7 @@ async def game_page() -> str:
                         "GROUP BY c.user_id ORDER BY n DESC LIMIT 3", "d:" + local(ts - 6 * DAY).strftime("%Y-%m-%d"))
     people = await db.val("SELECT COUNT(DISTINCT f.user_id) FROM flow f JOIN players p ON p.user_id=f.user_id WHERE f.src='~click' AND f.hour>?", ts // HOUR - 7 * 24)
     return ("🎮 <b>O'YIN</b>\n\n<b>Har kungi janglar</b>\n" + chart(fights)
-            + f"\n\n🏍 Hozir yo'lda yoki jangda: {await db.val('SELECT COUNT(*) FROM attacks WHERE done=0')} ta hujum\n🎩 Don: {esc(don['gang']) if don else 'yo`q'}\n"
+            + f"\n\n🏍 Hozir yo'lda yoki jangda: {await db.val('SELECT COUNT(*) FROM attacks WHERE done=0')} ta hujum\n🎩 Don: {esc(don['gang']) if don else '''yo'q'''}\n"
             f"🗺 Egali hududlar: <b>{owned}</b>/{all_} ({pct(owned, all_)}%)\n👥 Hamma to'dalardagi odamlar: <b>{num(sum(men.values()))}</b>\n    {game.count_str(men)}"
             + "\n\n<b>🥇 7 kunda eng ko'p jang yutganlar</b>\n" + ("\n".join(f"{'🥇🥈🥉'[i]} {esc(r['gang'])} — {r['n']} ta" for i, r in enumerate(tops)) or "Hali jang bo'lmagan.")
             + "\n\n<b>7 kunda nimani ko'p o'ynashgan</b>\n<i>har 100 o'yinchidan nechtasi mukofot olgan</i>\n"
@@ -176,6 +177,7 @@ PAGES = {"adm_stats": main_page, "adm_stats:p": people_page, "adm_stats:g": game
 @router.callback_query(F.data.in_(PAGES))
 async def cb_stats(cb: CallbackQuery):
     await watch.pulse()             # hali yozilmagan bosishlar ham hisobga kirsin
-    text = await PAGES[cb.data]()
-    more = {"adm_stats:e": [("💹 Batafsil", "rt:e")], "adm_stats:s": [("🧾 To'lovlar", "adm_orders")], "adm_stats:p": [("👥 Ro'yxat", "adm_list:0")]}.get(cb.data, [])
-    await show(cb, text, grid([(("• " if k == cb.data else "") + t, k) for k, t in TABS.items()]) + [more + [("🔄 Yangilash", cb.data), ("🛠 Admin panel", "adm")]])
+    boss = cb.from_user.id in ADMIN_IDS
+    text = await (main_page(boss) if cb.data == "adm_stats" else PAGES[cb.data]())
+    more = {"adm_stats:e": [("💹 Batafsil", "rt:e")], "adm_stats:s": [("🧾 To'lovlar", "adm_orders"), ("🗒 Tarix", "adm_ordh")], "adm_stats:p": [("👥 Ro'yxat", "adm_list:0"), ("⛔ Bloklanganlar", "adm_bl:0")]}.get(cb.data, [])
+    await show(cb, text, grid([(("• " if k == cb.data else "") + t, k) for k, t in TABS.items() if boss or k != "adm_stats:s"]) + grid(more) + [[("🔄 Yangilash", cb.data), ("🛠 Admin panel", "adm")]])

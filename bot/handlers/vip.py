@@ -1,7 +1,6 @@
 """💎 VIP do'kon: o'yinchi kartaga pul tashlaydi, chek yuboradi, admin tasdiqlaydi."""
 import html
 import logging
-from contextlib import suppress
 
 from aiogram import F, Router
 from aiogram.filters import Command
@@ -9,11 +8,11 @@ from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 
 from .. import db, discount, game, girls, premium, season
-from .. import msg as msg_
-from ..config import ADMIN_IDS, PAY_CARD, PAY_CARD_OWNER
+from ..config import PAY_CARD, PAY_CARD_OWNER
 from ..data import *  # noqa: F401,F403
-from ..ui import BACK, VipReceipt, alert, grid, kb, show, toast
+from ..ui import BACK, VipReceipt, alert, grid, kb, show
 from .menu import badge
+from .orders import arrived
 
 router = Router()
 log = logging.getLogger(__name__)
@@ -136,7 +135,7 @@ async def pack_page(cb, uid, key):
                   "• 🎖 VIP unvonlar va 🎭 ism yonida belgi",
                   "• 🗣 sardor shiori: /status da turadi, jangda yutsangiz, to'dangiz uni hayqiradi\n"]
         if vip:
-            lines.insert(-1, f"• Premium emojilaringiz hozir {'o`chiq' if p['premium_off'] else 'yoniq'}")
+            lines.insert(-1, f"• Premium emojilaringiz hozir {'''o'chiq''' if p['premium_off'] else 'yoniq'}")
             rows = [[("⏳ VIP sovg'a" if gift > 0 else "🎁 VIP sovg'a", "vd"), ("🎭 Belgi", "badge"), ("🎖 Unvon", "titles")],
                     [("🗣 Shior", "motto"), ("🖼 Rasm", "pm"), ("✏️ Nom", "rename")], [(f"✨ Emoji {'⏸' if p['premium_off'] else '✅'}", "premsw")]]
     lines += ["<b>Obuna bilan darrov beriladi:</b>" if key == "vip30" else "<b>Ichida:</b>"] + [f"• {x}" for x in pack_parts(key)]
@@ -277,8 +276,7 @@ async def msg_receipt(msg: Message, player, state: FSMContext):
     oid = await db.run("INSERT INTO orders(user_id, pack, price, file_id, file_type, created) VALUES(?,?,?,?,?,?)",
                        uid, key, data["price"], file_id, ftype, game.now())
     await db.run("DELETE FROM quotes WHERE user_id=? AND pack=?", uid, key)
-    for a in ADMIN_IDS:
-        await send_order(msg.bot, a, await db.one("SELECT * FROM orders WHERE id=?", oid))
+    await arrived(msg.bot, oid)
     await msg.answer(f"✅ Chek qabul qilindi! Buyurtma №{oid}\n\n⏳ Admin to'lovni tekshirib tasdiqlagach, "
                      f"<b>{pk['title']}</b> avtomatik beriladi va sizga xabar keladi.",
                      reply_markup=kb([[("⬅️ Bosh menyu", "menu")]]))
@@ -341,91 +339,3 @@ async def cmd_paysupport(msg: Message):
     await msg.answer("💬 <b>To'lov bo'yicha yordam</b>\n\nPul o'tkazdingiz-u, pack hali kelmagan bo'lsa — admin "
                      "chekni tekshirayotgan bo'lishi mumkin, biroz kuting. Uzoq vaqt javob bo'lmasa yoki to'lov rad "
                      "etilgan bo'lsa, rasmiy guruhda adminlarga yozing va buyurtma raqamini ayting.")
-
-
-# ------------------------------------------------------------------ admin tomoni
-async def order_caption(o) -> str:
-    p = await game.get_player(o["user_id"])
-    who = f"<b>{esc(p['gang'])}</b> ({esc(p['name'])}" + (f", @{esc(p['username'])}" if p.get("username") else "") \
-          + f", ID <code>{p['user_id']}</code>)"
-    return (f"🧾 <b>VIP to'lov — buyurtma №{o['id']}</b>\n\n👤 {who}\n"
-            f"📦 {ALL_PACKS[o['pack']]['title']}\n💰 Summa: <b>{som(o['price'])}</b>" + (f" (🏷 chegirma bilan, asli {som(ALL_PACKS[o['pack']]['price'])})" if o["price"] < ALL_PACKS[o["pack"]]["price"] else "") + "\n"
-            + ("🔁 Pack o'yinchida bor: faqat mukofotlari beriladi, muddat uzaytirilmaydi\n" if o["status"] == "pending" and await game.pack_left(o["user_id"], o["pack"], o["id"]) else "") +
-            f"🕒 {game.left(game.now() - o['created'])} oldin\n\n"
-            "Kartangizga shu summa tushganini tekshiring.")
-
-
-def order_kb(oid):
-    return kb([[("✅ Tasdiqlash", f"vok:{oid}"), ("❌ Rad etish", f"vno:{oid}")]])
-
-
-async def send_order(bot, chat_id, o):
-    """Chek navbat orqali boradi: Telegram bir lahza javob bermasa yoki bot o'chib qolsa ham yo'qolmaydi."""
-    await msg_.notify(bot, chat_id, await order_caption(o), order_kb(o["id"]), file=("photo:" if o["file_type"] == "photo" else "") + o["file_id"])
-
-
-admin_only = F.from_user.id.in_(ADMIN_IDS)
-
-
-async def close_order_message(cb: CallbackQuery, oid, note: str):
-    """Chek ostiga natijani yozib, tugmalarini olib tashlaydi (eski xabarning o'zi kelmaydi, shuning uchun raqami bo'yicha)."""
-    with suppress(Exception):
-        o = await db.one("SELECT * FROM orders WHERE id=?", oid)
-        await cb.bot.edit_message_caption(chat_id=cb.message.chat.id, message_id=cb.message.message_id,
-                                          caption=f"{await order_caption(o)}\n\n{note}", reply_markup=None)
-
-
-@router.callback_query(admin_only, F.data.startswith("vok:"))
-async def cb_approve(cb: CallbackQuery):
-    oid = int(cb.data[4:])
-    text = o = None
-    try:                    # tasdiq va pack birga saqlanadi: xato chiqsa, buyurtma navbatda qoladi va pack chala berilmaydi
-        async with db.part():
-            # bir vaqtda ikki admin bossa ham pack faqat bir marta beriladi
-            if await db.change("UPDATE orders SET status='approved', decided_by=?, decided_at=? "
-                               "WHERE id=? AND status='pending'", cb.from_user.id, game.now(), oid):
-                o = await db.one("SELECT * FROM orders WHERE id=?", oid)
-                again = bool(await game.pack_left(o["user_id"], o["pack"], oid))
-                await db.run("UPDATE orders SET extended=? WHERE id=?", int(not again), oid)
-                text = await game.apply_pack(o["user_id"], o["pack"], again)
-    except Exception:
-        log.exception("pack berilmadi: buyurtma №%s", oid)
-        await alert(cb, f"⚠️ Xato chiqdi! Pack berilmadi, buyurtma №{oid} navbatda qoldi. Birozdan keyin tugmani qayta bosing.")
-        return
-    if not text:
-        o = await db.one("SELECT * FROM orders WHERE id=?", oid)
-        await alert(cb, f"Bu buyurtma allaqachon ko'rib chiqilgan ({o['status'] if o else 'topilmadi'}).")
-        await close_order_message(cb, oid, "ℹ️ Allaqachon ko'rib chiqilgan.")
-        return
-    await game.notify(cb.bot, o["user_id"], f"✅ To'lovingiz tasdiqlandi! (buyurtma №{oid})\n\n{text}\n\nRahmat! 🙏",
-                      kb(([[("🎴 Personaj ochish", "hx")]] if ALL_PACKS[o["pack"]].get("heroes") else [[("🎀 Support girl ochish", "sg")]] if ALL_PACKS[o["pack"]].get("girls") else []) + [[("💎 VIP", "vip"), ("⬅️ Bosh menyu", "menu")]]))
-    await toast(cb, "✅ Tasdiqlandi, pack berildi.")
-    await close_order_message(cb, oid, f"✅ TASDIQLANDI — {esc(cb.from_user.full_name)}")
-
-
-@router.callback_query(admin_only, F.data.startswith("vno:"))
-async def cb_reject(cb: CallbackQuery):
-    oid = int(cb.data[4:])
-    if not await db.change("UPDATE orders SET status='rejected', decided_by=?, decided_at=? "
-                           "WHERE id=? AND status='pending'", cb.from_user.id, game.now(), oid):
-        await alert(cb, "Bu buyurtma allaqachon ko'rib chiqilgan.")
-        await close_order_message(cb, oid, "ℹ️ Allaqachon ko'rib chiqilgan.")
-        return
-    o = await db.one("SELECT * FROM orders WHERE id=?", oid)
-    await game.notify(cb.bot, o["user_id"],
-                      f"❌ Buyurtma №{oid} ({ALL_PACKS[o['pack']]['title']}) bo'yicha to'lov tasdiqlanmadi.\n\n"
-                      "Pul kartaga tushmagan yoki chek noto'g'ri. Xato deb o'ylasangiz, rasmiy guruhda adminga "
-                      "buyurtma raqamini aytib yozing.", kb([[("💎 VIP do'kon", "vip")]]))
-    await toast(cb, "❌ Rad etildi.")
-    await close_order_message(cb, oid, f"❌ RAD ETILDI — {esc(cb.from_user.full_name)}")
-
-
-@router.callback_query(admin_only, F.data == "adm_orders")
-async def cb_orders(cb: CallbackQuery):
-    orders = await db.all("SELECT * FROM orders WHERE status='pending' ORDER BY id LIMIT 10")
-    if not orders:
-        await alert(cb, "Tasdiq kutayotgan to'lov yo'q.")
-        return
-    await toast(cb, f"{len(orders)} ta buyurtma yuborilmoqda...")
-    for o in orders:
-        await send_order(cb.bot, cb.from_user.id, o)

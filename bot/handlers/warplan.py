@@ -5,14 +5,13 @@ from aiogram import F, Router
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery
 
-from .. import game, kisaki, warplan
+from .. import game, kisaki, staff, warplan
+from ..acts import log
 from ..config import ADMIN_IDS
 from ..progress import TZ, local
 from ..ui import alert, grid, show
-from .admin import log
 
 router = Router()
-owner = F.from_user.id.in_(ADMIN_IDS)
 DURS = (30, 60, 90, 120, 180, 240, 300, 360, 720)
 SHORT = {30: "30 daq", 90: "1,5 soat"}
 HOME = ("🗓 Jadval", "adm_sched")
@@ -42,8 +41,8 @@ async def view() -> tuple:
     return "\n".join(lines), rows + [[("🔁 Kunora: o'chirish" if a else "🔁 Kunora 20:00–22:00", "adm_sched:alt")], [("📌 Bir martalik", "adm_sched:o")] + ([("🗑 Tozalash", "adm_sched:clr")] if plan["w"] or once or a else []), [("🛠 Admin panel", "adm")]]
 
 
-async def editor(kind, key, m, d) -> tuple:
-    """kind: d — hafta kuni (key 0–6), o — sana (key YYYYMMDD)."""
+async def editor(kind, key, m, d, boss=True) -> tuple:
+    """kind: d — hafta kuni (key 0–6), o — sana (key YYYYMMDD). boss — bosh admin: Kisaki rejasi haqida faqat unga aytiladi."""
     go = lambda k, mm, dd, act="e": f"adm_sched:{act}:{kind}:{k}:{mm % 1440}:{dd}"
     if kind == "d":
         title, rows = f"har {warplan.DAYS[int(key)].lower()}", []
@@ -53,7 +52,7 @@ async def editor(kind, key, m, d) -> tuple:
         rows = [[("◀️ Kun", go(f"{day - timedelta(days=1):%Y%m%d}", m, d)), (f"{day:%d.%m}", "noop"), ("Kun ▶️", go(f"{day + timedelta(days=1):%Y%m%d}", m, d))]]
     text = (f"🗓 <b>Urush: {title}</b>\n\n⏰ <b>{span(m, d)}</b>\n\nVaqtni va davomiyligini tanlab, «Saqlash»ni bosing. Saqlanmaguncha hech narsa o'zgarmaydi.")
     s = await kisaki.state()
-    if d < 120 and s and s["stage"] in ("offer", "ready"):
+    if boss and d < 120 and s and s["stage"] in ("offer", "ready"):
         text += "\n\n🐍 Kisaki rejasi ketyapti: unga kamida 2 soatlik urush kerak."
     rows += [[("−1 soat", go(key, m - 60, d)), (f"⏰ {hm(m)}", "noop"), ("+1 soat", go(key, m + 60, d))],
              [("−10 daq", go(key, m - 10, d)), ("+10 daq", go(key, m + 10, d))]]
@@ -79,23 +78,23 @@ def parse(p):
     return (p[0], p[1], int(p[2]), int(p[3])) if ok else None
 
 
-@router.callback_query(owner, (F.data == "adm_sched") | F.data.startswith("adm_sched:"))
+@router.callback_query(staff.Can("war"), (F.data == "adm_sched") | F.data.startswith("adm_sched:"))
 async def cb_plan(cb: CallbackQuery, state: FSMContext):
     await state.clear()
     act, *p = (cb.data.split(":") + [""])[1:]
     p = [x for x in p if x]
-    plan, note = await warplan.load(), ""
+    plan, note, boss = await warplan.load(), "", cb.from_user.id in ADMIN_IDS
     if act == "d" and p and p[0] in "0123456":
-        await show(cb, *await editor("d", p[0], *plan["w"].get(p[0], (20 * 60, 120))))
+        await show(cb, *await editor("d", p[0], *plan["w"].get(p[0], (20 * 60, 120)), boss))
         return
     if act == "o":
         day = local() + timedelta(days=0 if local().hour < 20 else 1)
-        await show(cb, *await editor("o", f"{day:%Y%m%d}", 20 * 60, 120))
+        await show(cb, *await editor("o", f"{day:%Y%m%d}", 20 * 60, 120, boss))
         return
     if act in ("e", "s", "all") and (e := parse(p)):
         kind, key, m, d = e
         if act == "e":
-            await show(cb, *await editor(*e))
+            await show(cb, *await editor(*e, boss))
             return
         if kind == "o":
             at = int(datetime.strptime(key, "%Y%m%d").replace(tzinfo=TZ).timestamp()) + m * 60
@@ -131,7 +130,7 @@ async def cb_plan(cb: CallbackQuery, state: FSMContext):
         plan, note = {"w": {}, "once": [], "alt": None}, "🗑 Jadval tozalandi."
     if note:
         await warplan.save(plan)
-        await log(cb.from_user.id, "Urush jadvali: " + note.split(" ", 1)[1])
+        await log(cb.from_user.id, "Urush jadvali: " + note.split(" ", 1)[1], "sched", "", note.split(" ", 1)[1])
         if act != "off" and await warplan.skip_now(plan) and not await game.war_enabled():
             note += "\n\nBugungi vaqti boshlanib bo'lgan, shuning uchun keyingi safardan ishlaydi. Bugun kerak bo'lsa, urushni qo'lda oching."
         await alert(cb, note)

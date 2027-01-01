@@ -373,6 +373,7 @@ INV_STREETS = 0.50                # mag'lubiyatda hujum qilinadigan ko'chalarnin
 # --- yordamchi admin ochadigan promokod (bosh adminda chegara yo'q)
 PROMO_HELPER = (1000, 1000, 100)  # bitta kodda ko'pi bilan: bir kishiga yuan, oziq va necha kishiga
 PROMO_HELPER_DAY = 2              # 24 soatda nechta kod
+GIFT_HELPER = (3000, 3000, 20)    # «Sovg'a berish» vazifasidagi yordamchi 24 soatda ko'pi bilan: yuan, oziq, odam
 # --- kazino (casino.py)
 CASINO_DAILY = 5                 # kuniga necha marta tikish mumkin
 CASINO_STAKES = (100, 200, 300, 500, 700, 1000)
@@ -736,11 +737,11 @@ SEASON_NIGHTS = {"2026-12-31": ("yangiyil", "22:20"), "2027-01-02": ("poyezd", "
                  "2027-01-20": ("oxirgi", "20:00"), "2027-01-22": ("final", "20:00")}
 NIGHT_STEP_MIN, NIGHT_LATE_MIN, NIGHT_TEASE_H = 20, 45, 12      # sahna davomiyligi; server o'chib tursa, shuncha kechikib ham boshlanadi; kunduzgi xabar soati
 NIGHT_YUAN, NIGHT_XP, NIGHT_END = 40, 5, (0, 100, 200)          # har ziyraklik ochkosiga yuan va obro'; shahar qanday tugatganiga qarab hammaga
-NIGHT_INV_H, NIGHT_INV_LONG = 2, {"2027-01-04": 12, "2027-01-18": 12}           # bosqin: e'londan chegaraga yetib kelguncha soat; ayrim kunlarda uzoqroq
+NIGHT_AT, NIGHT_INV_AT = "20:00", "08:00"       # admin panelda avtomatik to'ldirilgan kecha va bosqin vaqti
+NIGHT_INV_H, NIGHT_INV_TO = 2, 20               # bosqin: e'londan shuncha soatda chegarada bo'ladi; kunduzi chiqqani esa kechqurun shu soatda yetib keladi
 CUP_REG_MIN, CUP_STEP_MIN, CUP_MAX, CUP_EDGE = 20, 15, 16, 1.2  # turnir: yozilish, davralar orasi, eng ko'p ishtirokchi, kuch farqining ta'siri
 CUP_PRIZES, CUP_GUESS = (1500, 800, 400), 80
 # --- kulfatlar (trouble.py): bosqin va oxirgi kundan boshqa urushsiz kunlarda
-TROUBLE_DAYS = [d for d, (k, _) in SEASON_NIGHTS.items() if k not in ("inv", "final")]
 TROUBLE_HAND_H = 3                            # admin qo'lda boshlasa, tanlovga shuncha soat
 TROUBLE_AT = (12 * 60 + 30, 19 * 60)          # kelishi va tanlov tugashi (kun boshidan daqiqa)
 TROUBLE_LUCK, TROUBLE_PRICE, TROUBLE_PRICE_MAX = 0.5, (40, 2), 500      # o'zi eplash ehtimoli; oldini olish narxi: (asos, har odamga), ko'pi bilan

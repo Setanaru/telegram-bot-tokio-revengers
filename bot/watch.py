@@ -14,6 +14,7 @@ from aiogram.exceptions import (TelegramForbiddenError, TelegramNetworkError, Te
 from . import db, game, girls, msg
 from .config import ADMIN_IDS, BOT_TOKEN
 from .data import *  # noqa: F401,F403
+from .tune import most, peak
 from .progress import day_key, local
 
 log = logging.getLogger(__name__)
@@ -27,7 +28,7 @@ CLICKS_10M = 450          # 10 daqiqada shuncha bosish — dastur
 STREET_MAX = ENERGY_MAX + 24 * 60 // ENERGY_MIN
 
 # bo'lim: (nomi, turi, kuniga necha marta mukofot bo'lishi mumkin, bir martada eng ko'p ¥, bir martada eng ko'p 🍙)
-# turi: earn — ishlab topilgan, move — bir joydan boshqasiga o'tgan yoki sovg'a qilingan (o'sish hisobiga kirmaydi)
+# turi: earn — ishlab topilgan, move — bir joydan boshqasiga o'tgan yoki sovg'a qilingan (o'sish hisobiga kirmaydi). Admin o'zgartira oladigan chegaralar funksiya bilan berilgan
 GAINS = {
     "income":  ("💴 Hudud daromadi", "earn", None, None, None),
     "tax":     ("🤝 Ittifoq solig'i", "earn", None, None, None),
@@ -35,14 +36,14 @@ GAINS = {
     "inv":     ("🚨 Bosqin o'ljasi", "earn", None, None, None),
     "quest":   ("📋 Vazifalar", "earn", None, None, None),
     "lvl":     ("⬆️ Daraja mukofoti", "earn", None, LEVEL_REWARD_MAX, 0),
-    "ref":     ("📨 Do'st taklifi", "earn", None, REF_REWARD[0], REF_REWARD[1]),
+    "ref":     ("📨 Do'st taklifi", "earn", None, lambda: REF_REWARD[0], lambda: REF_REWARD[1]),
     "gift":    ("🎁 Kunlik sovg'a", "earn", 1, max(y for y, _ in LOGIN_GIFTS), max(f for _, f in LOGIN_GIFTS)),
-    "mission": ("💼 Ishlar", "earn", MISSION_DAILY * len(MISSIONS) + MISSION_SLOTS[-1][1],
+    "mission": ("💼 Ishlar", "earn", lambda: peak("MISSION_DAILY") * len(MISSIONS) + MISSION_SLOTS[-1][1],
                 max(m["yuan"][1] for m in MISSIONS.values()), max(m["food"] for m in MISSIONS.values())),
-    "arena":   ("🥊 Arena", "earn", ARENA_DAILY, ARENA_WIN[0], 0),
+    "arena":   ("🥊 Arena", "earn", lambda: peak("ARENA_DAILY"), ARENA_WIN[0], 0),
     "work":    ("🔨 Kunlik ish", "earn", DAY // WORK_COOLDOWN, WORK_MAX, 0),
     "street":  ("🌃 Ko'cha sarguzashti", "earn", STREET_MAX, None, None),       # eng katta mukofot startup() da voqealardan olinadi
-    "race":    ("🏁 Tungi poyga", "earn", RACE_DAILY, max(RACE_PRIZES), 0),
+    "race":    ("🏁 Tungi poyga", "earn", lambda: peak("RACE_DAILY"), max(RACE_PRIZES), 0),
     "fest":    ("🏮 Festival", "earn", len(FESTIVALS), FEST_YUAN[1], FEST_FOOD[1]),
     "night":   ("🎬 Mavsum kechasi", "earn", None, max(CUP_PRIZES[0], TWIST_PRIZE), 0),
     "twin":    ("🎴 Takror personaj yoki qiz", "earn", None, HERO_TWIN_YUAN, 0),
@@ -55,7 +56,7 @@ GAINS = {
     "loan":    ("💳 Kredit", "move", None, None, None),
     "dep":     ("📈 Omonat", "move", None, None, None),
     "promo":   ("🎟 Promokod", "move", None, None, None),
-    "casino":  ("🎰 Kazino", "move", CASINO_DAILY, 5 * CASINO_STAKES[-1], 0),
+    "casino":  ("🎰 Kazino", "move", lambda: peak("CASINO_DAILY"), 5 * CASINO_STAKES[-1], 0),
     "giveaway": ("🎮 O'yinli sovg'a", "move", None, None, None),
     "pack":    ("💎 VIP pack", "move", None, None, None),
     "admin":   ("🛠 Admin", "move", None, None, None),
@@ -108,7 +109,7 @@ def src_of(data=None, text=None, state=None) -> str:
     """Bosilgan tugma yoki yozilgan xabar qaysi bo'limga tegishli."""
     if data is not None:
         head = data.split(":")[0]
-        if head.startswith("adm") or head in ("ap", "vok", "vno", "pmdel", "rt", "st_ban"):
+        if head.startswith("adm") or head in ("ap", "vok", "vno", "pmdel", "mottodel", "allydel", "rt", "st_ban"):
             return "admin"
         return BUTTONS.get(head, head)
     if (text or "").split("@")[0].split()[:1] == ["/promo"]:
@@ -255,7 +256,7 @@ def _excess(src, dy, df, n):
     spec = GAINS.get(src)
     if spec is None:
         return "bu joydan pul yoki oziq kelishi umuman mumkin emas", max(0, dy), max(0, df)
-    _, _, cap, ymax, fmax = spec
+    cap, ymax, fmax = (x() if callable(x) else x for x in spec[2:])
     if cap is not None and n > cap + 1:         # +1 — yarim tunda boshlangan ish ertasiga tugashi mumkin
         return f"bir kunda {cap} martadan ko'p mukofot olindi", max(0, dy), max(0, df)
     over_y = max(0, dy - ymax) if ymax is not None else 0
@@ -441,7 +442,7 @@ async def repair() -> list:
         if n > 0:
             out.append(f"{name}: {n} ta")
             await signal("fix", f"fix:{name}:{day_key()}", "🔧", f"<b>Avtomatik tuzatildi</b>\n{name[0].upper() + name[1:]} — {n} ta.", done=1)
-    for r in await db.all("SELECT owner_id u, COUNT(*) c FROM territories WHERE owner_id IS NOT NULL GROUP BY owner_id HAVING c>?", MAX_TERRITORIES):
+    for r in await db.all("SELECT owner_id u, COUNT(*) c FROM territories WHERE owner_id IS NOT NULL GROUP BY owner_id HAVING c>?", most("MAX_TERRITORIES")):
         await signal("streets", f"streets:{r['u']}", "🔴", f"<b>Hudud chegarasi buzilgan</b>\n🏴 {await gang(r['u'])}: {r['c']} ta ko'cha "
                      f"(chegara {MAX_TERRITORIES} ta).", r["u"])
     return out

@@ -1,7 +1,7 @@
 """📸 Sardorning rasmi: o'yinchi yuborgan rasm mavsum komiksida uning yuzi bo'ladi. Chizish — comic.py, kitobga yig'ish — book.py, sahifalari — handlers/face.py."""
 import html
 
-from . import db, game
+from . import db, game, staff
 from .config import ADMIN_IDS
 from .msg import notify
 from .progress import local
@@ -41,7 +41,7 @@ async def put(bot, uid, photo) -> None:
     n = (await count())["new"]
     if n and int(await db.get_setting("faces_note", 0) or 0) + NOTE_H * 3600 <= game.now():
         await db.set_setting("faces_note", game.now())
-        for a in ADMIN_IDS:
+        for a in staff.crew("mod"):
             await notify(bot, a, f"📸 Sardorlar komiks uchun rasm yuboryapti. Ko'rib chiqilmagani: {n} ta.\n\nRasm darrov komiksga tushadi, odobsizi bo'lsa, o'chirib qo'ying.",
                          kb([[("📸 Rasmlarni ko'rish", "adm_fc")]]), quiet=quiet())
 

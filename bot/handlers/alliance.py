@@ -4,18 +4,17 @@ ALLIANCE_LEVEL-daraja va undan yuqori, ALLIANCE_STREETS ta hududi bor sardor ALL
 Egasining taklif havolasi bilan o'yinga kirgan do'sti esa istalgan darajada va ittifoq yopiq bo'lsa ham kira oladi."""
 import html
 import sqlite3
-from contextlib import suppress
 
 from aiogram import BaseMiddleware, F, Router
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 
 from .. import db, game, progress
-from ..config import ADMIN_IDS
 from ..data import *  # noqa: F401,F403
 from ..ui import BACK, Ally, Player, alert, kb, show, show_photo
 from .looks import LINK_RE
 from .menu import NAME_RE
+from .unions import report
 
 router = Router()
 
@@ -53,11 +52,12 @@ CLOSED = ("🚫 <b>ITTIFOQLAR TO'LIQ YOPILDI</b>\n\nO'yinchilar qoidabuzarligi s
           "• Sobiq ittifoqdoshlar endi bir-biriga hujum qila oladi\n\n🛡 Ko'changizda qo'riqchi qolganini tekshirib qo'ying!")
 
 
-OPENED = (f"🤝 <b>ITTIFOQLAR QAYTDI!</b>\n\n"
+def opened() -> str:
+    return (f"🤝 <b>ITTIFOQLAR QAYTDI!</b>\n\n"
           f"• 👑 {ALLIANCE_LEVEL}-daraja va undan yuqori, {ALLIANCE_STREETS} ta hududi bor sardorlar {ALLIANCE_PRICE} ¥ ga o'z ittifoqini yaratadi: nomi, rasmi va shiori bilan\n"
           f"• 🎖 {ALLIANCE_LEVEL}-darajaga yetmaganlar ochiq ittifoqlardan birini tanlab qo'shiladi\n"
           f"• 📨 Sizni o'yinga taklif qilgan do'stingiz ittifoq yaratgan bo'lsa, darajangizdan qat'i nazar unga qo'shila olasiz\n"
-          f"• Bitta ittifoqda ko'pi bilan {CAPTAINS_MAX} ta kapitan, daromadining {int(ALLIANCE_TAX * 100)}% ulushi qo'mondonga o'tadi\n"
+          f"• Bitta ittifoqda ko'pi bilan {CAPTAINS_MAX} ta kapitan, daromadining {round(ALLIANCE_TAX * 100)}% ulushi qo'mondonga o'tadi\n"
           "• Ittifoqdoshlar bir-biriga hujum qilmaydi, jangda yordamga boradi\n\n🏠 Menyu → 🤝 Ittifoq")
 
 
@@ -68,7 +68,7 @@ async def switched() -> str:
     was = await db.get_setting("ally_closed")
     await db.set_setting("ally_closed", "0")
     await db.run("UPDATE players SET role='sardor', commander_id=NULL WHERE (commander_id IS NOT NULL OR role!='sardor') AND COALESCE(commander_id, 0) NOT IN (SELECT cid FROM alliances)")
-    return OPENED if was == "1" else ""
+    return opened() if was == "1" else ""
 
 
 async def close_all():
@@ -109,8 +109,8 @@ async def free_don(bot, uid):
 
 
 PAGE = 8
-GROWN = f"Siz {ALLIANCE_LEVEL}-darajaga yetgansiz: faqat sizni o'yinga taklif qilgan do'stingizning ittifoqiga qo'shila olasiz yoki o'zingiz ittifoq yaratasiz."
-AWAY = f"Siz bu ittifoqdan yaqinda chiqqansiz. {ALLIANCE_BACK_H} soatdan keyin yana qo'shila olasiz."
+grown = lambda: f"Siz {ALLIANCE_LEVEL}-darajaga yetgansiz: faqat sizni o'yinga taklif qilgan do'stingizning ittifoqiga qo'shila olasiz yoki o'zingiz ittifoq yaratasiz."
+away_text = lambda: f"Siz bu ittifoqdan yaqinda chiqqansiz. {ALLIANCE_BACK_H} soatdan keyin yana qo'shila olasiz."
 
 
 async def friend(cid, uid) -> bool:
@@ -141,7 +141,7 @@ async def away(uid, cid) -> bool:
 
 GONE = "Bu tugma eskirgan: siz endi bu ittifoqda emassiz yoki lavozimingiz o'zgargan."
 DON_FREE = "🎩 Don boshqa qo'mondonga bo'ysunmaydi. U faqat o'z ittifoqini tuzadi."
-FULL = f"Ittifoq to'la: qo'mondon ko'pi bilan {CAPTAINS_MAX} ta kapitan oladi."
+full_text = lambda: f"Ittifoq to'la: qo'mondon ko'pi bilan {CAPTAINS_MAX} ta kapitan oladi."
 
 
 async def join(uid, cid) -> str:
@@ -164,13 +164,13 @@ async def join(uid, cid) -> str:
     if await is_don(uid):
         return DON_FREE
     if await away(uid, cid):
-        return AWAY
+        return away_text()
     if not await friend(cid, uid):
         if p["xp"] >= low:
-            return GROWN
+            return grown()
         if not a["open"]:
             return "Bu ittifoq yopiq: faqat qo'mondonning o'zi taklif qilgan do'stlari qo'shila oladi."
-    return FULL
+    return full_text()
 
 
 @db.tagged("ally")
@@ -216,7 +216,7 @@ async def lobby(cb, p, n=0):
     rows, text = [], "🤝 <b>Ittifoq</b>\n\nIttifoqdoshlar bir-biriga hujum qilmaydi va jangda yordamga boradi.\n\n"
     if lvl >= ALLIANCE_LEVEL:
         text += (f"👑 <b>O'z ittifoqingizni yarating</b>\nKerak: {ALLIANCE_STREETS} ta hudud (sizda {await game.territory_count(uid)}) va {game.money(ALLIANCE_PRICE)}. Nom berasiz, rasm va shior qo'yasiz. Ko'pi bilan {CAPTAINS_MAX} ta kapitan qo'shiladi, "
-                 f"har birining daromadidan {int(ALLIANCE_TAX * 100)}% olasiz.\n")
+                 f"har birining daromadidan {round(ALLIANCE_TAX * 100)}% olasiz.\n")
         rows.append([(f"👑 Ittifoq yaratish — {game.money(ALLIANCE_PRICE)}", "ally_new")])
         if theirs and not don:
             text += f"\n📨 Sizni o'yinga taklif qilgan <b>{esc(by['gang'])}</b> ittifoq yaratgan: <b>{esc(theirs['name'])}</b>. Unga qo'shila olasiz."
@@ -256,7 +256,7 @@ async def cb_ally(cb: CallbackQuery, player, state: FSMContext):
         text += f"\n💴 Kapitanlardan olingan ulush: {game.money(p['tax_earned'])}\n" + ("🔓 Ochiq: istagan yangi sardor qo'shila oladi" if a["open"] else "🔒 Yopiq: faqat o'zingiz taklif qilgan do'stlar qo'shiladi")
         rows = [[("📣 Xabar", "ally_msg"), ("✏️ Sozlash", "ally_set")] + ([("🚪 Chiqarish", "ally_kick")] if a["caps"] else []), [("📨 Do'st taklif qilish", "ref")]]
     else:
-        text += f"\nDaromadingizning {int(ALLIANCE_TAX * 100)}% qo'mondonga o'tadi."
+        text += f"\nDaromadingizning {round(ALLIANCE_TAX * 100)}% qo'mondonga o'tadi."
         rows = [[("📣 Xabar yozish", "ally_msg"), ("🤝 Tinch chiqish", "lr")], [("🗡 Keskin chiqish (xiyonat)", "lx")]]
     await show_photo(cb, a["photo"], text, rows + [[("🏆 Reyting", "top:i"), BACK]])
 
@@ -272,7 +272,7 @@ async def cb_gone(cb: CallbackQuery, player, state: FSMContext):
 # ------------------------------------------------------------------ qo'shilish
 async def card(cb, uid, a):
     text = (face(a) + "\n" + await crew(a["cid"]) + f"\n\n🎖 Kapitanlar: {a['caps']}/{CAPTAINS_MAX}\n🗺 Ittifoq hududlari: {a['lands']} ta\n\n"
-            f"Qo'shilsangiz, 🎖 kapitan bo'lasiz: to'dangizni o'zingiz boshqarasiz, daromadingizning {int(ALLIANCE_TAX * 100)}% qo'mondonga o'tadi.")
+            f"Qo'shilsangiz, 🎖 kapitan bo'lasiz: to'dangizni o'zingiz boshqarasiz, daromadingizning {round(ALLIANCE_TAX * 100)}% qo'mondonga o'tadi.")
     await show_photo(cb, a["photo"], text, [[("✅ Qo'shilish", f"ally_j:{a['cid']}")], [("⬅️ Ittifoq", "ally"), BACK]])
 
 
@@ -423,33 +423,6 @@ async def msg_motto(msg: Message, player, state: FSMContext):
         return
     await report(msg.bot, player, "motto", new)
     await advance(lambda text, rows: msg.answer(text, reply_markup=kb(rows)), state, player["user_id"], "✅ Shior yozildi.\n\n")
-
-
-async def report(bot, p, what, value) -> None:
-    """Tartib uchun: ittifoqning yangi nomi, rasmi va shiorini admin ko'radi va kerak bo'lsa o'chiradi."""
-    uid, title = p["user_id"], {"name": "ittifoq nomini yozdi", "photo": "ittifoqiga shu rasmni qo'ydi", "motto": "ittifoq shiorini yozdi"}[what]
-    text, mk = f"🤝 <b>{esc(p['gang'])}</b> ({esc(p['name'])}) {title}", kb([[("🗑 O'chirish", f"allydel:{what}:{uid}"), ("👤 Kartasi", f"ap:{uid}:view")]])
-    for a in ADMIN_IDS:
-        if a == uid:
-            continue
-        if what == "photo":
-            with suppress(Exception):
-                await bot.send_photo(a, value, caption=text + ".", reply_markup=mk)
-        else:
-            await game.notify(bot, a, f"{text}:\n<blockquote>{esc(value)}</blockquote>", mk)
-
-
-@router.callback_query(F.from_user.id.in_(ADMIN_IDS), F.data.regexp(r"^allydel:(name|photo|motto):\d{1,15}$"))
-async def cb_moderate(cb: CallbackQuery):
-    _, what, uid = cb.data.split(":")
-    if what == "name":      # nomsiz ittifoq bo'lmaydi: vaqtincha betakror nom beriladi
-        n = await db.val("SELECT COALESCE(MAX(CAST(SUBSTR(name, 9) AS INTEGER)), 0) + 1 FROM alliances WHERE name GLOB 'Ittifoq [0-9]*'")
-        ok = await db.change("UPDATE alliances SET name=? WHERE cid=?", f"Ittifoq {n}", int(uid))
-    else:
-        ok = await db.change(f"UPDATE alliances SET {what}='' WHERE cid=? AND {what}!=''", int(uid))
-    if ok:
-        await game.notify(cb.bot, int(uid), f"🗑 Admin ittifoqingizning {dict(name='nomini', photo='rasmini', motto='shiorini')[what]} o'chirdi. Iltimos, odoblisini qo'ying.", kb([[("✏️ Sozlash", "ally_set")]]))
-    await show(cb, "🗑 O'chirildi." if ok else "Allaqachon o'chirilgan yoki ittifoq tarqalgan.", [[("👤 Kartasi", f"ap:{uid}:view"), ("🛠 Admin panel", "adm")]])
 
 
 async def own(cb, player):

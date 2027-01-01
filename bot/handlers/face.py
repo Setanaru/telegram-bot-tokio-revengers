@@ -1,5 +1,6 @@
 """📖 Komiksdagi rasm: ro'yxatdan o'tishda so'rash, profildan almashtirish va adminning ko'rib chiqishi."""
 import html
+import json
 import logging
 from contextlib import suppress
 
@@ -8,14 +9,14 @@ from aiogram.filters import StateFilter
 from aiogram.fsm.context import FSMContext
 from aiogram.types import BufferedInputFile, CallbackQuery, Message
 
-from .. import book, db, faces, game
+from .. import book, db, faces, game, staff
 from .. import msg as msg_
-from ..config import ADMIN_IDS
+from ..acts import log as write
 from ..ui import BACK, Player, alert, kb, show, show_photo, toast
 from .menu import menu_view, send_menu
 
 router, admin = Router(), Router()
-admin.callback_query.filter(F.from_user.id.in_(ADMIN_IDS))
+admin.callback_query.filter(staff.Allowed())
 router.include_router(admin)
 log = logging.getLogger(__name__)
 esc = lambda s: html.escape(str(s), quote=False)
@@ -199,7 +200,9 @@ async def cb_seen_all(cb: CallbackQuery):
 @admin.callback_query(F.data.regexp(r"^adm_fc:x:\d+:\d+(:\d+)?$"))
 async def cb_drop(cb: CallbackQuery):
     uid, at, *i = map(int, cb.data.split(":")[2:])
+    p = await game.get_player(uid)
     if await faces.drop(uid, at):
+        await write(cb.from_user.id, f"{p['gang']}: komiksdagi rasmi o'chirildi", "mod", f"face:{uid}", f"{p['gang']}: komiks", info=json.dumps({"face_id": p["face_id"], "face_at": p["face_at"], "face_ok": 1}))
         await toast(cb, "🗑 O'chirildi")
         await msg_.notify(cb.bot, uid, "🗑 Komiks uchun qo'ygan rasmingizni admin olib tashladi. Boshqa rasm yuborishingiz mumkin.", kb([[("📖 Boshqa rasm", "cf")]]))
     else:
@@ -216,4 +219,5 @@ async def cb_ask(cb: CallbackQuery):
 @admin.callback_query(F.data == "adm_fc:send")
 async def cb_send(cb: CallbackQuery):
     n = await faces.ask_all(cb.bot)
+    await write(cb.from_user.id, f"Komiks uchun rasm so'raldi: {n} sardor")
     await show(cb, f"📣 So'rov {n} ta sardorga yuborilyapti.", [[("📸 Rasmlar", "adm_fc"), ("🛠 Admin panel", "adm")]])

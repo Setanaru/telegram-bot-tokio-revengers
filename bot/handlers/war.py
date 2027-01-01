@@ -24,7 +24,7 @@ async def cb_war(cb: CallbackQuery, player):
     home = await game.home_counts(p["user_id"])
     fb = await game.free_bikes(p)
     lines = ["⚔️ <b>To'dalar urushi</b>\n",
-             f"Holat: {'🔥 <b>OCHIQ</b>' if on else '🕊 yopiq — boshlanganda e`lon qilinadi'}",
+             f"Holat: {'🔥 <b>OCHIQ</b>' if on else '''🕊 yopiq — boshlanganda e'lon qilinadi'''}",
              f"🏠 Hujumga tayyor (uyda): {game.count_str(home)}",
              f"🏍 Bo'sh mototsikllar: {sum(fb.values())} ta (🛵 mopedchilarga kerak emas)",
              f"⚔️ Yuborilgan hujumlar: {await game.attacks_out(p['user_id'])}/{twist.attacks_max()}",
@@ -218,7 +218,7 @@ async def cb_compose(cb: CallbackQuery, player):
              + (" — raqib bu vaqtda yordam chaqira oladi!" if owner else "")]
     why, end = await game.attack_block(p, t, owner), await game.fight_end(tid, seen=True)
     if not why and await game.attacks_out(p["user_id"]) >= twist.attacks_max():
-        why = game.ATTACKS_FULL
+        why = game.attacks_full()
     if why:
         lines.append(f"\n⛔ {why}")
     elif end:
@@ -254,7 +254,7 @@ async def cb_go(cb: CallbackQuery, player):
     c = parse_counts(parts[2:6])
     p = await game.get_player(player["user_id"])
     if await game.war_enabled() and await game.attacks_out(p["user_id"]) >= twist.attacks_max():
-        await alert(cb, "❌ " + game.ATTACKS_FULL)
+        await alert(cb, "❌ " + game.attacks_full())
         return
     hs = await heroes.ready(p["user_id"])
     if (len(parts) < 8 or parts[7] == "p") and hs and sum(c.values()):          # kim yetaklashi hali tanlanmagan

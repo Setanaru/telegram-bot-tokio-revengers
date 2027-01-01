@@ -2,7 +2,7 @@
 import logging
 import random
 
-from . import bank, book, casino, db, device, discount, don, faces, festival, game, girls, giveaway, heroes, invasion, kisaki, msg, news, nights, premium, quiz, raiders, season, stroll, trouble, twist, warplan, watch
+from . import bank, bans, book, casino, db, device, discount, don, faces, festival, game, girls, giveaway, heroes, invasion, kisaki, msg, news, nights, premium, quiz, raiders, season, stroll, trouble, twist, warplan, watch
 from .data import *  # noqa: F401,F403
 from .progress import day_key, local, reward, today, track, week_key
 
@@ -305,14 +305,14 @@ async def jobs(bot, *todo):
 
 async def tick(bot):
     await jobs(bot, invasion.tick, finish_missions, raiders.tick, heroes.tick, war_schedule, twist.tick, don.tick, kisaki.tick, stroll.tick, nights.tick, trouble.tick,
-               rollover, comeback, rescue_stuck, season.tick, news.tick, festival.tick, giveaway.tick, casino.tick, bank.tick, watch.tick, daily_backup)
+               rollover, comeback, rescue_stuck, bans.tick, season.tick, news.tick, festival.tick, giveaway.tick, casino.tick, bank.tick, watch.tick, daily_backup)
 
 
 async def startup(bot):
     """Bot har yonganda. Birida xato chiqsa ham bot yonadi."""
     # bosqin kunlik nusxa yangilanmasidan oldin: undan bosqingacha bo'lgan holat o'qiladi
     await jobs(bot, split_x2, watch.startup, kisaki.gift_bikes, invasion.startup, season.startup, invasion.give_missed, watch.refund_false, stroll.startup, nights.startup, twist.startup,
-               book.startup, quiz.startup, premium.load_badges, heroes.undo_free4, girls.startup, bank.startup, device.startup, discount.startup, faces.startup, tidy, alliances, upgrade_v2, upgrade_v4)
+               book.startup, quiz.startup, premium.load_badges, heroes.undo_free4, girls.startup, bank.startup, device.startup, discount.startup, faces.startup, bans.startup, tidy, alliances, upgrade_v2, upgrade_v4)
 
 
 @db.whole
@@ -325,8 +325,10 @@ async def tidy(bot):
     await db.run("UPDATE territories SET shield_until=? WHERE shield_until>? AND id NOT IN (SELECT territory_id FROM sales WHERE at>?)",
                  longest, longest, now() - MARKET_SHIELD_H * 3600)         # bozordan olingan ko'chaning himoyasi to'liq qoladi
     hq = await game.get_hq()
-    if hq["owner_id"]:              # Don hududi endi 5 talik chegaraga kiradi — eski Donda 6 ta bo'lsa, bittasi bo'shaydi
-        await game.make_room(bot, hq["owner_id"], hq["id"])
+    if hq["owner_id"]:
+        if not await db.get_setting("don5"):        # bir marta: Don hududi endi 5 talik chegaraga kiradi — eski Donda 6 ta bo'lsa, bittasi bo'shaydi
+            await db.set_setting("don5", 1)
+            await game.make_room(bot, hq["owner_id"], hq["id"])
         from .handlers.alliance import free_don
         await free_don(bot, hq["owner_id"])     # yangilanishdan oldin kapitan bo'lib qolgan Don
 

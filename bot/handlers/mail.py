@@ -7,24 +7,26 @@ from aiogram import F, Router
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 
-from .. import db, game
+from .. import db, game, staff
 from .. import msg as msg_
+from ..acts import log
 from ..chats import CHATS, sign
-from ..config import ADMIN_IDS, BOT_LINK
+from ..config import BOT_LINK
 from ..ui import Admin, alert, grid, kb, show
-from .admin import log
 from .events import to_channel
 
 router = Router()
-router.message.filter(F.from_user.id.in_(ADMIN_IDS))
-router.callback_query.filter(F.from_user.id.in_(ADMIN_IDS))
+router.message.filter(staff.Allowed())
+router.callback_query.filter(staff.Allowed())
 esc = lambda s: html.escape(str(s), quote=False)
 KINDS = {"text": "matn", "photo": "rasm", "video": "video", "animation": "GIF", "document": "fayl", "audio": "musiqa", "voice": "ovozli xabar", "video_note": "dumaloq video",
          "sticker": "stiker", "location": "joylashuv", "venue": "manzil", "contact": "kontakt", "poll": "so'rovnoma", "dice": "zar"}
 MOST, MOST_BTN = 10, 12         # bitta pochtadagi xabarlar va tugmalar chegarasi
 ACTIVE_DAYS = 3
+NO_LAND = "NOT EXISTS (SELECT 1 FROM territories t WHERE t.owner_id=players.user_id)"
 WHO = {"all": ("👥 Hamma", ""), "act": (f"🟢 {ACTIVE_DAYS} kunda kirganlar", "AND last_seen>{t}"), "old": (f"💤 {ACTIVE_DAYS} kun kirmaganlar", "AND last_seen<={t}"),
-       "vip": ("👑 VIP egalari", "AND vip_until>{n}")}
+       "new": ("🆕 Shu hafta kelganlar", "AND created>{w}"), "vip": ("👑 VIP egalari", "AND vip_until>{n}"), "novip": ("🙂 VIP olmaganlar", "AND vip_until<={n} AND boss=0"),
+       "home": ("🏚 Hududsizlar", "AND " + NO_LAND), "ally": ("🤝 Ittifoqdagilar", "AND (commander_id IS NOT NULL OR EXISTS (SELECT 1 FROM alliances a WHERE a.cid=players.user_id))")}
 GAME = {"war": "⚔️ Urush", "earn": "💰 Pul topish", "trade": "🏪 Savdo", "gang": "👥 To'dam", "terr": "🗺 Hududlar", "quests": "📋 Vazifalar", "gift": "🎁 Sovg'a", "fest": "🏮 Festival",
         "inv": "🚨 Bosqin", "hx": "🦸 Personajlar", "sg": "🎀 Support girl", "vip": "💎 VIP do'kon", "ref": "📨 Do'st taklifi", "promo": "🎟 Promokod", "top": "🏆 Reyting", "help": "📖 Qo'llanma", "menu": "🏯 Bosh menyu"}
 _drafts: dict[int, dict] = {}       # admin -> tayyorlanayotgan pochta (xotirada: bot qayta yonsa, yo'qoladi)
@@ -48,7 +50,7 @@ async def cb_begin(cb: CallbackQuery, state: FSMContext):
 
 
 async def people(who) -> list:
-    return [r["user_id"] for r in await db.all("SELECT user_id FROM players WHERE banned=0 " + WHO[who][1].format(t=game.now() - ACTIVE_DAYS * 86400, n=game.now()))]
+    return [r["user_id"] for r in await db.all("SELECT user_id FROM players WHERE banned=0 " + WHO[who][1].format(t=game.now() - ACTIVE_DAYS * 86400, n=game.now(), w=game.now() - 7 * 86400))]
 
 
 async def view(d) -> tuple:
@@ -65,7 +67,7 @@ async def view(d) -> tuple:
     on = lambda k, t: (("✅ " if d[k] else "▫️ ") + t, f"adm_ml:{k}")
     rows = [[("🎮 O'yin tugmasi", "adm_ml:game"), ("🔗 Havolali tugma", "adm_ml:url")]] + ([[("🧹 Tugmalarni o'chirish", "adm_ml:nobtn")]] if d["btn"] else [])
     if not p:
-        rows += [[("🎯 " + WHO[d["who"]][0], "adm_ml:who")], ([on("channel", "Kanalga ham")] if CHATS["channel"]["id"] else []) + ([on("group", "Guruhga ham")] if CHATS["group"]["id"] else [])]
+        rows += [[("🎯 Kimga: " + WHO[d["who"]][0], "adm_ml:who")], ([on("channel", "Kanalga ham")] if CHATS["channel"]["id"] else []) + ([on("group", "Guruhga ham")] if CHATS["group"]["id"] else [])]
     return text, [r for r in rows if r] + [[on("quiet", "Ovozsiz"), ("👁 Ko'rish", "adm_ml:see")], [("🚀 Yuborish", "adm_ml:go")], [("❌ Bekor qilish", "adm_ml:off")]]
 
 
@@ -142,6 +144,19 @@ async def on_button(msg: Message, state: FSMContext):
     await panel(msg, d)
 
 
+async def who_page(cb, d):
+    """Kimlarga yuborish: har guruhda nechta odam borligi bilan."""
+    many = {k: len(await people(k)) for k in WHO}
+    await show(cb, "🎯 <b>Kimga yuboramiz?</b>\n\n" + "\n".join(f"{t} — {many[k]} kishi" for k, (t, _) in WHO.items()),
+               grid([(("• " if d["who"] == k else "") + t, f"adm_ml:w:{k}") for k, (t, _) in WHO.items()], 2) + [[("⬅️ Pochta", "adm_ml:back")]])
+
+
+def preview(bot, uid):
+    """Yordamchi yubormoqchi bo'lgan pochtaning o'zi: bosh admin ruxsat berishdan oldin ko'radi."""
+    d = _drafts.get(uid)
+    return mailer(bot, d) if d and d["msgs"] else None
+
+
 # ------------------------------------------------------------------ yuborish
 def markup(d, inside=True):
     """inside — botning shaxsiy chatida. Kanal va guruhda o'yin tugmalari botga havola bo'ladi."""
@@ -210,7 +225,8 @@ async def send(cb, d):
             await msg_.notify(bot, me, f"📬 <b>Pochta tarqatildi</b>\n\n✅ Yetib bordi: {score['ok']}\n🚫 Yetmadi (botni bloklagan yoki o'chirgan): {len(users) - score['ok']}")
 
     p = await game.get_player(d["uid"]) if d["uid"] else None
-    await log(me, ("Xabar: " + p["gang"] if p else "Pochta: " + WHO[d["who"]][0]) + f" ({len(users)} kishi) " + (d["msgs"][0].text or d["msgs"][0].caption or KINDS[d["msgs"][0].content_type])[:80])
+    what = (d["msgs"][0].text or d["msgs"][0].caption or KINDS[d["msgs"][0].content_type])[:80]
+    await log(me, ("Xabar: " + p["gang"] if p else "Pochta: " + WHO[d["who"]][0]) + f" ({len(users)} kishi) {what}", "mail", "", what)
     job = mailer(bot, d, done=done)
     for u in users:
         await msg_.notify(bot, u, job)
@@ -249,7 +265,10 @@ async def cb_mail(cb: CallbackQuery, state: FSMContext):
     if act == "nobtn":
         d["btn"] = []
     elif act == "who":
-        d["who"] = [*WHO, "all"][[*WHO].index(d["who"]) + 1]
+        await who_page(cb, d)
+        return
+    elif act.startswith("w:") and act[2:] in WHO:
+        d["who"] = act[2:]
     elif act in ("channel", "group", "quiet"):
         d[act] = not d[act]
     elif act in ("see", "go"):

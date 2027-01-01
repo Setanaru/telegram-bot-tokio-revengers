@@ -11,10 +11,11 @@ from aiogram.enums import ParseMode
 from aiogram.exceptions import TelegramUnauthorizedError
 from aiogram.types import BotCommand, BotCommandScopeAllGroupChats, BotCommandScopeAllPrivateChats, Message
 
-from . import acts, ai, chats, clash, db, flash, game, keep, msg, premium, world
+from . import acts, ai, chats, clash, db, flash, game, keep, msg, premium, tune, world
 from . import staff as helpers
 from .config import ADMIN_IDS, BOT_TOKEN, DB_PATH, PAY_CARD
-from .handlers import admin, ai_chat, alliance, bank, casino, city, discount, events, face, girl, giveaway, hero, invade, kisaki, life, live, looks, mail, menu, nights, spy, book, devices, seasons, street, subs, territory, vip, war, warplan, staff, stats
+from .handlers import (admin, ai_chat, alliance, bank, bans, book, casino, city, devices, discount, events, face, girl, giveaway, hero, invade, kisaki, life, live, looks, mail, menu, nights, orders, people,
+                       promos, rules, seasons, spy, staff, stats, street, subs, territory, unions, vip, war, warplan)
 from .middleware import GateMiddleware
 
 NET_RETRY_SEC = 5
@@ -32,7 +33,7 @@ def build_dispatcher() -> Dispatcher:
     gate = GateMiddleware()
     dp.message.outer_middleware(gate)
     dp.callback_query.outer_middleware(gate)
-    dp.include_routers(staff.router, subs.router, events.router, live.router, admin.router, mail.router, devices.router, giveaway.router, casino.router, stats.router, book.router, invade.router, kisaki.router, warplan.router, seasons.router, nights.router, discount.router, ai_chat.router, vip.router, looks.router, menu.router, life.router, city.router, territory.router, war.router, hero.router, girl.router, spy.router, street.router, bank.router, alliance.router, face.router, fallback)
+    dp.include_routers(staff.router, subs.router, events.router, live.router, admin.router, people.router, bans.router, promos.router, orders.router, unions.router, rules.router, mail.router, devices.router, giveaway.router, casino.router, stats.router, book.router, invade.router, kisaki.router, warplan.router, seasons.router, nights.router, discount.router, ai_chat.router, vip.router, looks.router, menu.router, life.router, city.router, territory.router, war.router, hero.router, girl.router, spy.router, street.router, bank.router, alliance.router, face.router, fallback)
     return dp
 
 
@@ -89,12 +90,14 @@ async def main():
     await clash.load()
     await helpers.load()
     await acts.load()
+    await tune.load()
     # guruhda buyruq yozgan odam xabarini o'chirib yuborsa ham javob oddiy xabar bo'lib chiqadi
     bot = Bot(BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML, allow_sending_without_reply=True))
     try:
         bot.session.middleware(msg.SaveMiddleware())        # birinchi turadi
         bot.session.middleware(premium.PremiumMiddleware())
         bot.session.middleware(flash.FlashMiddleware())
+        bot.session.middleware(helpers.TrimMiddleware())
         msg.BOT = bot
         for i in range(1, 7):
             try:

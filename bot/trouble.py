@@ -5,9 +5,9 @@ settings.trouble = {"id": boshlanishi, "k": turi, "end": tanlov tugashi}; tanlov
 players.nerf, nerf_until — to'daning vaqtinchalik kuchsizligi (game.make_unit, game.arm hisobga oladi)."""
 import json
 import random
-from datetime import timedelta
+from datetime import date, timedelta
 
-from . import book, db, game, msg
+from . import book, db, game, msg, warplan
 from .data import *  # noqa: F401,F403
 from .progress import local
 
@@ -17,31 +17,31 @@ pct = lambda x: f"{round(x * 100)}%"
 KINDS = {
     "flu": {"icon": "🤒", "title": "Ko'cha grippi", "art": "alley",
             "scene": "Ertalab bitta yigit yo'taldi. Tushga yaqin yarim shahar yo'talayapti. Dorixona oldida navbat uch ko'chaga cho'zildi, sotuvchi: «Kechgacha yetadi, ertaga yo'q», deyapti.\n\n— Boshliq, mushtim issiq, — dedi yigitlardan biri.\n— Mushting emas, o'zing issiqsan.",
-            "pay": "💊 Hammaga dori olamiz", "try": "🍵 Zanjabil choy bilan o'tkazamiz", "effect": f"zarba va jon −{pct(TROUBLE_WEAK)}",
+            "pay": "💊 Hammaga dori olamiz", "try": "🍵 Zanjabil choy bilan o'tkazamiz", "effect": lambda: f"zarba va jon −{pct(TROUBLE_WEAK)}",
             "ok": "Zanjabil, limon va oshpazning maxfiy siropi. Achchiq ekan, lekin kechqurun hamma oyoqda.", "hit": "Yarim to'da adyol tagida. Qolgan yarmi ularga choy tashiyapti."},
     "bikes": {"icon": "⛽️", "title": "Suv qo'shilgan benzin", "art": "ride",
               "scene": "Kimdir shaharning hamma shoxobchasiga suv qo'shilgan benzin sotib ketibdi. Tushgacha qirqta motor yo'l o'rtasida yo'talib o'chdi.\n\nMexanik karbyuratorni ochib, ichidan bir qultum suv to'kdi: «Kechgacha tozalanmasa, ertaga tishlab yurasizlar».",
-              "pay": "🔧 Ustaga beramiz", "try": "🧽 O'zimiz tozalaymiz", "effect": f"mototsikllar zarbaga {pct(1 - TROUBLE_BIKES)} kam qo'shadi",
+              "pay": "🔧 Ustaga beramiz", "try": "🧽 O'zimiz tozalaymiz", "effect": lambda: f"mototsikllar zarbaga {pct(1 - TROUBLE_BIKES)} kam qo'shadi",
               "ok": "Ikki vint ortib qoldi, lekin motorlar yuryapti. Vintlarni hech kim so'ramadi.", "hit": "Motorlar o't oladi, yuradi, yo'taladi va eng kerakli joyda o'chadi."},
     "heroes": {"icon": "🌀", "title": "Uyqusiz hafta", "art": "roof",
                "scene": "Uch kundan beri tomlarda kimdir baraban chalyapti. Topib bo'lmayapti: kelsang, jim. Ketsang, yana boshlaydi. Oddiy yigitlar bir amallab uxlayapti, <b>personajlar</b> esa yo'q: ular har tovushga turib ketadi.",
-               "pay": "🏨 Tinch mehmonxona olamiz", "try": "🥁 Barabanchini o'zimiz topamiz", "effect": f"personajlar ko'rsatkichlari −{pct(STROLL_WEAK)}",
+               "pay": "🏨 Tinch mehmonxona olamiz", "try": "🥁 Barabanchini o'zimiz topamiz", "effect": lambda: f"personajlar ko'rsatkichlari −{pct(STROLL_WEAK)}",
                "ok": "Barabanchi topildi: yetti yoshda, orkestrga tayyorlanayotgan ekan. Endi u yakshanba kunlari mashq qiladi.", "hit": "Personajlar ko'zi qizarib yuribdi. Bittasi devorga salom berdi."},
     "rats": {"icon": "🐀", "title": "Ombor mehmonlari", "art": "alley",
              "scene": "Bandargohdan yuk kemasi keldi. Yuki bilan birga <b>kalamushlar</b> ham tushdi. Ular guruchni yaxshi ko'radi, guruch esa sizda.\n\nRiku omborga qarab chiqdi: «Bittasi menga salom berdi. Rostdan».",
-             "pay": "🐾 Kemiruvchi ovlovchini chaqiramiz", "try": "🪤 Qopqon qo'yamiz", "effect": f"oziqning {pct(TROUBLE_FOOD)} qismi yo'qoladi (omborxonadagisiga tegmaydi)",
+             "pay": "🐾 Kemiruvchi ovlovchini chaqiramiz", "try": "🪤 Qopqon qo'yamiz", "effect": lambda: f"oziqning {pct(TROUBLE_FOOD)} qismi yo'qoladi (omborxonadagisiga tegmaydi)",
              "ok": "O'n ikkita qopqon, o'n bitta kalamush va bitta barmoq. Barmoq tuzaladi.", "hit": "Ertalab guruch qoplari yengillashib qolgan edi. Kalamushlar esa og'irlashgan."},
     "toll": {"icon": "🧾", "title": "Kulrang kostyumlilar", "art": "face_off",
              "scene": "Uchta kulrang kostyumli odam ko'chama-ko'cha yuribdi. Papkasi bor, jilmayishi yo'q. «Hujjat tekshiruvi», deyishadi. Hujjatga qarashmaydi, <b>cho'ntakka</b> qarashadi.\n\nBozorchi chol pichirladi: «Seyfdagi pulni ko'rishmaydi. Qo'ldagini ko'rishadi».",
-             "pay": "🤝 Oldindan kelishamiz", "try": "🫥 Do'konni yopib, jim o'tiramiz", "effect": f"qo'ldagi pulning {pct(TROUBLE_CASH)} qismi ketadi (ko'pi bilan {TROUBLE_CASH_MAX} ¥, seyf va bankdagisiga tegmaydi)",
+             "pay": "🤝 Oldindan kelishamiz", "try": "🫥 Do'konni yopib, jim o'tiramiz", "effect": lambda: f"qo'ldagi pulning {pct(TROUBLE_CASH)} qismi ketadi (ko'pi bilan {TROUBLE_CASH_MAX} ¥, seyf va bankdagisiga tegmaydi)",
              "ok": "Ular eshikni uch marta taqillatdi. Yigitlar nafasini ushlab turdi. Bittasi aksirib yubordi, lekin ketishgan ekan.", "hit": "Papka ochildi, pul sanaldi, papka yopildi. Kvitansiya berishmadi."},
     "fire": {"icon": "🔥", "title": "Kabel yondi", "art": "sirens",
              "scene": "Sovuqda hamma isitgichini yoqib qo'ydi, eski kabellar chidamayapti. Ikki tumanda allaqachon tutun. O't o'chiruvchilar: «Hamma joyga yetmaymiz, <b>o'z ko'changizga o'zingiz qarang</b>», dedi va ro'yxat osib ketdi. Ro'yxatda sizning ko'changiz ham bor.",
-             "pay": "🧯 Elektrik va o't o'chirgich", "try": "🪣 Chelak bilan navbatchilik", "effect": f"bitta ko'changizga +{TROUBLE_FIRE}% zarar, u yerda yig'ilgan daromadning yarmi kuyadi",
+             "pay": "🧯 Elektrik va o't o'chirgich", "try": "🪣 Chelak bilan navbatchilik", "effect": lambda: f"bitta ko'changizga +{TROUBLE_FIRE}% zarar, u yerda yig'ilgan daromadning yarmi kuyadi",
              "ok": "Uchqun yarim soat oldin sezildi. Bitta chelak, bitta ho'l yigit, butun ko'cha.", "hit": "Do'konning yarmi qorayib qoldi. Tovuqxo'rda esa birinchi marta tovuq yaxshi pishdi."},
     "arrest": {"icon": "🚔", "title": "Katta reyd", "art": "sirens",
                "scene": "Yangi komissar keldi. Birinchi nutqi qisqa bo'ldi: «Kechgacha har bir to'dadan odam ushlanadi». Ikkinchisi yanada qisqa: «Boshlanglar».\n\nBurchaklarda furgonlar turibdi. Haydovchilari kutishga odatlangan.",
-               "pay": "⚖️ Advokat yollaymiz", "try": "🤫 Yigitlarni yashiramiz", "effect": f"uydagi yigitlarning {pct(TROUBLE_JAIL)} qismi (ko'pi bilan {TROUBLE_JAIL_MAX} kishi) ertagacha qamoqda, garovga chiqarsa bo'ladi",
+               "pay": "⚖️ Advokat yollaymiz", "try": "🤫 Yigitlarni yashiramiz", "effect": lambda: f"uydagi yigitlarning {pct(TROUBLE_JAIL)} qismi (ko'pi bilan {TROUBLE_JAIL_MAX} kishi) ertagacha qamoqda, garovga chiqarsa bo'ladi",
                "ok": "O'n besh yigit kutubxonada o'tirdi. Bittasi kitobni oxirigacha o'qib, qaytib kelgisi kelmayapti.", "hit": "Furgon eshigi yopildi. «Ertaga chiqamiz, boshliq!» dedi ichkaridan kimdir. Ovozi unchalik ishonchli emas edi."},
 }
 
@@ -70,7 +70,7 @@ def line(p) -> str:
     k = p.get("nerf")
     if k not in KINDS or p["nerf_until"] <= game.now():
         return ""
-    return f"📉 {KINDS[k]['title']}: {KINDS[k]['effect']}, yana {game.left(p['nerf_until'] - game.now())}"
+    return f"📉 {KINDS[k]['title']}: {KINDS[k]['effect']()}, yana {game.left(p['nerf_until'] - game.now())}"
 
 
 async def pick() -> str:
@@ -98,7 +98,7 @@ async def begin(bot, end, kind="") -> str:
     await db.set_setting("trouble", json.dumps(s))
     await db.many("INSERT OR REPLACE INTO night_votes(night, act, user_id, opt) VALUES(?,?,?,-1)", [(ts, ACT, r["user_id"]) for r in who])
     k = KINDS[s["k"]]
-    await msg.group_post(bot, f"🌩 <b>KULFAT: {k['title'].upper()}</b> {k['icon']}\n\n{k['scene']}\n\n📉 Chorasini ko'rmaganlarga: {k['effect']}.\n⏱ Soat <b>{local(end):%H:%M}</b> gacha botda chorasini ko'ring!", channel=False)
+    await msg.group_post(bot, f"🌩 <b>KULFAT: {k['title'].upper()}</b> {k['icon']}\n\n{k['scene']}\n\n📉 Chorasini ko'rmaganlarga: {k['effect']()}.\n⏱ Soat <b>{local(end):%H:%M}</b> gacha botda chorasini ko'ring!", channel=False)
     from .ui import kb
     for r in who:
         await msg.notify(bot, r["user_id"], card(s, r["n"]), kb(rows(s, r["n"])))
@@ -107,7 +107,7 @@ async def begin(bot, end, kind="") -> str:
 
 def card(s, n) -> str:
     k = KINDS[s["k"]]
-    return (f"🌩 <b>{k['title']}</b> {k['icon']}\n\n{k['scene']}\n\n📉 <b>Indamasangiz:</b> {k['effect']}.\n\n"
+    return (f"🌩 <b>{k['title']}</b> {k['icon']}\n\n{k['scene']}\n\n📉 <b>Indamasangiz:</b> {k['effect']()}.\n\n"
             f"• {k['pay']}: {money(price(n))}, aniq qutulasiz\n• {k['try']}: tekin, omad {pct(TROUBLE_LUCK)}\n\n⏱ Soat {local(s['end']):%H:%M} gacha tanlang. Tanlov o'zgarmaydi.")
 
 
@@ -168,7 +168,7 @@ async def strike(uid, kind) -> str:
     end = until()
     if kind in ("flu", "bikes"):
         await db.run("UPDATE players SET nerf=?, nerf_until=? WHERE user_id=?", kind, end, uid)
-        return f"📉 Ertaga 22:00 gacha: {KINDS[kind]['effect']}."
+        return f"📉 Ertaga 22:00 gacha: {KINDS[kind]['effect']()}."
     if kind == "heroes":
         n = await db.change("UPDATE heroes SET weak_until=MAX(weak_until, ?) WHERE user_id=?", end, uid)
         return f"📉 {n} ta personajingiz ertaga 22:00 gacha kuchsiz: ko'rsatkichlari −{pct(STROLL_WEAK)}." if n else ""
@@ -221,6 +221,12 @@ async def finish(bot, s) -> None:
     await msg.group_post(bot, f"🌩 <b>{k['title']}: yakun</b> {k['icon']}\n\n{k['hit'] if n['hit'] >= n['pay'] + n['ok'] else k['ok']}\n\n💴 Pul to'lab qutulganlar: {n['pay']}\n🍀 O'zi eplaganlar: {n['ok']}\n📉 Zarar ko'rganlar: {n['hit']}", channel=False)
 
 
+async def due(d) -> bool:
+    """Shu kuni (YYYY-MM-DD) kulfat kelishi kerakmi: urush, bosqin va mavsumning oxirgi kechasi yo'q kunlarda."""
+    from . import nights
+    return nights.plan().get(d, ("",))[0] not in ("inv", "final") and not warplan.on_day(await warplan.load(), date.fromisoformat(d))
+
+
 async def tick(bot) -> None:
     s, ts, now = await state(), game.now(), local()
     if s:
@@ -228,8 +234,8 @@ async def tick(bot) -> None:
             await db.each("kulfat yakuni", [s], lambda _: finish(bot, s), lambda _: stop())
         return
     d = f"{now:%Y-%m-%d}"
-    if d not in TROUBLE_DAYS or not TROUBLE_AT[0] <= now.hour * 60 + now.minute < TROUBLE_AT[0] + 180 or await db.get_setting("trouble_day") == d \
-            or await db.get_setting("season_closed") == str(await game.season_no()):
+    if not TROUBLE_AT[0] <= now.hour * 60 + now.minute < TROUBLE_AT[0] + 180 or await db.get_setting("trouble_day") == d \
+            or await db.get_setting("season_closed") == str(await game.season_no()) or not await due(d):
         return
 
     async def start(_):

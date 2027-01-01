@@ -1,13 +1,13 @@
-"""🎬 Mavsum ssenariysi: urush kunora bo'ladi, orasidagi kechalarda esa voqea (data.SEASON_NIGHTS — kun: voqea).
+"""🎬 Mavsum ssenariysi: urush kunora bo'ladi, orasidagi kechalarda esa voqea. Taqvim — data.SEASON_NIGHTS (kun: voqea), ustiga admin paneldan o'zgartirilgan kunlar (plan).
 
 Voqea turlari: ssenariyli kecha (nights_text.py) — 5 sahna, har birida o'yinchilar yo'l tanlaydi, shahar ko'pchilik tanlaganidan boradi;
 cup — personajlar turniri; stroll — uchlik shaharda; inv — bosqin. Birinchi ikkitasida hech kim hech narsa yo'qotmaydi.
-settings.night — ketayotgan kecha, night_off — admin bekor qilgan kunlar, night_done — o'tganlari, night_tease — kunduzgi xabar kuni."""
+settings.night — ketayotgan kecha, night_plan — admin o'zgartirgan kunlar, night_off — bekor qilingan kunlar, night_done — o'tganlari, night_tease — kunduzgi xabar kuni."""
 import json
 import logging
 import random
 import re
-from datetime import timedelta
+from datetime import date, timedelta
 
 from . import book, db, game, heroes, msg, warplan
 from .data import *  # noqa: F401,F403
@@ -21,6 +21,57 @@ OTHER = {"cup": ("🏆", "Tom ustidagi turnir", "Sakkiz qavatli uyning tomi, arq
          "inv": ("🚨", "Chegarada chang", "Chegara qorovuli uzoqda chang ko'rdi. Bugun yigitlarni uzoqqa yubormang.")}
 
 
+CUSTOM: dict = {}           # settings.night_plan: {kun: [kaliti, "HH:MM"]}; None — bu kun taqvimdan olingan
+KEEP_DAYS, FILL_DAYS = 60, 60       # o'tgan kunlar shuncha saqlanadi; avtomatik to'ldirish ko'pi bilan shuncha kun oldinga
+
+
+def plan() -> dict:
+    """Mavsum taqvimi: {kun: (kaliti, "HH:MM")}."""
+    return {d: tuple(x) for d, x in sorted((SEASON_NIGHTS | CUSTOM).items()) if x}
+
+
+def remember(x) -> None:
+    CUSTOM.clear()
+    CUSTOM.update(x)
+
+
+async def put(days) -> None:
+    """Taqvim kunlarini o'zgartiradi: {kun: (kaliti, "HH:MM") yoki None (olib tashlash)}."""
+    old = day(game.now() - KEEP_DAYS * 86400)
+    new = {d: x for d, x in (CUSTOM | {d: list(x) if x else None for d, x in days.items()}).items() if d > old}
+    await db.set_setting("night_plan", json.dumps(new))
+    for key in ("night_done", "night_off"):         # qayta qo'yilgan kun yana boshlanadi
+        await db.set_setting(key, json.dumps([d for d in await _list(key) if d not in days]))
+    remember(new)
+
+
+async def fill() -> int:
+    """Bo'sh kunlarni (urush ham, kecha ham yo'q) mavsum oxirigacha to'ldiradi: dushanba — bosqin, qolganiga navbati bilan hikoyali kechalar, turnir va uchlik. Nechta kun qo'shilgani."""
+    have, war = plan(), await warplan.load()
+    end = int(await db.get_setting("season_end", 0) or 0)
+    last = min(local(end).date() if end > game.now() else date.max, local().date() + timedelta(days=FILL_DAYS))
+    free, d = [], local().date() + timedelta(days=1)
+    while d < last:
+        if d.isoformat() not in have and not warplan.on_day(war, d):
+            free.append(d)
+        d += timedelta(days=1)
+    seen = {k: n for n, (k, _) in enumerate(have.values())}         # eng oldin bo'lgani (yoki umuman bo'lmagani) birinchi
+    story, side = sorted((k for k in NIGHTS if k not in ("yangiyil", "final")), key=lambda k: seen.get(k, -1)), ["cup", "stroll"]
+    new, n = {}, 0
+    for d in free:
+        if d.weekday() == 0:
+            new[d.isoformat()] = ("inv", NIGHT_INV_AT)
+            continue
+        pool = side if n % 3 == 2 else story
+        new[d.isoformat()] = (pool[0], NIGHT_AT)
+        pool.append(pool.pop(0))
+        n += 1
+    if end > game.now() and new and (x := max(new)) >= day(end - 4 * 86400) and "final" not in {k for d, (k, _) in have.items() if d > day()}:
+        new[x] = ("final", NIGHT_AT)
+    await put(new)
+    return len(new)
+
+
 def title(key) -> str:
     n = NIGHTS.get(key)
     return f"{n['icon']} {n['title']}" if n else " ".join(OTHER[key][:2])
@@ -32,7 +83,7 @@ def day(ts=None) -> str:
 
 def opening(d) -> int:
     """O'sha kungi voqea boshlanadigan vaqt."""
-    h, m = map(int, SEASON_NIGHTS[d][1].split(":"))
+    h, m = map(int, plan()[d][1].split(":"))
     y, mo, dd = map(int, d.split("-"))
     return int(local().replace(year=y, month=mo, day=dd, hour=h, minute=m, second=0, microsecond=0).timestamp())
 
@@ -75,7 +126,7 @@ async def passed(d) -> None:
 async def coming() -> list:
     """Hali boshlanmagan kechalar: [(kun, kaliti, vaqti)]."""
     done = await _list("night_done")
-    return [(d, k, opening(d)) for d, (k, _) in SEASON_NIGHTS.items() if opening(d) + NIGHT_LATE_MIN * 60 > game.now() and d not in done]
+    return [(d, k, opening(d)) for d, (k, _) in plan().items() if opening(d) + NIGHT_LATE_MIN * 60 > game.now() and d not in done]
 
 
 async def echo() -> str:
@@ -97,8 +148,9 @@ async def echo() -> str:
 
 # ------------------------------------------------------------------ boshlash
 def road(d) -> int:
-    """O'sha kungi bosqin necha soat yo'lda bo'ladi."""
-    return NIGHT_INV_LONG.get(d, NIGHT_INV_H)
+    """O'sha kungi bosqin necha soat yo'lda bo'ladi: kunduzi chiqqani kechqurun NIGHT_INV_TO da chegarada, kechqurungisi NIGHT_INV_H soatda."""
+    h = local(opening(d)).hour if d in plan() else 24
+    return NIGHT_INV_TO - h if h <= NIGHT_INV_TO - NIGHT_INV_H else NIGHT_INV_H
 
 
 @db.whole
@@ -349,16 +401,17 @@ def tease(key) -> str:
 
 async def teaser(bot, d) -> None:
     """Kunduzi guruhga: bugun kechasi nima kutilyapti (voqeaning o'zi oshkor qilinmaydi)."""
-    if d in SEASON_NIGHTS and d not in await off():
+    days, skip = plan(), await off()
+    if d in days and d not in skip:
         if game.now() >= opening(d):            # ertalab boshlangan bosqin: e'lon qilib bo'lingan
             return
-        await msg.group_post(bot, f"🎬 <b>BUGUN KECHASI, {SEASON_NIGHTS[d][1]}</b>\n\n{tease(SEASON_NIGHTS[d][0])}", channel=False)
+        await msg.group_post(bot, f"🎬 <b>BUGUN KECHASI, {days[d][1]}</b>\n\n{tease(days[d][0])}", channel=False)
         return
     w = await warplan.coming()
     if w and day(w[0]) == d and await db.get_setting("season_plan"):
         tomorrow = (local() + timedelta(days=1)).strftime("%Y-%m-%d")
         await msg.group_post(bot, f"⚔️ <b>BUGUN KECHASI, {local(w[0]):%H:%M}: ICHKI NIZOLAR</b>\n\n" + random.choice(WAR_TEASE)
-                             + (f"\n\n🎬 Ertaga esa: <i>{tease(SEASON_NIGHTS[tomorrow][0])}</i>" if tomorrow in SEASON_NIGHTS and tomorrow not in await off() else ""), channel=False)
+                             + (f"\n\n🎬 Ertaga esa: <i>{tease(days[tomorrow][0])}</i>" if tomorrow in days and tomorrow not in skip else ""), channel=False)
 
 
 WAR_TEASE = ["Tokioning ichki hisob-kitoblari yana ochildi. Kecha bir stolda o'tirganlar bugun bir ko'chani talashadi.",
@@ -386,7 +439,7 @@ async def step(bot) -> None:
 
 
 async def tick(bot) -> None:
-    ts, d = game.now(), day()
+    ts, d, days = game.now(), day(), plan()
     busy = await now_on()
     await step(bot)
     if await rest():
@@ -399,17 +452,18 @@ async def tick(bot) -> None:
     async def start(_):
         await passed(d)
         if d not in await off():
-            why = await begin(bot, SEASON_NIGHTS[d][0], d)
+            why = await begin(bot, days[d][0], d)
             if why:
                 log.warning("kecha boshlanmadi: %s", why)
     if NIGHT_TEASE_H <= local().hour < NIGHT_TEASE_H + 5 and await db.get_setting("night_tease") != d:
         await db.each("kecha xabari", [{"id": d}], tell, lambda _: db.set_setting("night_tease", d))
-    if d in SEASON_NIGHTS and not busy and 0 <= ts - opening(d) < NIGHT_LATE_MIN * 60 and d not in await _list("night_done"):
+    if d in days and not busy and 0 <= ts - opening(d) < NIGHT_LATE_MIN * 60 and d not in await _list("night_done"):
         await db.each("kecha boshlanishi", [{"id": d}], start, lambda _: passed(d))
 
 
 async def startup(bot) -> None:
-    """Bir marta: haftalik urush jadvali kunora jadvalga o'tadi."""
+    """Admin o'zgartirgan kunlar xotiraga olinadi. Bir marta: haftalik urush jadvali kunora jadvalga o'tadi."""
+    remember(json.loads(await db.get_setting("night_plan") or "{}"))
     if not await db.get_setting("season_plan"):
         plan = json.loads(await db.get_setting("war_plan") or "null")
         if plan and plan["w"] and game.now() < opening(max(SEASON_NIGHTS)):

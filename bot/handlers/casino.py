@@ -2,12 +2,11 @@
 from aiogram import F, Router
 from aiogram.types import CallbackQuery
 
-from .. import casino, db, device, game
-from ..config import ADMIN_IDS
+from .. import casino, db, device, game, staff
+from ..acts import log
 from ..data import *  # noqa: F401,F403
 from ..progress import day_key
 from ..ui import BACK, alert, show
-from .admin import log
 
 router = Router()
 money = game.money
@@ -59,16 +58,17 @@ async def cb_casino(cb: CallbackQuery, player):
 
 
 # ------------------------------------------------------------------ admin
-@router.callback_query(F.data.in_({"adm_cz", "adm_cz:sw"}), F.from_user.id.in_(ADMIN_IDS))
+@router.callback_query(staff.Can("cz"), F.data.in_({"adm_cz", "adm_cz:sw"}))
 async def cb_admin(cb: CallbackQuery):
     if cb.data == "adm_cz:sw":
         on = not await casino.enabled()
         await db.set_setting("casino", "1" if on else "0")
-        await log(cb.from_user.id, "Kazino " + ("ochildi" if on else "yopildi"))
-    on, lines, twins = await casino.enabled(), [], len(await device.groups())
+        await log(cb.from_user.id, "Kazino " + ("ochildi" if on else "yopildi"), "cz", "1" if on else "0", "ochdi" if on else "yopdi")
+    on, lines, twins = await casino.enabled(), [], len(await device.groups()) if staff.can(cb.from_user.id, "ban") else 0
     for name, since in (("Bugun", day_key()), ("7 kun", day_key(game.now() - 6 * 86400)), ("Jami", "")):
         r = await db.one("SELECT COUNT(*) n, COUNT(DISTINCT user_id) u, TOTAL(stake) s, TOTAL(win) w FROM casino WHERE day>=? AND user_id NOT IN (SELECT user_id FROM players WHERE boss=1)", since)
         lines.append(f"<b>{name}</b>: {r['u']} kishi, {r['n']} ta o'yin\n    tikildi {money(r['s'])}, yutildi {money(r['w'])}, kazinoda qoldi {money(r['s'] - r['w'])}")
     top = await db.all("SELECT c.user_id, p.gang, SUM(c.win - c.stake) d FROM casino c JOIN players p ON p.user_id=c.user_id WHERE c.day>=? AND p.boss=0 GROUP BY c.user_id ORDER BY d DESC LIMIT 5", day_key(game.now() - 6 * 86400))
     await show(cb, f"🎰 <b>Kazino</b> — {'ochiq ✅' if on else 'yopiq ⏸'}\n\n" + "\n".join(lines) + ("\n\n<b>7 kunda eng ko'p yutganlar</b>\n" + "\n".join(f"• {game.esc(r['gang'])}: {'+' if r['d'] > 0 else ''}{money(r['d'])}" for r in top) if top else "")
-               + f"\n\nKuniga {CASINO_DAILY} ta o'yin, bittasiga {CASINO_STAKES[0]}–{CASINO_STAKES[-1]} ¥.\n🕵️ Bitta telefondan kirgan akkauntlar: <b>{twins}</b> ta telefon", [[("⏸ Yopish" if on else "▶️ Ochish", "adm_cz:sw"), (f"🕵️ Bir qurilma ({twins})", "adm_gw:tw")], [("🛠 Admin panel", "adm")]])
+               + f"\n\nKuniga {CASINO_DAILY} ta o'yin, bittasiga {CASINO_STAKES[0]}–{CASINO_STAKES[-1]} ¥." + (f"\n🕵️ Bitta telefondan kirgan akkauntlar: <b>{twins}</b> ta telefon" if twins else ""),
+               [[("⏸ Yopish" if on else "▶️ Ochish", "adm_cz:sw")] + ([(f"🕵️ Bir qurilma ({twins})", "adm_gw:tw")] if twins else []), [("🛠 Admin panel", "adm")]])

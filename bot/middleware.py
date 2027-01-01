@@ -8,7 +8,7 @@ from contextlib import suppress
 from aiogram import BaseMiddleware
 from aiogram.types import CallbackQuery, Message
 
-from . import bank, chats, db, flash, game, msg, premium, quiz, staff, watch
+from . import bank, bans, chats, db, flash, game, msg, premium, quiz, staff, sure, watch
 from .config import ADMIN_IDS
 from .ui import Reg, alert, kb, toast
 
@@ -135,7 +135,7 @@ class GateMiddleware(BaseMiddleware):
             # guruhdagi tanlov: guruhga ro'yxat yoki obuna so'rovi chiqmasin
             player = await game.get_player(user.id)
             if not player or player["banned"]:
-                await alert(event, "⛔ Siz bloklangansiz." if player else f"Avval botda to'da tuzing: @{(await data['bot'].me()).username}")
+                await alert(event, "⛔ Siz bloklangansiz." + bans.told(player) if player else f"Avval botda to'da tuzing: @{(await data['bot'].me()).username}")
                 return
             data["player"] = player
             async with db.hold():
@@ -173,11 +173,9 @@ class GateMiddleware(BaseMiddleware):
         if msg is None:
             return
 
-        if player and player["banned"]:
-            if isinstance(event, CallbackQuery):
-                await alert(event, "⛔ Siz bloklangansiz.")
-            else:
-                await event.answer("⛔ Siz o'yindan bloklangansiz.")
+        if player and player["banned"] and not await bans.over(bot, player):
+            text = "⛔ Siz o'yindan bloklangansiz." + bans.told(player)
+            await (alert(event, text) if isinstance(event, CallbackQuery) else event.answer(game.esc(text)))
             return
 
         if user.id not in ADMIN_IDS and await db.get_setting("maintenance") == "1":
@@ -189,7 +187,7 @@ class GateMiddleware(BaseMiddleware):
             return
 
         if isinstance(event, CallbackQuery) and user.id in ADMIN_IDS and \
-                (event.data or "").startswith(("vok:", "vno:", "adm_orders")):
+                (event.data or "").startswith(("vok:", "vno:", "adm_ord")):
             # to'lovni tasdiqlash uchun admin o'yinchi bo'lishi shart emas
             return await self.act(handler, event, data, user.id)
 
@@ -236,4 +234,6 @@ class GateMiddleware(BaseMiddleware):
         """Bosish — yaxlit amal: pul yechilib, tovar berilmay qolmaydi, o'rtasiga boshqaning bosishi yoki fon vazifasi kirmaydi."""
         async with db.hold():
             data["player"] = await game.get_player(uid)
+            if isinstance(event, CallbackQuery) and (event := await sure.gate(handler, event, data)) is None:       # muhim admin tugmasi: avval savol yoki ruxsat
+                return None
             return await handler(event, data)

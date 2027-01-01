@@ -21,7 +21,7 @@ TEXT = {
              "🏍 {m} daqiqa <b>mototsikllar zarbaga hech narsa qo'shmaydi</b>. Motori ko'plarning ustunligi yo'q."),
     "plus": ("🔥 SHAHAR ALANGALANDI", ["Bir ko'chadan tutun, ikkinchisidan baqiriq. Politsiya radiosi: «Hamma ekipajlar Shinjukuga!» Demak, qolgan ko'chalarda hech kim yo'q.\n\nSardorlar bir vaqtda bitta gapni o'yladi: hozir yoki hech qachon.",
                                         "Kimdir bosh ko'chadagi signal qo'ng'irog'ini chalib yubordi. Uxlayotgan yigitlar ham uyg'ondi.\n\n— Yana bir guruh yig'ildi, boshliq!\n— Qayerdan?\n— O'zlari keldi."],
-             "⚔️ {m} daqiqa hamma <b>birdaniga " + str(ATTACKS_MAX + 1) + " ta hujum</b> yubora oladi (odatda " + str(ATTACKS_MAX) + " ta)."),
+             "⚔️ {m} daqiqa hamma <b>birdaniga {n} ta hujum</b> yubora oladi (odatda {k} ta)."),
     "mark": ("🎯 NISHON", ["Hamma telefonga bir vaqtda bitta surat keldi: ko'cha yozuvi va tagida qizil doira.\n\n«Urush tugaganda shu yerda kim tursa, sovg'a o'shaniki», deb yozilgan. Imzo yo'q.",
                              "Bir bola devorga katta qizil doira chizib qochdi. Doiraning ichida raqam: mukofot. Tagida soat: urush tugaydigan vaqt.\n\nBeshta to'da bir vaqtda xaritani ochdi."],
              "📍 <b>{t}</b>{o}\n🎁 Urush tugaganda bu ko'cha kimda bo'lsa, o'shanga <b>{p}</b> va {x} obro'."),
@@ -49,6 +49,10 @@ def attacks_max() -> int:
     return ATTACKS_MAX + on("plus")
 
 
+async def enabled() -> bool:
+    return await db.get_setting("twist_off") != "1"
+
+
 def line() -> str:
     """Urush sahifasida: hozir qaysi burilish ketyapti."""
     if NOW["k"] == "mark" or NOW["until"] <= game.now():
@@ -69,7 +73,7 @@ async def fire(bot, s, kind) -> None:
             kind, (head, scenes, rule) = "plus", TEXT["plus"]
     own = await game.get_player(t["owner_id"]) if t and t["owner_id"] else None
     scene = random.choice(scenes)
-    rule = rule.format(m=TWIST_MIN, p=game.money(TWIST_PRIZE), x=TWIST_XP, t=esc(game.tfull(t)) if t else "", o=(f" — hozir {esc(own['gang'])}niki" if own else " — hozir egasiz") if t else "")
+    rule = rule.format(m=TWIST_MIN, n=ATTACKS_MAX + 1, k=ATTACKS_MAX, p=game.money(TWIST_PRIZE), x=TWIST_XP, t=esc(game.tfull(t)) if t else "", o=(f" — hozir {esc(own['gang'])}niki" if own else " — hozir egasiz") if t else "")
     if t:
         s["tid"] = t["id"]
     await save(s | {"k": kind, "until": game.now() + TWIST_MIN * 60})
@@ -99,13 +103,24 @@ async def tick(bot) -> None:
         seq = random.sample(KINDS, len(KINDS))
         last = s.get("seq", [])[:2]                 # o'tgan urushdagilar oxirga
         seq.sort(key=lambda k: k in last)
-        s = {"war": war, "seq": seq, "i": 0, "at": [war + int(long * random.uniform(*x)) for x in TWIST_AT] if long >= TWIST_WAR_MIN * 60 else []}
+        s = {"war": war, "seq": seq, "i": 0, "at": [war + int(long * random.uniform(*x)) for x in TWIST_AT] if long >= TWIST_WAR_MIN * 60 and await enabled() else []}
         await save(s)
     if s["i"] < len(s["at"]) and ts >= s["at"][s["i"]]:
         i, s["i"] = s["i"], s["i"] + 1
         await save(s)
         if until - ts > TWIST_MIN * 30:             # tugashiga oz qolgan bo'lsa, endi chiqmaydi
             await fire(bot, s, s["seq"][i])
+
+
+async def by_hand(bot, kind) -> str:
+    """Admin burilishni o'zi chiqaradi. Bo'lmasa — sababi."""
+    s = await state()
+    if not await game.war_enabled() or s.get("war") != int(await db.get_setting("war_start", 0) or 0) or s.get("done"):
+        return "Burilish faqat urush paytida chiqadi."
+    if NOW["until"] > game.now():
+        return f"Hozir boshqasi ketyapti, yana {game.left(NOW['until'] - game.now())}."
+    await fire(bot, s, kind)
+    return ""
 
 
 @db.whole

@@ -7,11 +7,12 @@ from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 
 from .. import acts, db, game, invasion, progress
+from ..acts import log
 from ..config import ADMIN_IDS
 from ..data import *  # noqa: F401,F403
 from ..staff import Can
 from ..ui import Admin, alert, kb, show
-from .admin import esc, find_player, log
+from .people import esc, find_player
 
 router = Router()
 router.message.filter(Can("inv"))

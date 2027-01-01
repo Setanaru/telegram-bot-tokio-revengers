@@ -292,19 +292,20 @@ async def _install_watch():
         _fresh.append(("t", time.time(), new, f"{ward}, {name}", raw.src))
 
     await conn.create_function("w_ev", 5, ev)
+    await conn.create_function("w_cost", 1, lambda k: (UNITS.get(k) or BIKES.get(k) or {"price": 0})["price"])        # narxni admin o'zgartirishi mumkin (tune.py)
     await conn.create_function("w_own", 3, own)
     d = lambda *cols: "+".join(f"NEW.{c}-OLD.{c}" for c in cols)
-    bikes = "+".join(f"MAX(0, NEW.bikes_{k}-OLD.bikes_{k})*{b['price']}" for k, b in BIKES.items())
-    price = "CASE NEW.type " + " ".join(f"WHEN '{k}' THEN {u['price']}" for k, u in UNITS.items()) + " ELSE 0 END"
+    more = " OR ".join(f"NEW.bikes_{k}>OLD.bikes_{k}" for k in BIKES)
+    bikes = f"CASE WHEN {more} THEN " + "+".join(f"MAX(0, NEW.bikes_{k}-OLD.bikes_{k})*w_cost('{k}')" for k in BIKES) + " ELSE 0 END"
     # safe va ombor ham qo'shib hisoblanadi: o'z pulini safega solish — daromad emas
     await conn.executescript(f"""
         CREATE TEMP TRIGGER w_player AFTER UPDATE ON main.players
-        WHEN NEW.boss=0 AND OLD.boss=0 AND ({d('yuan', 'safe')}!=0 OR {d('food', 'stock')}!=0 OR NEW.xp!=OLD.xp OR {bikes}>0)
+        WHEN NEW.boss=0 AND OLD.boss=0 AND ({d('yuan', 'safe')}!=0 OR {d('food', 'stock')}!=0 OR NEW.xp!=OLD.xp OR {more})
         BEGIN SELECT w_ev(NEW.user_id, {d('yuan', 'safe')}, {d('food', 'stock')}, NEW.xp-OLD.xp, {bikes}); END;
         CREATE TEMP TRIGGER w_boss AFTER UPDATE ON main.players WHEN NEW.boss=1 AND (NEW.yuan!={BOSS_FULL} OR NEW.food!={BOSS_FULL})
         BEGIN UPDATE players SET yuan={BOSS_FULL}, food={BOSS_FULL} WHERE user_id=NEW.user_id; END;
         CREATE TEMP TRIGGER w_member AFTER INSERT ON main.members WHEN NOT EXISTS (SELECT 1 FROM main.players WHERE user_id=NEW.owner_id AND boss=1)
-        BEGIN SELECT w_ev(NEW.owner_id, 0, 0, 0, {price}); END;
+        BEGIN SELECT w_ev(NEW.owner_id, 0, 0, 0, w_cost(NEW.type)); END;
         CREATE TEMP TRIGGER w_seq AFTER DELETE ON main.members
         BEGIN UPDATE member_seq SET last=OLD.id WHERE last<OLD.id; END;
         CREATE TEMP TRIGGER w_street AFTER UPDATE OF owner_id ON main.territories
@@ -866,6 +867,10 @@ MIGRATIONS = [
     ("players", "face_id", "TEXT NOT NULL DEFAULT ''"),          # komiksdagi rasmi (Telegram fayli, faces.py)
     ("players", "face_at", "INTEGER NOT NULL DEFAULT 0"),        # qachon qo'ygan
     ("players", "face_ok", "INTEGER NOT NULL DEFAULT 0"),        # admin ko'rib chiqqan
+    ("players", "ban_at", "INTEGER NOT NULL DEFAULT 0"),         # bloklangan vaqti (bans.py)
+    ("players", "ban_by", "INTEGER NOT NULL DEFAULT 0"),         # kim bloklagan
+    ("players", "ban_why", "TEXT NOT NULL DEFAULT ''"),          # sababi: bans.WHY kaliti yoki admin yozgan matn
+    ("players", "ban_until", "INTEGER NOT NULL DEFAULT 0"),      # qachongacha (0 — doimiy)
 ]
 
 

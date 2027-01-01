@@ -298,7 +298,10 @@ BYE_TIME = {        # jang tugadi, uchlik esa allaqachon ketgan
             "{h1} ko'prik panjarasiga suyandi:\n\n— U ketganda, bitta yangi nafas olgandek bo'ldik.\n— Ketguncha <b>{n} kishini</b> yotqizdi, — dedi {chief}. — Buni ham unutma."],
     "lose": ["Uchlik allaqachon ketgan edi: yarim jangda {lead}ning qo'lidan <b>{n} kishi</b> o'tdi. Qolgan yo'lni esa {don} <b>o'zi</b> ochdi.\n\n— Endi hech kim bu g'alabani pulga sotib olding demaydi, — dedi u mushtidagi qonga qarab.",
              "{lead} uzoqdan ko'prikdagi olovga qaradi. Ketishidan oldin u <b>{n} kishini</b> yiqitgandi.\n\n— Qaytamizmi? — so'radi {back}.\n— Nega? U usiz ham uddalabdi.\n\nTokio esa eng yomonini tushundi: {don} uchliksiz ham xavfli ekan.",
-             "— Ular ketdi-ku, — pichirladi yerda yotgan yigit. — Nega baribir yutqazdik?\n\n{chief} javob bermadi. Uchlik ketguncha <b>{n} kishi</b> yiqilgan, saf esa o'sha yerdan yorilgan edi."]}
+             "— Ular ketdi-ku, — pichirladi yerda yotgan yigit. — Nega baribir yutqazdik?\n\n{chief} javob bermadi. Uchlik ketguncha <b>{n} kishi</b> yiqilgan, saf esa o'sha yerdan yorilgan edi."],
+    # juftlik bilan jangi uchlik ketgan bobda aytilgan, bu yerda faqat eslanadi
+    "beat": ["🏅 {lead} bugun birinchi marta o'z oyog'ida ketmadi. Buni {pair} qildi.", "🏅 Ko'prikda hamma bitta gapni takrorlayapti: {pair} <b>yengilmasni yengdi</b>."],
+    "hold": ["Uchlik ketguncha {lead}ni {pair} ushlab turdi. Hech kim yutmadi, hech kim yiqilmadi.", "{lead} bugun faqat ikki kishi bilan urishdi: {pair} uni vaqti tugaguncha qo'yib yubormadi."]}
 BYE_END = {        # «oxirigacha»: lose — Don bilan shaharga kiradi, stop — kuchi ko'prikda tugadi
     "win": ["Don qochdi. {lead} esa qochmadi: uning shartnomasi <b>oxirigacha</b> edi. Atrofida <b>{n} kishi</b> yotibdi.\n\n— Davom etamizmi? — so'radi {wall}.\n— Kim uchun? — {lead} bo'sh ko'prikka qaradi. — To'lagan odamning o'zi qochib ketdi-ku. Demak, oxiri shu ekan.\n\nU Tokio safiga bosh irg'adi va sekin yurib ketdi. Hech kim orqasidan yugurmadi.",
             "— Men oxirigacha yollanganman, — dedi {lead}. — <b>{n} kishi</b> ham meni to'xtata olmadi.\n— Unda nega ketyapsan? — so'radi {h1}.\n— Chunki oxiri keldi. Don emas, <b>sizlar</b> tugatdingiz.\n\nUchta bayk {don} qochgan tomonga emas, boshqa yo'lga burildi."],
@@ -523,8 +526,6 @@ def ending(inv, win, fought, fell=(), face="", dead=0, d=None, felled=0, go=True
         pair_ = face if fought and face in ("hold", "beat") else ""
         if pact(inv) == "end" and pair_ != "beat":
             bye = BYE_END[pair_ or ("stop" if k == "lose" and not go else k)]
-        elif deal == "time" and pair_:          # juftlik bilan jangi uchlik ketgan bobda aytilgan
-            bye = [""]
         else:
             bye = (BYE_TIME if deal == "time" else BYE)[pair_ or k]
         text += "\n\n" + turn_of(inv["id"], bye, 7)
@@ -553,6 +554,8 @@ async def tick(bot, inv):
     view = await clash.border(inv["id"], inv["fight"])
     if not s["n"]:
         s["plot"] = await plots.choose()            # bosqin oxirigacha o'zgarmaydi: bot qayta yonsa ham davomi chiqadi
+    if o and o.get("face") is not None:
+        view["face"] = o["face"]            # jang hisoblangan paytdagi juftlik: keyin darajasi oshsa ham hikoya natijaga zid bo'lmaydi
     d = await facts(inv, view, s, n) | {"seed": inv["id"], "plot": s.get("plot")}
     trio = opts_of(inv)["heroes"]
     d["hire"] = random.Random(inv["id"]).choice(hired(d)).format(trio=", ".join(f"<b>{heroes.name({'key': k})}</b>" for k in trio), **{k: d[k] for k in ("don", "city", "man", "lead", "wall", "back", "zl")}) if trio else ""

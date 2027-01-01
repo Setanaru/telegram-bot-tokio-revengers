@@ -52,10 +52,11 @@ def streets_text(n) -> str:
     return "tegilmaydi" if not n else f"{max(INV_STREETS, -n / 100):.0%} iga hujum" if n < 0 else f"ko'pi bilan {n} tasiga hujum"
 
 
-def pact_line(zm, alone=0) -> str:
-    """Uchlik sharti va u amalda nimani anglatishi. alone — uchliksiz qolgan kuch."""
+def pact_line(zm, alone=0, real="") -> str:
+    """Uchlik sharti va u amalda nimani anglatishi. alone — uchliksiz qolgan kuch, real — sozlama sabab boshqacha bo'lsa, amaldagi shart."""
     name, what = INV_PACTS[zm]
-    return f"📜 Uchlik sharti: <b>{name}</b> — {what}" + (f". Uchliksiz kuchi: <b>{num(alone)}</b>" if alone and zm != "end" else "")
+    return (f"📜 Uchlik sharti: <b>{name}</b> — {what}" + (f". Uchliksiz kuchi: <b>{num(alone)}</b>" if alone and zm != "end" else "")
+            + ("\n⚠️ Ko'chalarga ham, Shibuyaga ham hujum o'chiq: uchlikning shaharda boradigan joyi yo'q, chegaradan qaytadi." if real and real != zm else ""))
 
 
 def when(inv) -> str:
@@ -158,7 +159,7 @@ async def power_line(d) -> str:
     keys = team if n else ()
     p, city = invasion.foe_power(d["units"], d["bike"], keys, d["zl"]), await invasion.city_power()
     note = "yengsa bo'ladi, lekin oxirigacha urishadi" if crew else f"faqat {invasion.hero_names(ZAN_RIVALS)} birga, shu darajada to'xtata oladi"
-    return f"🦸 {crew['name'] if crew else 'Yollangan uchlik'}: <b>{invasion.hero_names(team)}</b>\n🎚 Sardorining darajasi: <b>{invasion.zan_level(d['zl'])}</b> ({note})\n💪 Kuchi: <b>{num(p)}</b>" + (f" — shahar kuchining <b>{p / city:.0%}</b> i" if city else "") + ("" if crew else "\n" + pact_line(d["zm"], invasion.foe_power(d["units"], d["bike"])))
+    return f"🦸 {crew['name'] if crew else 'Yollangan uchlik'}: <b>{invasion.hero_names(team)}</b>\n🎚 Sardorining darajasi: <b>{invasion.zan_level(d['zl'])}</b> ({note})\n💪 Kuchi: <b>{num(p)}</b>" + (f" — shahar kuchining <b>{p / city:.0%}</b> i" if city else "") + ("" if crew else "\n" + pact_line(d["zm"], invasion.foe_power(d["units"], d["bike"]), invasion.deal(d)))
 
 
 async def view(cb, d):
@@ -246,7 +247,7 @@ async def cb_edit(cb: CallbackQuery, state: FSMContext):
         else:
             inv = await invasion.spawn(cb.bot, d["hours"], plan=d)
             if inv:
-                await log(cb.from_user.id, f"Bosqin: {inv['don']} ({inv['city']}), {sum(d['units'].values())} kishi")
+                await log(cb.from_user.id, f"Bosqin: {inv['don']} ({inv['city']}), {sum(d['units'].values())} kishi" + (f", uchlik: {INV_PACTS[zm][0]}" if (zm := invasion.pact(inv)) else ""))
                 await acts.did(cb.bot, cb.from_user.id, "inv", inv["don"], inv["id"], f"🚨 bosqin boshladi: {esc(inv['don'])} ({esc(inv['city'])}), {num(sum(d['units'].values()))} kishi, {game.left(d['hours'] * 3600 + 1)}dan keyin.",
                                [[("🚨 Bosqin nazorati", "adm_inv")]])
                 await alert(cb, "🚨 Bosqin boshlandi, hammaga xabar ketdi.")

@@ -443,7 +443,8 @@ async def report(bot, p, what, value) -> None:
 async def cb_moderate(cb: CallbackQuery):
     _, what, uid = cb.data.split(":")
     if what == "name":      # nomsiz ittifoq bo'lmaydi: vaqtincha betakror nom beriladi
-        ok = await db.change("UPDATE alliances SET name='Ittifoq '||rowid WHERE cid=?", int(uid))
+        n = await db.val("SELECT COALESCE(MAX(CAST(SUBSTR(name, 9) AS INTEGER)), 0) + 1 FROM alliances WHERE name GLOB 'Ittifoq [0-9]*'")
+        ok = await db.change("UPDATE alliances SET name=? WHERE cid=?", f"Ittifoq {n}", int(uid))
     else:
         ok = await db.change(f"UPDATE alliances SET {what}='' WHERE cid=? AND {what}!=''", int(uid))
     if ok:

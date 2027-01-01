@@ -369,7 +369,7 @@ async def collect(uid):
         return 0, 0, 0, 0
     p = await get_player(uid)
     tax = ftax = 0
-    if p["role"] == "kapitan" and p["commander_id"]:
+    if p["role"] == "kapitan" and p["commander_id"] and not await db.val("SELECT banned FROM players WHERE user_id=?", p["commander_id"]):
         tax, ftax = int(gross * ALLIANCE_TAX), int(food * ALLIANCE_TAX)
         with db.source("tax"):
             await db.run("UPDATE players SET yuan=yuan+?, food=food+?, tax_earned=tax_earned+? WHERE user_id=?",

@@ -369,7 +369,7 @@ async def cb_invasion(cb: CallbackQuery, player, step=None):
     lines = [f"🚨 <b>{esc(inv['don'])} ({esc(inv['city'])}) {'KELYAPTI!' if inv['arrive_at'] > game.now() else 'CHEGARADA!'}</b>\n{invasion.clock(inv)}\n",
              await invasion.summary(inv),
              f"Dushman tarkibi: {game.count_str(invasion.units_of(inv))}" + (f" · {BIKES[bike]['name']} bilan" if (bike := invasion.opts_of(inv)["bike"]) else "")
-             + "".join(f"\n{heroes.name({'key': k})}: 🔥 «{HERO_SKILLS[k][0]}»" for k in invasion.opts_of(inv)["heroes"]) + "\n",
+             + "".join(f"\n{heroes.name({'key': k})}: 🔥 «{HERO_SKILLS[k][0]}»" for k in ([] if await invasion.left(inv) else invasion.opts_of(inv)["heroes"])) + "\n",
              f"🛡 Chegaradagi odamlaringiz: {game.count_str(mine)}" + "".join(f" va {heroes.name(h)}" for h in hs if h["status"] == "border"), f"🏠 Uyda: {game.count_str(home)}",
              f"🏋️ Mashg'ulot: {tr['tr_atk']}/{tr['tr_def']}\n",
              await invasion.top_senders(inv, uid) + "\n",

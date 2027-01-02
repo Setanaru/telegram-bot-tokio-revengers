@@ -70,6 +70,7 @@ class Admin(StatesGroup):
     staff_ban = State()
     ban_why = State()
     tune = State()
+    agenda = State()
 
 
 class Player(StatesGroup):

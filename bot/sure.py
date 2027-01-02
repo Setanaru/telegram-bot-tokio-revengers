@@ -238,6 +238,7 @@ ACTS = [(re.compile(rx), say, ask, back) for rx, say, ask, back in (
     (r"adm_qm:(sw|go|x)(?::(\d+))?", siege_, 1, "adm_qm"), (r"adm_ssn:(stop|g|s)(?::(.+))?", night, 1, "adm_ssn"), (r"adm_tb:(go|stop|sw)(?::(\w+))?", trouble_, 1, "adm_tb"),
     (r"adm_ssn:(?:k|h|x|auto)(?::.+)?", const("🎬 Mavsum taqvimi o'zgartirilsin"), 0, "adm_ssn"), (r"adm_tw:(\w+)", twist_, 1, "adm_tw"), (r"adm_cz:sw", casino_, 1, "adm_cz"),
     (r"adm_quizgo:([1-9]\d*)", lambda m: const(f"🧠 {m[1]} savollik quiz boshlansin", "Guruhda yozish vaqtincha to'xtaydi.")(m), 0, "adm_quiz"),
+    (r"adm_pl:x:(\d+)", const("📅 Reja o'chirilsin", "Shu kungi promokod yoki quiz chiqmaydi."), 1, "adm_pl"),
     (r"adm_pr:d:(.+)", lambda m: promo(("", "d", m[1])), 1, "adm_promo"), (r"adm_pr:(go|x|a):(.+)", promo, 0, "adm_promo"), (r"adm_newsok", const("📰 Post kanalga chiqsin"), 0, "adm_news"), (r"adm_newsgo", const("🗞 Yig'ilgan yangiliklar kanalga chiqsin"), 0, "adm_news"),
     (r"adm_ml:go", const("📢 Xabar yuborilsin", "Yuqoridagi xabar."), 0, "adm_bc"), (r"adm_ds:(stop|on:[01])", sale, 1, "adm_ds"), (r"adm_gw:(go|force|stop2)", give, 0, "adm_gw"),
     (r"adm_bn:(\d+):(\d+):(\w+)", ban, 0, "st_ban"), (r"st_ban:(\d+):0", free, 0, "st_ban"), (r"(pmdel|mottodel|allydel:\w+|adm_fc:x):(\d+)(?::.*)?", drop, 0, "adm"),

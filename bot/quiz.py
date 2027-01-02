@@ -66,13 +66,13 @@ async def pick(n) -> list:
     return chosen
 
 
-async def start(bot, chat_id, n) -> str:
-    """Quizni fonda boshlaydi. Bo'sh matn — hammasi joyida, aks holda sababi."""
+async def start(bot, chat_id, n, won=None) -> str:
+    """Quizni fonda boshlaydi. won — o'rinlar bo'yicha mukofot (berilmasa, odatdagisi). Bo'sh matn — hammasi joyida, aks holda sababi."""
     if RUN:
         return "🧠 Quiz allaqachon ketyapti. To'xtatish: /quiz stop"
     if not any(on for _, _, on in (await topics()).values()):
         return "📚 Avval kamida bitta mavzuni tanlang: Admin panel → 🧠 Quiz → 📚 Mavzular"
-    n, won = max(1, min(n, QUIZ_MAX)), await prizes()
+    n, won = max(1, min(n, QUIZ_MAX)), won or await prizes()
     if RUN:
         return "🧠 Quiz allaqachon ketyapti."
     RUN.update(chat=chat_id, polls={}, score={}, names={}, act=0, stop=asyncio.Event(), asked=0, prizes=won, mute=False, trash=[])
@@ -102,10 +102,10 @@ async def _mute(bot, chat_id):
         can = getattr(m, "can_delete_messages", None) is not False and m.status in ("administrator", "creator")
     RUN["mute"] = can
     if not can:
-        await _tell_admins(bot, "🤫 Quizda guruhdagi xabarlarni o'chira olmayapman. Guruh sozlamalarida botni admin qilib, «Xabarlarni o'chirish» huquqini bering.")
+        await tell_admins(bot, "🤫 Quizda guruhdagi xabarlarni o'chira olmayapman. Guruh sozlamalarida botni admin qilib, «Xabarlarni o'chirish» huquqini bering.")
 
 
-async def _tell_admins(bot, text):
+async def tell_admins(bot, text):
     from .config import ADMIN_IDS
     for a in ADMIN_IDS:
         await msg.notify(bot, a, text)
@@ -144,7 +144,7 @@ async def _sweep(bot, chat_id, trash):
             log.warning("quiz: xabarlar o'chmadi: %s", e)
             if RUN.get("trash") is trash and RUN["mute"]:
                 RUN["mute"] = False
-                await _tell_admins(bot, f"🤫 Quizda guruhdagi xabarlarni o'chira olmadim: {esc(e)}\nBotga «Xabarlarni o'chirish» huquqini bering.")
+                await tell_admins(bot, f"🤫 Quizda guruhdagi xabarlarni o'chira olmadim: {esc(e)}\nBotga «Xabarlarni o'chirish» huquqini bering.")
             trash.clear()
             return
         except Exception as e:          # tarmoq uzildi: shu to'plam qoladi, keyingilari o'chaveradi
@@ -197,7 +197,7 @@ async def _run(bot, chat_id, n):
         raise
     except Exception as e:
         log.exception("quiz")
-        await _tell_admins(bot, f"⚠️ Quiz to'xtab qoldi: {esc(e)}\nBotning guruhda so'rovnoma (poll) yuborish huquqi borligini tekshiring.")
+        await tell_admins(bot, f"⚠️ Quiz to'xtab qoldi: {esc(e)}\nBotning guruhda so'rovnoma (poll) yuborish huquqi borligini tekshiring.")
         await (_finish(bot, chat_id) if RUN.get("score") else db.set_setting("quiz_run", ""))
     finally:
         RUN.clear()

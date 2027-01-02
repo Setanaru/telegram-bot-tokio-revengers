@@ -85,8 +85,8 @@ async def section(k) -> tuple:
         lines = [f"🧾 Tasdiq kutayotgan to'lovlar: {pend}", f"🏷 Chegirma: {'−' + str(sale['pct']) + '%' if sale else 'yo‘q'}"]
         btn = [(f"🧾 Cheklar ({pend})", "adm_orders"), ("🗒 To'lovlar tarixi", "adm_ordh"), ("💎 Pack berish", "adm_vip"), ("🎛 Pack tarkibi", "adm_tn:g:pack"), ("🏷 Chegirma", "adm_ds")]
     elif k == "ad":
-        lines = ["📢 <b>Xabar</b> — o'yinchilarga, kanal va guruhga", "📰 <b>Yangiliklar</b> — kanal posti va avtomatik solnoma", "🧠 <b>Quiz</b> — guruhda savol-javob", "🎟 <b>Promokod</b> — bonusli kod", "🎮 <b>O'yinli sovg'a</b> — mini o'yinni yutganga", "🎁 <b>Hammaga sovg'a</b> — hammaga bir xil pul va oziq"]
-        btn = [("📢 Xabar", "adm_bc"), ("📰 Yangiliklar", "adm_news"), ("🧠 Quiz", "adm_quiz"), ("🎟 Promokod", "adm_promo"), ("🎮 O'yinli sovg'a", "adm_gw"), ("🎁 Hammaga", "adm_gift")]
+        lines = ["📢 <b>Xabar</b> — o'yinchilarga, kanal va guruhga", "📰 <b>Yangiliklar</b> — kanal posti va avtomatik solnoma", "🧠 <b>Quiz</b> — guruhda savol-javob", "🎟 <b>Promokod</b> — bonusli kod", "📅 <b>Reja</b> — promokod va quizni oldindan belgilash", "🎮 <b>O'yinli sovg'a</b> — mini o'yinni yutganga", "🎁 <b>Hammaga sovg'a</b> — hammaga bir xil pul va oziq"]
+        btn = [("📢 Xabar", "adm_bc"), ("📰 Yangiliklar", "adm_news"), ("🧠 Quiz", "adm_quiz"), ("🎟 Promokod", "adm_promo"), ("📅 Reja", "adm_pl"), ("🎮 O'yinli sovg'a", "adm_gw"), ("🎁 Hammaga", "adm_gift")]
     elif k == "mon":
         sig = await db.val("SELECT COUNT(*) FROM signals WHERE done=0")
         lines = [f"🚨 Ochiq signallar: {sig or 'yo‘q ✅'}", "\n📡 Real-time — o'yinda hozir nima bo'layotgani\n📖 Kitob — mavsum haqida o'zi yozilayotgan komiks\n📸 Rasmlar — sardorlar komiks uchun yuborgani\n📜 Jurnal — qaysi admin nima qilgani\n💾 Baza — nusxasi shu chatga keladi"]

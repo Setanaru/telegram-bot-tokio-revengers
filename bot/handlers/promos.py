@@ -67,7 +67,7 @@ async def view(uid) -> tuple:
     if top:
         text += (f"\n\n<b>Chegara</b>: {game.money(top['y'])}, {game.num(top['f'])} 🍙, {top['m']} kishi; 24 soatda {PROMO_HELPER_DAY} ta kod, hozir yana <b>{max(0, await promo_left(uid))}</b> ta ocha olasiz")
     rows = [[((f"• {n}" if d[key] == n else f"{icon} {n}"), f"adm_pr:{k}:{n}") for n in steps if not top or n <= top[k]] for k, (key, icon, steps) in STEPS.items()]
-    return text, rows + [[("🎲 Boshqa kod", "adm_pr:c"), (f"📋 Kodlar ({live})", "adm_pr:l:0")], [("✅ Ochish va e'lon qilish", f"adm_pr:go:{uid}")], [ADM]]
+    return text, rows + [[("🎲 Boshqa kod", "adm_pr:c"), (f"📋 Kodlar ({live})", "adm_pr:l:0")], [("✅ Ochish va e'lon qilish", f"adm_pr:go:{uid}")], ([("📅 Oldindan rejalash", "adm_pl")] if boss else []), [ADM]]
 
 
 @router.callback_query(F.data == "adm_promo")

@@ -70,7 +70,7 @@ async def cb_quiz(cb: CallbackQuery, state: FSMContext):
                    f"🎁 <b>Mukofotlar</b>\n{quiz.prizes_text(await quiz.prizes())}",
                ([[("⏹ Quizni to'xtatish", "adm_quizgo:0")]] if quiz.RUN else
                 [[(f"▶️ {n} ta", f"adm_quizgo:{n}") for n in (5, 10, 20, 30)]])
-               + grid([("📚 Mavzular", "adm_quizt")] + ([("🎁 Mukofot", "adm_quizp")] if boss else [])
+               + grid([("📚 Mavzular", "adm_quizt")] + ([("🎁 Mukofot", "adm_quizp"), ("📅 Rejalash", "adm_pl")] if boss else [])
                       + ([("➕ Savol", "adm_quizadd"), (f"✍️ Savollar ({own})", "adm_quizq")] if ask else []) + [("🛠 Admin panel", "adm")]))
 
 

@@ -816,6 +816,7 @@ MIGRATIONS = [
     ("heroes", "agi", "INTEGER NOT NULL DEFAULT 0"),
     ("heroes", "iq", "INTEGER NOT NULL DEFAULT 0"),
     ("heroes", "weak_until", "INTEGER NOT NULL DEFAULT 0"),
+    ("heroes", "zan", "INTEGER NOT NULL DEFAULT 0"),             # Zankuro bilan jangda necha marta yiqilgan (data.ZAN_KILL)
     ("players", "nerf", "TEXT NOT NULL DEFAULT ''"), ("players", "nerf_until", "INTEGER NOT NULL DEFAULT 0"),
     ("attacks", "alias", "TEXT NOT NULL DEFAULT ''"),         # Kisaki sherigi: jangda ko'rinadigan soxta to'da nomi
     ("players", "paid_yuan", "INTEGER NOT NULL DEFAULT 0"),       # packdan kelib hali sarflanmagan yuan: kazinoda tikilmaydi

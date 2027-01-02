@@ -474,6 +474,21 @@ def wound(foes):
             u["hp"] = u["max"] * u.pop("left", 1)
 
 
+def faced(ours, foes, face="") -> list:
+    """Personajlarimizdan qaysi biri Zankuro bilan urishgani belgilanadi: u erkin bo'lsa — hammasi, juftlik band qilgan bo'lsa — faqat juftlik."""
+    free = any(u.get("hero") and u["hero"]["key"] == INV_TRIO[0] for u in foes)
+    for u in ours:
+        if u.get("hero") and (free or face == "hold" and u["hero"]["key"] in ZAN_RIVALS):
+            u["zan"] = 1
+    return ours
+
+
+async def mourn(rows) -> str:
+    """Zankuro qo'lida halok bo'lgan personajlar: umumiy xabar va mavsum kitobi uchun."""
+    gangs = {r["user_id"]: (await game.get_player(r["user_id"]))["gang"] for r in rows}
+    return "🕯 <b>Zankuro bilan jangdan qaytmadi:</b> " + ", ".join(f"{heroes.name(r)} ({esc(gangs[r['user_id']])})" for r in rows) if rows else ""
+
+
 async def decide(inv):
     """Chegara yopildi: jang hisoblanadi va natijasi oxirigacha sir saqlanadi (chegarada hech kim bo'lmasa — None)."""
     face = await rivals(inv)
@@ -507,7 +522,8 @@ async def battle(bot, inv, rec):
     for u in mates:                 # yiqilgani dam oladi: bosqin bekor qilinsa, darrov tuzaladi va postiga qaytadi
         if u["hp"] <= 0:
             rec["heroes"].append([u["hero"]["id"], u["hero"]["territory_id"], 0])
-    hurt = await heroes.after_battle(our_u)
+    hurt = await heroes.after_battle(faced(our_u, foe_u, face), rec)
+    gone = len(rec["slain"])
     if win:
         await back_to_post("invasion_id=?", inv["id"])
         await heroes.back_to_post()
@@ -536,6 +552,8 @@ async def battle(bot, inv, rec):
     end = saga.ending(inv, win, bool(our_u), fell, face, sum(d + l for d, _, l in losses.values()), (await saga.load(inv["id"])).get("who"),
                       felled=(ready or {}).get("boss") or saga.boss_kills(foe_u), go=any(u["hero"]["key"] == INV_TRIO[0] for u in trio))
     epilog = saga.epilog(inv, win, dead, (await saga.load(inv["id"])).get("who") or {}, face)
+    if rec["slain"]:
+        end += "\n\n" + await mourn(rec["slain"])
     head += "\n\n" + end
     await book.add("inv", iid=inv["id"], city=inv["city"], don=inv["don"], win=bool(win), ours=len(ours), foe=len(men(foe_u)), dead=dead, foe_dead=foe_down,
                    top=[[owners[u]["gang"], sent[u]] for u in shown[:5]], end=end, epilog=epilog.split("\n", 1)[-1])
@@ -574,7 +592,7 @@ async def battle(bot, inv, rec):
         home = {x: {m["id"] for m in await db.all(f"SELECT id FROM {x} WHERE status='home'")} for x in ("members", "heroes")}
         rec["guards"] += [[m["id"], m["territory_id"], m["until"]] for m in ours if m["territory_id"] and m["id"] in home["members"]]
         rec["heroes"] += [[h["id"], h["territory_id"], 0] for h in (u["hero"] for u in mates) if h["territory_id"] and h["id"] in home["heroes"]]
-        head += "\n\n" + text
+        head += "\n\n" + text + ("\n" + await mourn(rec["slain"][gone:]) if rec["slain"][gone:] else "")
     for u in rank:
         for what, k in (("border", 1), ("kill", round(foe_down * power[u] / total))):
             rec["track"].append([u, what, k])
@@ -807,7 +825,7 @@ async def street_fight(t, squad, tell, rec) -> tuple:
     if not won:
         won = game.simulate([squad, mine])[0] == 1
     lost = await game.handle_wounded([u for u in mine if u["hp"] <= 0 and not u.get("hero")], False, game.death_rate(my_pw, foe_pw, won))
-    for uid, line in (await heroes.after_battle(mine)).items():
+    for uid, line in (await heroes.after_battle(faced(mine, squad), rec)).items():
         tell(uid, line)
     for uid, r in lost.items():
         if uid != t["owner_id"]:
@@ -888,7 +906,7 @@ async def step(bot):
 # ------------------------------------------------------------------ bosqinni bekor qilish: hammasi asliga qaytadi
 def blank(src, at) -> dict:
     """Bosqin yozuvi: nima, kimdan, qancha ketgani."""
-    return {"v": 2, "src": src, "at": at, "yuan": {}, "dead": [], "hurt": [], "guards": [], "heroes": [], "market": [], "damage": {}, "bars": {}, "streets": [], "hq": None, "xp": {}, "track": []}
+    return {"v": 2, "src": src, "at": at, "yuan": {}, "dead": [], "hurt": [], "guards": [], "heroes": [], "market": [], "damage": {}, "bars": {}, "streets": [], "slain": [], "zan": [], "hq": None, "xp": {}, "track": []}
 
 
 async def save(iid, rec):
@@ -1339,7 +1357,15 @@ async def give_back(bot, rec, take) -> dict:
     for uid, n in total.items():
         tell(uid, f"👥 Halok bo'lgan {num(n)} kishi safga qaytdi")
         await uncount(uid, "dead", n, rec["at"])
-    for i, tid, _ in rec["heroes"]:
+    await db.many("UPDATE heroes SET zan=MAX(0, zan-1) WHERE id=? AND user_id=?", rec["zan"])
+    posts = [h for h in rec["heroes"] if h[0] not in {r["id"] for r in rec["slain"]}]
+    for r in rec["slain"]:
+        if hid := await heroes.revive(r):
+            tell(r["user_id"], f"🦸 Halok bo'lgan {heroes.name(r)} safingizga qaytdi")
+            posts += [[hid, r["territory_id"], 0]] * bool(r["territory_id"])
+        elif await game.get_player(r["user_id"]):
+            tell(r["user_id"], f"🦸 {heroes.name(r)} qaytmadi: unday personaj sizda yana bor")
+    for i, tid, _ in posts:
         await db.run("UPDATE heroes SET status='home', territory_id=NULL, until=0 WHERE id=? AND status='rest' AND until<=?", i, rec["at"] + HERO_REST_H * 3600 + 60)
         await db.run("UPDATE heroes SET status='guard', territory_id=? WHERE id=? AND status='home' AND user_id=? "
                      "AND NOT EXISTS(SELECT 1 FROM heroes h WHERE h.status='guard' AND h.territory_id=?)", tid, i, ruler.get(tid), tid)

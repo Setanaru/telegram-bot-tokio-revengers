@@ -169,6 +169,8 @@ VIP (faqat 👑 VIP obunada): hududlardan +15% yuan va oziq, daromad 24 soatgach
 Kuchaytirish narxi (`HERO_COST*`): bepul 200 ¥, premium 1 000 ¥, rare va legendar 2 000 ¥ × daraja raqami.
 🔥 Skillar (`HERO_SKILLS`, `HERO_SKILL_*`): premium personajniki 5-darajada ochiladi, bosqinchilarniki doim ochiq; jang qizigach yonadi, personaj yiqilsa o'chadi. Skill ko'rsatilgan quvvatga qo'shilmaydi.
 
+🩸 Zankuro bilan jangda yiqilgan personaj og'ir yara oladi, `ZAN_KILL` (3) marta yiqilgani halok bo'ladi: o'zi ketadi, artefaktlari sumkaga qaytadi. Yaralari soni sahifasida ko'rinadi, mavsum oxirigacha tuzalmaydi. Bosqin bekor qilinsa, yara ham, halok bo'lgan personaj ham qaytadi.
+
 🧠 Ko'rsatkichlar (`HERO_SELF`): har personajda zarba, himoya, chidamlilik, tezlik va IQ bor, bir toifadagilarning umumiy kuchi teng. Mikey va Drakenning kuchi faqat bosqinda, darajasi oshgan sari keskin ochiladi (`HERO_PEAK`). IQ si raqib personajinikidan baland bo'lsa, kuchsizroq saf (raqibning kamida 60%) ham 35% gacha ehtimol bilan yutish yo'lini topadi (`HERO_IQ_*`, `battle.outwit`).
 
 Personajlar ro'yxati, ismlari, kuchi, artefaktlar va narxlar `bot/data.py` dagi `HEROES`, `HERO_*`, `ARTIFACTS` da. Kalitlarni (masalan `mikey`) o'zgartirmang, `name` ni o'zgartirish mumkin. Rasmlari: `/admin` → 🖼 Personaj rasmlari.
@@ -230,7 +232,7 @@ Bosh sahifada holat, urush tugmasi va 6 ta bo'lim bor: ⚔️ Voqealar, 👥 O'y
 - **O'yinchi kartasi**: pul, oziq, odam, pack va ko'cha berish-olish, hududlari, tarixi, taklif qilganlari, ittifoqi, xabar yozish, pasaytirish, bloklash.
 - **⛔ Bloklanganlar** — kim, qachon, kim tomonidan, nima uchun va qachongacha bloklangani; qidirish, sabab bo'yicha saralash, blokdan chiqarish. Muddatli blok (1–30 kun) o'zi ochiladi (`bot/bans.py`).
 - **🤝 Ittifoqlar** — hamma ittifoq, a'zolari va kuchi; a'zoni chiqarish, egalikni o'tkazish, rasm va shiorini o'chirish, tarqatish.
-- **🎛 Qoidalar va qiyinlik** (⚙️ Sozlamalar ichida) — umumiy qiyinlik (Oson 70% … Dahshat 200%, standart 130%) va 50 ga yaqin qoida: daromad, narxlar, mototsikl va mashg'ulot, limitlar, urush, ittifoq, packlar, yordamchilar chegarasi. O'zgarish darrov hamma joyga (qo'llanma va quizga ham) tushadi, «↩️ Asliga» qaytaradi.
+- **🎛 Qoidalar va qiyinlik** (⚙️ Sozlamalar ichida) — umumiy qiyinlik (Oson 70% … Dahshat 200%, standart 130%) va 50 ga yaqin qoida: daromad, narxlar, mototsikl va mashg'ulot, limitlar, urush, ittifoq, yordamchilar chegarasi. 💎 Packlar bo'limida har packning narxi va ichidagi hamma miqdor (yuan, oziq, yigitlar, mototsikl, palata, josus, personaj, muddat …), VIP imtiyozlari ham o'zgaradi. O'zgarish darrov hamma joyga (qo'llanma va quizga ham) tushadi, «↩️ Asliga» qaytaradi.
 - **👮 Yordamchi adminlar** — har biriga 23 ta vazifadan keraklisini berasiz: ✅ o'zi bajaradi yoki 🙋 avval sizdan ruxsat so'raydi. Tayyor to'plamlar ham bor. Hamma ishi 📱 hisobotda turadi va bittadan bekor qilinadi.
 - **🏙 Egasizlar** — egasiz ko'chalar soni (0–150) va **🏮 Festival** (yoqish/o'chirish, qayta e'lon).
 - **🤖 AI yordamchi (ixtiyoriy)** — `GEMINI_API_KEY` yozilsa, admin botga shaxsiy chatda `/ai` bilan savol beradi, `/aiexit` bilan chiqadi. Fon tekshiruvi yangi xatolarni adminga xabar qiladi. Modelga token, email, karta, ID va o'yinchi ismlari yuborilmaydi. Bepul limit: `AI_DAILY_LIMIT`.

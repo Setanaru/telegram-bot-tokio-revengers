@@ -48,7 +48,7 @@ GAINS = {
     "night":   ("🎬 Mavsum kechasi", "earn", None, max(CUP_PRIZES[0], TWIST_PRIZE), 0),
     "qamal":   ("🏴 Qamal", "earn", None, QAMAL_SIZE[1] * QAMAL_FRONTS * QAMAL_POT * QAMAL_FULL, 0),
     "twin":    ("🎴 Takror personaj yoki qiz", "earn", None, HERO_TWIN_YUAN, 0),
-    "vipday":  ("👑 VIP kunlik sovg'a", "earn", 1, VIP_DAILY_YUAN, VIP_DAILY_FOOD),
+    "vipday":  ("👑 VIP kunlik sovg'a", "earn", 1, lambda: peak("VIP_DAILY_YUAN"), lambda: peak("VIP_DAILY_FOOD")),
     "quiz":    ("🧠 Quiz", "earn", None, QUIZ_PRIZE_MAX, 0),
     "week":    ("🏆 Hafta mukofoti", "earn", 1, max(WEEK_PRIZES), 0),
     "food":    ("🍙 Oziq bozori", "earn", None, None, None),
@@ -528,14 +528,14 @@ async def check_growth(st):
 async def check_income(st):
     """Hududdan bir kunda chiqishi mumkin bo'lganidan ko'p pul olinganmi."""
     ts = now()
-    peak = {r["user_id"]: r["r"] for r in await db.all("SELECT user_id, MAX(rate) r FROM snap WHERE hour>=? GROUP BY user_id", ts // HOUR - 48)}
+    rates = {r["user_id"]: r["r"] for r in await db.all("SELECT user_id, MAX(rate) r FROM snap WHERE hour>=? GROUP BY user_id", ts // HOUR - 48)}
     x2 = 2 if int(await db.get_setting("x2_until", 0) or 0) > ts - 2 * DAY else 1
     clock = local(ts)
-    span = clock.hour + clock.minute / 60 + VIP_CAP_HOURS       # bugungi soatlar + kechadan yig'ilib turgani
+    span = clock.hour + clock.minute / 60 + peak("VIP_CAP_HOURS")       # bugungi soatlar + kechadan yig'ilib turgani
     for (uid, src), v in list(DAYS.items()):
         if src != "income" or MUTED.get((uid, src), 0) > time.time():
             continue
-        limit = max(peak.get(uid, 0), st.get(uid, {}).get("rate", 0)) * (1 + VIP_INCOME_BONUS) * x2 * span * 1.1 + 1000
+        limit = max(rates.get(uid, 0), st.get(uid, {}).get("rate", 0)) * (1 + peak("VIP_INCOME_BONUS")) * x2 * span * 1.1 + 1000
         if v[0] > limit:
             await signal("income", f"income:{uid}:{day_key()}", "🟠",
                          f"<b>Daromad juda ko'p</b>\n🏴 {await gang(uid)}: bugun hududlardan {money(v[0])} yig'di, "

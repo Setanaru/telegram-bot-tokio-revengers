@@ -27,7 +27,8 @@ class Rule(NamedTuple):
     see: Callable = None    # foizning hozirgi natijasini ko'rsatadigan satr
 
 
-GROUPS = {"hard": "🔥 Qiyinlik", "eco": "💴 Daromad va narx", "lim": "⏳ Kunlik limitlar", "war": "⚔️ Jang va himoya", "ally": "🤝 Ittifoq", "pack": "💎 Pack narxlari", "help": "👮 Yordamchilar"}
+GROUPS = {"hard": "🔥 Qiyinlik", "eco": "💴 Daromad va narx", "lim": "⏳ Kunlik limitlar", "war": "⚔️ Jang va himoya", "ally": "🤝 Ittifoq", "pack": "💎 Packlar", "help": "👮 Yordamchilar"}
+PACKS = {f"k_{k}": p["btn"] for k, p in data.VIP_PACKS.items()}         # «💎 Packlar» ichidagi sahifalar: har pack narxi va tarkibi
 LEVELS = {70: "🟢 Oson", 100: "🟡 Oddiy", 130: "🟠 Qiyin", 160: "🔴 Juda qiyin", 200: "☠️ Dahshat"}
 HARD = 130                  # ittifoqlar qaytgach oddiydan bir pog'ona qiyin: endi yolg'iz emas, birga himoyalanadi
 
@@ -67,6 +68,51 @@ def _price(key):
     def do(vals, v):
         vals["VIP_PACKS"][key]["price"] = v
     return data.VIP_PACKS[key]["price"], do
+
+
+def _goods(key, f, sub=""):
+    """Packdan chiqadigan bitta narsa miqdori. sub — odam turi yoki mototsikl. Yo'q (0) narsa tarkibda umuman turmaydi."""
+    def do(vals, v):
+        pk = vals["VIP_PACKS"][key]
+        if sub:
+            box, order = pk[f], data.UNITS if f == "units" else data.BIKES
+            pk[f] = {k: n for k in order if (n := v if k == sub else box.get(k, 0))}
+        else:
+            pk[f] = v
+        if f == "vip_days":
+            pk["title"] = f"{pk['btn']} — {v} kun"
+        if base and not v:          # izohi endi yo'q narsani va'da qilmasin
+            pk["about"] = "tarkibi yangilangan"
+    base = data.VIP_PACKS[key].get(f, 0)
+    base = base.get(sub, 0) if sub else base
+    return base, do
+
+
+def _pack_rules() -> dict:
+    """Har packning narxi va ichidagi har bir narsasi alohida qoida: p_oltin — narxi, c_oltin_food — ozig'i."""
+    out, late = {}, "Hali tasdiqlanmagan buyurtmalar ham yangi tarkib bilan beriladi. Oldin olinganlariga tegmaydi."
+    things = [("yuan", "💴 Yuan", " ¥", (100, 1000), 0, 500_000), ("food", "🍙 Oziq", " 🍙", (100, 1000), 0, 500_000), ("beds", "🛏 Palata", " ta", (1, 5), 0, 100),
+              ("streets", "🗺 1-toifa hudud", " ta", (1, 2), 0, 3), ("shield_h", "🛡 Himoya", " soat", (6, 24), 0, 240), ("spies", "🥷 Maxsus josus", " ta", (1, 10), 0, 500),
+              ("heroes", "🦸 Premium personaj", " ta", (1, 2), 0, 10), ("girls", "🎀 Support girl", " ta", (1, 2), 0, 5), ("renames", "✏️ Nom almashtirish", " marta", (1, 5), 0, 50)]
+    for k, p in data.VIP_PACKS.items():
+        g = f"k_{k}"
+        out[f"p_{k}"] = Rule(g, "💰 Narxi", f" {data.PAY_CURRENCY}", (1000, 5000), 1000, 5_000_000, *_price(k))
+        if p["vip_days"]:
+            out[f"c_{k}_days"] = Rule(g, "👑 VIP muddati", " kun", (1, 10), 1, 365, *_goods(k, "vip_days"), late)
+        elif p["media"]:
+            out[f"c_{k}_days"] = Rule(g, "🖼 Profil rasmi", " kun", (1, 10), 1, 365, *_goods(k, "media_days"), late)
+        for f, name, unit, steps, lo, hi in things:
+            out[f"c_{k}_{f}"] = Rule(g, name, unit, steps, lo, hi, *_goods(k, f), late)
+        for u, x in data.UNITS.items():
+            out[f"c_{k}_{u}"] = Rule(g, f"{x['emoji']} {x['name']}", " ta", (1, 10), 0, 500, *_goods(k, "units", u), late)
+        for b, x in data.BIKES.items():
+            out[f"c_{k}_{b}"] = Rule(g, f"🏍 {x['name']}", " ta", (1, 5), 0, 100, *_goods(k, "bikes", b), late)
+    now_ = "Hozir VIP'i bor hammaga darrov tegishli."
+    out |= {"v_inc": Rule("k_vip30", "📈 Ko'cha daromadi", "%", (1, 5), 0, 200, *num("VIP_INCOME_BONUS", 0.01), "VIP vaqtida hududlardan shuncha ko'p yuan va oziq. " + now_, True),
+            "v_cap": Rule("k_vip30", "⏳ Yig'ilish vaqti", " soat", (1, 6), data.INCOME_CAP_HOURS, 168, *num("VIP_CAP_HOURS"), "VIP'da daromad shuncha soatgacha to'planadi. " + now_, True),
+            "v_y": Rule("k_vip30", "🎁 Kunlik yuan", " ¥", (50, 200), 0, 50_000, *num("VIP_DAILY_YUAN"), now_),
+            "v_f": Rule("k_vip30", "🎁 Kunlik oziq", " 🍙", (50, 200), 0, 50_000, *num("VIP_DAILY_FOOD"), now_)}
+    return out
 
 
 def _foes(vals, v):
@@ -126,6 +172,7 @@ RULES = {
     "back": Rule("war", "🏚 Ko'chasizga kutish", " soat", (1, 12), 1, 96, *num("COMEBACK_WAIT_H"), "Hamma ko'chasini yo'qotgan to'da shuncha soatda yangisini oladi."),
     "msh": Rule("war", "🏘 Xarid himoyasi", " soat", (1, 12), 0, 96, *num("MARKET_SHIELD_H"), "Bozordan olingan ko'chaga shuncha soat hujum qilib bo'lmaydi."),
     "cop": Rule("war", "🚔 Politsiya ehtimoli", "%", (5, 20), 0, 90, *num("POLICE_MAX", 0.01), "Katta jangga politsiya kelish ehtimolining eng yuqorisi."),
+    "zan": Rule("war", "🩸 Zankuro yarasi", " marta", (1, 2), 0, 10, *num("ZAN_KILL"), "Zankuro bilan jangda shuncha marta yiqilgan personaj halok bo'ladi. 0 — hech qachon o'lmaydi, faqat dam oladi."),
     "hosp": Rule("war", "🏥 Kasalxona", " soat", (1, 3), 1, 24, *num("HOSPITAL_HOURS"), "Yaralangan yigit shuncha vaqt yotadi."),
     "a_lvl": Rule("ally", "👑 Ochish darajasi", "-daraja", (1, 5), 1, 50, *num("ALLIANCE_LEVEL"), "Shu darajadan ittifoq ochiladi, undan pastdagilar ochiq ittifoqqa qo'shiladi."),
     "a_str": Rule("ally", "🗺 Ochish uchun hudud", " ta", (1, 2), 0, 15, *num("ALLIANCE_STREETS"), "Ittifoq ochish uchun nechta hudud kerak. Hudud chegarasidan oshmasin."),
@@ -133,7 +180,7 @@ RULES = {
     "a_cap": Rule("ally", "🎖 Kapitanlar soni", " ta", (1, 2), 1, 20, *num("CAPTAINS_MAX"), "Kamaytirilsa, hozirgi kapitanlar qoladi, lekin yangisi qo'shilmaydi."),
     "a_tax": Rule("ally", "💰 Qo'mondon ulushi", "%", (1, 5), 0, 30, *num("ALLIANCE_TAX", 0.01), "Kapitan daromadining qo'mondonga o'tadigan qismi."),
     "a_back": Rule("ally", "🚪 Qayta kirish", " soat", (1, 12), 0, 240, *num("ALLIANCE_BACK_H"), "Chiqqan kapitan o'sha ittifoqqa shuncha soatdan keyin qaytadi."),
-    **{f"p_{k}": Rule("pack", p["title"], f" {data.PAY_CURRENCY}", (1000, 5000), 1000, 5_000_000, *_price(k)) for k, p in data.VIP_PACKS.items()},
+    **_pack_rules(),
     "s_y": Rule("help", "🎟 Kodda yuan", " ¥", (100, 500), 0, 50000, *item("PROMO_HELPER", 0), "Yordamchi promokodida bir kishiga ko'pi bilan."),
     "s_f": Rule("help", "🎟 Kodda oziq", " 🍙", (100, 500), 0, 50000, *item("PROMO_HELPER", 1), "Yordamchi promokodida bir kishiga ko'pi bilan."),
     "s_n": Rule("help", "🎟 Kodda kishi", " kishi", (10, 50), 1, 1000, *item("PROMO_HELPER", 2), "Yordamchi promokodi ko'pi bilan necha kishiga."),
@@ -146,7 +193,7 @@ USES = {"INV_LEVELS", "TIERS", "TROUBLE_WEAK", "TROUBLE_FOOD", "TROUBLE_CASH", "
         "RAID_BIG_NEEDS", "QAMAL_PART", "KIS_POWER", "KIS_THRONE_PART", "KIS_THRONE_MIN", "LEVEL_INCOME", "DON_INCOME", "FOOD_INCOME", "UNITS", "BIKES", "FOOD_BUY_PRICE", "FOOD_SELL_PRICE", "TRAIN_COST", "SPIES", "MISSION_DAILY", "ARENA_DAILY", "RACE_DAILY",
         "CASINO_DAILY", "MARKET_PER_DAY", "LOAN_MAX", "DEPOSIT_MAX", "REF_REWARD", "ATTACKS_MAX", "MAX_TERRITORIES", "WAR_TRAVEL_MIN", "GUARD_HOURS", "GUARD_LOCK_HOURS", "NEWBIE_SHIELD_H",
         "COMEBACK_WAIT_H", "MARKET_SHIELD_H", "POLICE_MAX", "HOSPITAL_HOURS", "ALLIANCE_LEVEL", "ALLIANCE_STREETS", "ALLIANCE_PRICE", "CAPTAINS_MAX", "ALLIANCE_TAX", "ALLIANCE_BACK_H", "VIP_PACKS",
-        "PROMO_HELPER", "PROMO_HELPER_DAY", "GIFT_HELPER"}
+        "PROMO_HELPER", "PROMO_HELPER_DAY", "GIFT_HELPER", "VIP_INCOME_BONUS", "VIP_CAP_HOURS", "VIP_DAILY_YUAN", "VIP_DAILY_FOOD", "ZAN_KILL"}
 BASE = {n: copy.deepcopy(getattr(data, n)) for n in USES}       # data.py dagi asl qiymatlar
 TEXTS = ("quiz_game", "quiz_city", "quiz_data", "guide")        # matnlari sonlardan import paytida tuziladigan modullar, bog'liqlik tartibida
 OVER: dict = {}             # o'zgartirilganlari: kalit -> son; "hard" — umumiy qiyinlik
@@ -176,12 +223,15 @@ def most(name):
 
 
 def _merge(old, new) -> None:
-    """Ichki lug'atlar ham o'z o'rnida qoladi: ALL_PACKS kabi umumiy ro'yxatlar ham yangi narxni ko'radi."""
+    """Ichki lug'atlar ham o'z o'rnida qoladi: ALL_PACKS kabi umumiy ro'yxatlar ham yangi narxni ko'radi. Yangisida yo'q narsa olib tashlanadi."""
+    box = {}
     for k, v in new.items():
         if isinstance(v, dict) and isinstance(old.get(k), dict):
             _merge(old[k], v)
-        else:
-            old[k] = v
+            v = old[k]
+        box[k] = v
+    old.clear()
+    old.update(box)
 
 
 def _put(name, new) -> bool:
@@ -261,8 +311,8 @@ async def change(new: dict) -> None:
         for t in await db.all("SELECT * FROM territories WHERE owner_id IS NOT NULL"):
             await game.settle(t)
     was = dict(WAS)
-    for n, k in {"MISSION_DAILY": "miss", "ARENA_DAILY": "arena", "RACE_DAILY": "race", "CASINO_DAILY": "cas", "MAX_TERRITORIES": "terr"}.items():
-        if over.get(k, RULES[k].base) < getattr(data, n):
+    for n, k in {"MISSION_DAILY": "miss", "ARENA_DAILY": "arena", "RACE_DAILY": "race", "CASINO_DAILY": "cas", "MAX_TERRITORIES": "terr", "VIP_DAILY_YUAN": "v_y", "VIP_DAILY_FOOD": "v_f", "VIP_CAP_HOURS": "v_cap", "VIP_INCOME_BONUS": "v_inc"}.items():
+        if over.get(k, RULES[k].base) * (0.01 if k == "v_inc" else 1) < getattr(data, n):
             was[n] = [most(n) if k == "terr" else peak(n), game.now()]
     await db.set_setting("rules", json.dumps(over | ({"_was": was} if was else {})))
     await db.after(apply, over, was)

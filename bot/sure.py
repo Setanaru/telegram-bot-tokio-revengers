@@ -246,6 +246,7 @@ ACTS = [(re.compile(rx), say, ask, back) for rx, say, ask, back in (
     (r"adm_inv:(?:now|off)|adm_ic:yes", bosqin, 0, "adm_inv"), (r"(vok|vno):(\d+)", order, 0, "adm_ordh"),
     # faqat bosh admindagilar
     (r"ap:(\d+):(pk-\w+|vip0|lx-\d+)", card, 1, "ap:{}:view"), (r"adm_gift:go:(\d+)", present, 1, "adm_gift"), (r"adm_st:(\d+):off", fire, 1, "adm_st:{}"),
+    (r"adm_tn:k:\w+", const("💎 Packning narxi va tarkibi asl holatiga qaytarilsin", "Oldin sotilganlariga tegmaydi."), 1, "adm_tn:g:pack"),
     (r"adm_tn:z", const("🎛 Hamma qoidalar asl holatiga qaytarilsin", "Qiyinlik ham, o'zgartirilgan narx va limitlar ham."), 1, "adm_tn"),
     (r"adm_maint", maint, 1, "adm_g:set"), (r"adm_unsub:(\w+)", lambda m: const("📢 " + ("Kanal" if m[1] == "channel" else "Guruh") + " uzilsin", "Obuna so'ralmaydi, yangiliklar u yerga chiqmay qo'yadi.")(m), 1, "adm_subs"),
     (r"rt:k:(\w+)", close, 1, "rt:l"), (r"adm_don", const("🎩 Yangi Don hozir aniqlansin", "Taxtga eng kuchli faol sardor o'tiradi."), 1, "adm_g:ev"),

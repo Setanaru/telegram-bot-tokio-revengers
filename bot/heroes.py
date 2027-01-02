@@ -209,9 +209,51 @@ async def back_to_post() -> None:
     await send_home("status='border'")
 
 
+FAREWELL = ["Yiqildi, turdi. Yana yiqildi, yana turdi. Zankuro har safar kutib turdi. Oxirgisida kutadigan odam qolmadi.",
+            "— Yotaver, — dedi Zankuro. U esa baribir o'rnidan turdi. Bu uning <b>oxirgi turishi</b> bo'ldi.",
+            "Eski yaralari bitmagan edi. Buni Zankuro ham bilardi, u ham. Lekin hech biri orqaga yurmadi.",
+            "— Uchrashuvlarimiz ko'payib ketdi, — dedi Zankuro va ceketini uning ustiga yopib ketdi."]
+
+
+def wound(h) -> str:
+    """Zankurodan olgan yarasi haqida bir satr (yarasi bo'lmasa — bo'sh)."""
+    if not ZAN_KILL or not h["zan"]:
+        return ""
+    left = max(1, ZAN_KILL - h["zan"])
+    return f"🩸 Zankurodan og'ir yara: {h['zan']} ta. " + ("Yana bir marta unga yiqilsa, <b>halok bo'ladi</b>" if left == 1 else f"Yana {left} marta unga yiqilsa, halok bo'ladi")
+
+
+def danger() -> str:
+    """Zankuro bilan jang xavfi: qoida bitta joyda yoziladi (chegara, qo'llanma, pack sahifasi)."""
+    return f"🩸 Zankuro bilan jangda {ZAN_KILL} marta yiqilgan personaj halok bo'ladi" if ZAN_KILL else ""
+
+
+async def slay(h) -> dict:
+    """Personaj halok bo'ldi: artefaktlari sumkaga qaytadi. Yozuvi qaytadi — bosqin bekor qilinsa, shundan tiriladi."""
+    row = await db.one("SELECT * FROM heroes WHERE id=?", h["id"]) | {"territory_id": h["territory_id"]}       # posti: dam yozilganda o'chib bo'lgan
+    for slot in HERO_SLOTS:
+        await unequip(row["user_id"], row, slot)
+    await db.run("DELETE FROM heroes WHERE id=?", row["id"])
+    return row
+
+
 @db.whole
-async def after_battle(units) -> dict:
-    """Yiqilgan personaj dam oladi (o'lmaydi), hujumdan omon chiqqani uyga qaytadi. {egasi: matn} — yiqilganlar haqida."""
+async def revive(row) -> int:
+    """Halok bo'lgan personaj artefaktlari bilan uyiga qaytadi: yangi raqami. Egasi o'rniga xuddi shundayini olib ulgurgan bo'lsa — 0."""
+    uid = row["user_id"]
+    if not await game.get_player(uid) or await db.val("SELECT 1 FROM heroes WHERE user_id=? AND key=?", uid, row["key"]):
+        return 0
+    row = row | {"id": None, "status": "home", "territory_id": None, "attack_id": None, "until": 0}         # eski raqami boshqa personajga berilgan bo'lishi mumkin
+    for slot in HERO_SLOTS:         # sumkadagisini ishlatib yuborgan bo'lsa, artefaktsiz qaytadi
+        if row[slot] and not await db.change("UPDATE hero_items SET n=n-1 WHERE user_id=? AND key=? AND n>0", uid, row[slot]):
+            row[slot] = ""
+    return await db.run(f"INSERT INTO heroes({','.join(row)}) VALUES({','.join('?' * len(row))})", *row.values())
+
+
+@db.whole
+async def after_battle(units, rec=None) -> dict:
+    """Yiqilgan personaj dam oladi, hujumdan omon chiqqani uyga qaytadi. {egasi: matn} — yiqilganlar haqida.
+    "zan" belgisi bori Zankuro bilan urishgan: yiqilsa og'ir yara oladi, ZAN_KILL-chisida halok bo'ladi. rec — bosqin yozuvi (bekor qilish uchun)."""
     out = {}
     for u in units:
         h = u.get("hero")
@@ -220,7 +262,20 @@ async def after_battle(units) -> dict:
         if u["hp"] <= 0:
             await db.run("UPDATE heroes SET status='rest', territory_id=NULL, attack_id=NULL, until=? WHERE id=?",
                          game.now() + HERO_REST_H * 3600, h["id"])
-            out[h["user_id"]] = (out[h["user_id"]] + "\n" if h["user_id"] in out else "") + f"🤕 {name(h)} yaralandi: {HERO_REST_H} soat dam oladi."
+            line = f"🤕 {name(h)} yaralandi: {HERO_REST_H} soat dam oladi."
+            if u.get("zan") and ZAN_KILL and h["user_id"] not in db.BOSS:
+                if h["zan"] + 1 >= ZAN_KILL:
+                    row = await slay(h)
+                    if rec is not None:
+                        rec.setdefault("slain", []).append(row)
+                    line = (f"🕯 <b>{name(h)} halok bo'ldi.</b>\n<i>{random.choice(FAREWELL)}</i>" + ("\n💍 Artefaktlari sumkangizda." if any(row[s] for s in HERO_SLOTS) else "")
+                            + ("" if info(h)["pro"] else "\n🎲 Yangi bepul personajni 🦸 Personajlar bo'limidan olasiz."))
+                else:
+                    await db.run("UPDATE heroes SET zan=zan+1 WHERE id=?", h["id"])
+                    if rec is not None:
+                        rec.setdefault("zan", []).append([h["id"], h["user_id"]])
+                    line += "\n" + wound(h | {"zan": h["zan"] + 1})
+            out[h["user_id"]] = (out[h["user_id"]] + "\n" if h["user_id"] in out else "") + line
         elif h["status"] == "attack":
             await send_home("id=?", h["id"])
     return out

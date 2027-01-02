@@ -9,6 +9,8 @@ def _n(q, right, *others, unit=""):
     wrong = [x for x in dict.fromkeys(others) if x != right]
     if len(wrong) > 3:
         wrong = random.Random(q).sample(wrong, 3)
+    for k in range(1, 4 - len(wrong)):         # admin o'zgartirgan son boshqalari bilan bir xil bo'lib qolsa ham, uchta noto'g'ri javob chiqadi
+        wrong.append(max([right, *wrong]) + max(1, right // 5) * k)
     return ("Botimizda " + q, f"{right}{unit}", *(f"{x}{unit}" for x in wrong))
 
 

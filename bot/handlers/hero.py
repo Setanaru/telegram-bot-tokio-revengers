@@ -74,7 +74,8 @@ async def menu(cb, uid):
     for h in hs:
         food = heroes.satiety(h)
         lines.append(f"<b>{heroes.name(h)}</b>{mark(heroes.info(h))} — {heroes.level(h)}-daraja\n"
-                     f"    {unit(h)}, {await state(h)}, 🍙 {food}%" + ("" if heroes.fit(h) else " ⚠️ och!"))
+                     f"    {unit(h)}, {await state(h)}, 🍙 {food}%" + ("" if heroes.fit(h) else " ⚠️ och!")
+                     + (f"\n    {w}" if (w := heroes.wound(h)) else ""))
         btn.append((heroes.name(h) + ("" if heroes.fit(h) else " ⚠️"), f"hx:v:{h['id']}"))
     if left < pro:
         lines.append(f"\n📚 Premium to'plam: {pro - left}/{pro}")
@@ -95,6 +96,7 @@ async def view(cb, uid, h):
              f"🎖 {heroes.level(h)}-daraja — {await state(h)}",
              f"🍙 Qorni: {bar(food, 100)} {food}%" + ("" if heroes.fit(h) else f" — och! Jang uchun kamida {HERO_MIN_FOOD}% kerak") + "\n",
              *([f"📉 Vaqtincha kuchsiz: ko'rsatkichlari −{round(STROLL_WEAK * 100)}%, yana {game.left(h['weak_until'] - game.now() + 59)}\n"] if h["weak_until"] > game.now() else []),
+             *([w + "\n"] if (w := heroes.wound(h)) else []),
              "<b>Ko'rsatkichlari</b>\n" + sheet(h) + f"\n📣 Yetakchilik: {h['lead']}/{HERO_STAT_MAX}\n💪 Kuchi: <b>{num(heroes.stats(h)['pw'])}</b>"
              + (f"\n🚨 Bosqinda: <b>{num(up)}</b> 🔥" if (up := heroes.stats(h, raid=True)["pw"]) > 1.02 * heroes.stats(h)["pw"] else "") + "\n",
              "🧠 <b>IQ nima beradi</b>\n" + (f"Safingiz kuchsizroq bo'lsa ham, <b>{chance}%</b> ehtimol bilan yutish yo'lini topadi. Raqib personajining IQ si baland bo'lsa, ehtimol kamayadi.\n" if chance else

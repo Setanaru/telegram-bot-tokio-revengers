@@ -35,7 +35,7 @@ async def cb_spy(cb: CallbackQuery, player, state: FSMContext):
     rows = [[(("• " if tier == k else "") + ("Bari" if not k else TIERS[k]["emoji"]), f"sp:0:{k}") for k in range(5)]] + grid(btn)
     rows.append(([("◀️", f"sp:{page - 1}:{tier}")] if page else []) + [("🔎 Qidirish", "spf")] + ([("▶️", f"sp:{page + 1}:{tier}")] if len(rows_) > PAGE else []))
     left = (await game.get_player(player["user_id"]))["spy_pass"]
-    if not left:
+    if not left and VIP_PACKS["josus"]["spies"]:
         rows.append([(f"💎 {VIP_PACKS['josus']['spies']} ta josus — Josuslar ustasi", "vi:josus")])
     rows.append([("📂 Hisobotlar", "spl"), ("⚔️ Urush", "war"), BACK])
     text = ("🕵️ <b>RAZVEDKA BO'LIMI</b>\n\nHududni tanlang va u yerga josus yuboring. Josus qo'riqchilar soni va turini, to'siqni va "

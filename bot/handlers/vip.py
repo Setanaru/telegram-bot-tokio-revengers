@@ -7,7 +7,7 @@ from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 
-from .. import db, discount, game, girls, premium, season
+from .. import db, discount, game, girls, heroes, premium, season
 from ..config import PAY_CARD, PAY_CARD_OWNER
 from ..data import *  # noqa: F401,F403
 from ..ui import BACK, VipReceipt, alert, grid, kb, show
@@ -139,6 +139,8 @@ async def pack_page(cb, uid, key):
             rows = [[("⏳ VIP sovg'a" if gift > 0 else "🎁 VIP sovg'a", "vd"), ("🎭 Belgi", "badge"), ("🎖 Unvon", "titles")],
                     [("🗣 Shior", "motto"), ("🖼 Rasm", "pm"), ("✏️ Nom", "rename")], [(f"✨ Emoji {'⏸' if p['premium_off'] else '✅'}", "premsw")]]
     lines += ["<b>Obuna bilan darrov beriladi:</b>" if key == "vip30" else "<b>Ichida:</b>"] + [f"• {x}" for x in pack_parts(key)]
+    if pk.get("heroes") and heroes.danger():
+        lines.append(f"\n{heroes.danger()}.")
     if pk.get("girls"):
         have = await girls.mine(uid)
         lines += ["\n<b>Kim chiqishi mumkin</b> (ehtimoli):"] + [f"• {girls.name(k)} — {girls.grows(k)} · {c:.0f}%" + (" ✅ sizda bor" if k in have else "") for k, c in girls.odds().items()] + [f"\n⭐ Yangi qiz 1-darajada keladi, {GIRL_MAX}-darajagacha yuanga oshirasiz."]

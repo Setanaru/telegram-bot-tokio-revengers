@@ -1,5 +1,5 @@
 """📖 Qo'llanma: mavzular tugma bilan tanlanadi. Hamma raqam data.py dan olinadi — sozlama o'zgarsa, matn ham o'zgaradi."""
-from . import game, girls
+from . import game, girls, heroes
 from .config import ATTACK_TRAVEL_MINUTES
 from .data import *  # noqa: F401,F403
 from .handlers.street import SCENES
@@ -80,7 +80,7 @@ def pack_text() -> str:
             + [f"{n} ta {UNITS[k]['name'].lower()}" for k, n in p["units"].items()] + [f"{n} ta {BIKES[k]['name'].lower()}" for k, n in p["bikes"].items()] \
             + ([f"+{p['beds']} palata"] if p["beds"] else []) + ([f"{p['vip_days']} kun VIP"] if p["vip_days"] else []) \
             + ([f"{p['renames']} marta nom almashtirish"] if p["renames"] else []) \
-            + ({"photo": ["profilga rasm (30 kun)"], "video": ["profilga rasm va video (30 kun)"]}.get(p["media"], [])) \
+            + ({"photo": [f"profilga rasm ({p['vip_days'] or p.get('media_days')} kun)"], "video": [f"profilga rasm va video ({p['vip_days'] or p.get('media_days')} kun)"]}.get(p["media"], [])) \
             + ([f"{p['spies']} ta maxsus josus"] if p.get("spies") else []) + ([f"{p['heroes']} ta premium personaj (random)"] if p.get("heroes") else []) + ([f"{p['girls']} ta support girl (random)"] if p.get("girls") else [])
         out.append(f"{p['title']} — {game.num(p['price'])} {PAY_CURRENCY}" + (" (1 marta)" if p.get("once") else "") + "\n    " + ", ".join(has))
     return "\n".join(out)
@@ -145,7 +145,7 @@ TOPICS = {
         f"<b>Kuchaytirish</b>\n• {', '.join(HERO_STATS.values())}: har biri {HERO_STAT_MAX} darajagacha. Narxi {HERO_COST} ¥ × daraja (premium {game.num(HERO_COST_PRO)} ¥, 🌟 rare va ⚜️ legendar {game.num(HERO_COST_RARE)} ¥)\n"
         "• 💍 Artefakt: qurol, kiyim va tumor\n\n"
         f"<b>Ko'rsatkichlari</b>\n• Har personajniki har xil: biri tez, biri chidamli, biri aqlli\n• 💨 Tezlik: zarbadan qochadi\n• 🧠 IQ: safingiz kuchsizroq bo'lsa ham yutish yo'lini topishi mumkin (ko'pi bilan {HERO_IQ_MAX}%). Buning uchun kuchingiz raqibnikining kamida {pct(HERO_IQ_REACH)} bo'lsin va IQ raqib personajinikidan baland bo'lsin\n\n"
-        f"<b>Qorni</b>\n• 0% dan 100% gacha to'ydirish {HERO_FOOD} 🍙, yarmi bo'sh bo'lsa yarmicha. To'la qorin 24 soatda 0% ga tushadi\n• Qorni {HERO_MIN_FOOD}% dan kam bo'lsa, hujumga ham, himoyaga ham chiqolmaydi\n• 🤕 Jangda yiqilsa o'lmaydi, {HERO_REST_H} soat dam oladi\n\n"
+        f"<b>Qorni</b>\n• 0% dan 100% gacha to'ydirish {HERO_FOOD} 🍙, yarmi bo'sh bo'lsa yarmicha. To'la qorin 24 soatda 0% ga tushadi\n• Qorni {HERO_MIN_FOOD}% dan kam bo'lsa, hujumga ham, himoyaga ham chiqolmaydi\n• 🤕 Jangda yiqilsa, {HERO_REST_H} soat dam oladi" + (f"\n• {heroes.danger()}. Yarasi mavsum oxirigacha tuzalmaydi, nechtaligi personaj sahifasida ko'rinadi" if heroes.danger() else "") + "\n\n"
         "Arenada personaj qatnashmaydi. 🚨 Bosqinda chegaraga har to'dadan bitta personaj (va Takemichi) borishi mumkin. ♻️ Yangi mavsumda hamma personaj va artefaktlar o'chadi, premiumlar ham.",
         [("🦸 Personajlar", "hx")]),
     "girl": ("🎀 Support girl",

@@ -585,7 +585,7 @@ VIP_PACKS = {
     "vip30": {"title": "👑 VIP obuna — 30 kun", "btn": "👑 VIP obuna", "price": 25000, "about": "ko'proq daromad, kunlik sovg'a, premium emoji",
               "yuan": 3200, "food": 2500, "units": {}, "bikes": {}, "beds": 0, "vip_days": 30,
               "media": "video", "renames": 0, "sub": True},
-    "josus": {"title": "🕵️ Josuslar ustasi", "btn": "🕵️ Josuslar", "price": 12000, "about": "30 ta maxsus josus",
+    "josus": {"title": "🕵️ Josuslar ustasi", "btn": "🕵️ Josuslar", "price": 12000, "about": "maxsus ko'cha josuslari",
               "yuan": 0, "food": 0, "units": {}, "bikes": {}, "beds": 0, "vip_days": 0,
               "media": None, "renames": 0, "spies": 30},      # maxsus ko'cha josusidan shuncha marta bepul yuborish
     "qahramon": {"title": "🎴 Personaj pack", "btn": "🎴 Personaj", "price": 20000, "about": "jangchi personaj, random",
@@ -745,6 +745,7 @@ HERO_COST, HERO_COST_PRO, HERO_COST_RARE = 200, 1000, 2000      # bepul, premium
 HERO_FOOD = 500                          # 0% dan 100% gacha to'ydirish; 100% dan 0% gacha 24 soatda tushadi
 HERO_MIN_FOOD = 35                       # qorni shu foizdan kam bo'lsa, hujum va himoyaga yaramaydi
 HERO_REST_H = 4                          # yiqilgan personaj shuncha soat dam oladi
+ZAN_KILL = 3                             # Zankuro bilan jangda shuncha marta yiqilgan personaj halok bo'ladi (0 — o'lmaydi). Yarasi mavsum oxirigacha tuzalmaydi
 # --- mavsum ssenariysi (nights.py): urush kunora, orasidagi kechalarda voqea. Vaqtlar Toshkent bo'yicha
 WAR_ALT = ("2026-12-30", 20 * 60, 120)        # birinchi urush kuni, kun boshidan daqiqa, davomiyligi; keyin har ikkinchi kun
 SEASON_NIGHTS = {"2026-12-31": ("yangiyil", "22:20"), "2027-01-02": ("poyezd", "20:00"), "2027-01-04": ("inv", "08:00"), "2027-01-06": ("xoin", "20:00"), "2027-01-08": ("cup", "20:00"),

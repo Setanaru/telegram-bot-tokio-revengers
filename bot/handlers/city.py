@@ -474,7 +474,7 @@ async def cb_border_hero(cb: CallbackQuery, player):
     ready = await heroes.border_free(uid, await invasion.hero_choice(uid))
     busy = len(free) - len(ready)
     await show(cb, "🦸 <b>Chegaraga qaysi personaj boradi?</b>\n\nU yigitlaringizni kuchaytiradi va o'zi ham jang qiladi. Har to'dadan bittadan (legendar qo'shimcha boradi), jang tugaguncha qaytmaydi.\n"
-                   f"Yiqilsa o'lmaydi, {HERO_REST_H} soat dam oladi." + (f"\n\n⚠️ {busy} ta personajingiz hozir band, dam olyapti yoki och." if busy else ""),
+                   f"Yiqilsa, {HERO_REST_H} soat dam oladi." + ("\n\n" + "\n".join([heroes.danger() + "."] + [f"• {heroes.name(h)}: {w[2:]}" for h in ready if (w := heroes.wound(h))]) if INV_TRIO[0] in invasion.opts_of(inv)["heroes"] and heroes.danger() else "") + (f"\n\n⚠️ {busy} ta personajingiz hozir band, dam olyapti yoki och." if busy else ""),
                grid([(f"{heroes.name(h)} 💪{game.num(heroes.stats(h, raid=True)['pw'])}", f"ibh:{h['id']}") for h in ready])
                + [[("🦸 Personajlarim", "hx"), ("⬅️ Chegara", "inv")]])
 

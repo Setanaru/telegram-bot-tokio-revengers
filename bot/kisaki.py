@@ -710,7 +710,7 @@ async def betray(bot, s) -> bool:
     for c in turned.values():
         for u, n in c.items():
             units[u] += n
-    city = await db.val("SELECT COUNT(*) FROM members m JOIN players p ON p.user_id=m.owner_id WHERE p.banned=0 AND m.secret=0")
+    city = await db.val("SELECT COUNT(*) FROM members m JOIN players p ON p.user_id=m.owner_id WHERE p.banned=0 AND p.boss=0 AND m.secret=0")
     left, own = sum(sum(c.values()) for c in turned.values()), sum(units.values())
     gone = lambda uid: f"💔 O'z odamlaringizdan <b>{sum(turned[uid].values())} kishi</b> ham Kisaki tomonga o'tib ketdi: {game.count_str(turned[uid])}" if turned.get(uid) else ""
     for u, n in compose(max(KIS_THRONE_MIN, round(city * KIS_THRONE_PART))).items():

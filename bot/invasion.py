@@ -191,9 +191,9 @@ async def top_senders(inv, uid=None, most=10) -> str:
 
 
 async def city_power() -> int:
-    """Faol to'dalarning jang qila oladigan umumiy kuchi."""
+    """Faol to'dalarning jang qila oladigan umumiy kuchi. Cheksiz admin hisobi kirmaydi: aks holda dushman soni unga qarab o'sib ketardi."""
     return await db.val(f"SELECT COALESCE(SUM({game.POWER_SQL}),0) FROM members m JOIN players p ON p.user_id=m.owner_id "
-                        "WHERE p.banned=0 AND p.last_seen>? AND m.status NOT IN ('hospital','jail')", now() - 2 * 86400)
+                        "WHERE p.banned=0 AND p.boss=0 AND p.last_seen>? AND m.status NOT IN ('hospital','jail')", now() - 2 * 86400)
 
 
 async def level_units(level) -> dict:
@@ -655,7 +655,7 @@ async def sack(inv, foes, border, helped, rec, trio=()) -> tuple:
     k = round(len(foes) * INV_HOME_PART) if o["home"] and o["streets"] else len(foes) if o["home"] else 0
     if k and o["streets"]:      # uylarga ketadiganlar ko'chalar ulushini kamaytirib qo'ymasin
         k = max(0, min(k, len(foes) - n))
-    people = {r["type"]: r["c"] for r in await db.all("SELECT m.type, COUNT(*) c FROM members m JOIN players p ON p.user_id=m.owner_id WHERE p.banned=0 GROUP BY m.type")}
+    people = {r["type"]: r["c"] for r in await db.all("SELECT m.type, COUNT(*) c FROM members m JOIN players p ON p.user_id=m.owner_id WHERE p.banned=0 AND p.boss=0 GROUP BY m.type")}
     if o["streets"]:
         text.append(await sack_streets(o["streets"], foes[k:], helped, rec, tell, trio))
     if came:
@@ -845,7 +845,7 @@ async def sack_homes(foes, border, helped, tell) -> str:
     """Ommaviy qirg'in: qo'riqchisini ham uyiga yig'ib olib berkinganlar ham jang qiladi, lekin tayyor bo'lmagani uchun kuchining bir qismi bilan."""
     gangs = {}
     for m in await db.all("SELECT m.* FROM members m JOIN players p ON p.user_id=m.owner_id "
-                          "WHERE m.status='home' AND p.banned=0 AND p.shield_until<?", now()):
+                          "WHERE m.status='home' AND p.banned=0 AND p.boss=0 AND p.shield_until<?", now()):
         if m["id"] not in border:       # chegarada yoki ko'chada jang qilib qaytganlarga ikkinchi marta tegilmaydi
             gangs.setdefault(m["owner_id"], []).append(m)
     squads = share_out(foes, {u: sum(game.unit_power(m["type"]) for m in ms) * (INV_HELPED if u in helped else 1) for u, ms in gangs.items()})

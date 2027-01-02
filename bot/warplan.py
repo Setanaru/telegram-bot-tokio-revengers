@@ -90,6 +90,16 @@ def alt_on(plan) -> list:
     return [s for s, d in times({"w": {}, "once": [], "alt": a}) if s > game.now()][:3] if a else []
 
 
+async def first_alt() -> date:
+    """Kunora jadvalning birinchi kuni: urushlar taqvimdagi voqea va bosqin kunlariga kamroq tushadigan qilib, oxirgi urushdan keyin kamida bir kun o'tkazib."""
+    from . import nights
+    busy, last = nights.plan(), await db.get_setting("war_day") or ""
+    today = local().date()
+    days = [today + timedelta(days=i + (local().hour >= 20)) for i in (0, 1)]
+    clash = lambda d: (sum((d + timedelta(days=2 * i)).isoformat() in busy for i in range(11)), (d - timedelta(days=1)).isoformat() == last or d.isoformat() == last, d)
+    return min(days, key=clash)
+
+
 def on_day(plan, day) -> bool:
     """Shu kuni (date) urush rejalashtirilganmi."""
     a = plan.get("alt")

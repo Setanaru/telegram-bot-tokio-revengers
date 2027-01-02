@@ -119,9 +119,9 @@ async def cb_plan(cb: CallbackQuery, state: FSMContext):
     elif act == "alt" and plan.get("alt"):
         plan["alt"], note = None, "🚫 Kunora jadval o'chirildi."
     elif act == "alt":
-        first = local() + timedelta(days=0 if local().hour < 20 else 1)
+        first = await warplan.first_alt()
         plan |= {"w": {}, "alt": [f"{first:%Y-%m-%d}", 20 * 60, 120]}
-        note = f"✅ Urush kunora 20:00 – 22:00, birinchisi {first:%d.%m}. Haftalik kunlar olib tashlandi."
+        note = f"✅ Urush kunora 20:00 – 22:00, birinchisi {first:%d.%m} (voqea va bosqin kunlariga to'g'ri kelmaydi). Haftalik kunlar olib tashlandi."
     elif act == "clr":
         await show(cb, "🗑 <b>Jadval tozalansinmi?</b>\n\nHamma kunlik, kunora va bir martalik urushlar o'chadi. Hozir ketayotgan urush to'xtamaydi.",
                    [[("✅ Ha, tozalansin", "adm_sched:wipe"), ("❌ Yo'q", "adm_sched")]])

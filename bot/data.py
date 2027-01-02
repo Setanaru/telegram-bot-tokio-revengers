@@ -346,7 +346,9 @@ INVADERS = [("Kioto", "Don Murasame"), ("Osaka", "Don Gorohachi"), ("Nagoya", "D
             ("Fukuoka", "Don Hayabusa"), ("Yokohama", "Don Isonami"), ("Kobe", "Don Kagetora"), ("Xirosima", "Don Homura")]
 INV_FIGHT_SEC = 1200              # chegaradagi jang shuncha davom etadi (📖 saga.py hikoyasi bilan)
 INV_OPEN_SEC = 660                # shundan birinchi shuncha soniyasida odam yuborsa bo'ladi, keyin chegara yopilib, hal qiluvchi jang boshlanadi
-INV_LEVELS = {"1": ("🟢 Oson", 0.30), "2": ("🟡 O'rtacha", 0.50), "3": ("🔴 Og'ir", 0.75)}   # dushman kuchi = faol to'dalar kuchining ulushi
+# dushman odamlarining kuchi = faol to'dalar kuchining ulushi (uchlikdan tashqari, qiyinlik 130% da yana × 1.3). Haqiqiy qatnashuvga moslangan: 76 ta to'da odamining yarmini
+# yuborsa, o'rtachada shahar taxminan teng urishadi; ko'proq yuborilsa yutadi
+INV_LEVELS = {"1": ("🟢 Oson", 0.10), "2": ("🟡 O'rtacha", 0.14), "3": ("🔴 Og'ir", 0.19)}
 INV_AUTO = (3, "2")               # shanba kungi avtomatik bosqin (admin yoqsa): necha soat yig'ilish, qaysi daraja
 INV_MIN = 20                      # dushman soni kamida
 INV_MAX = 5000                    # admin bitta turdan ko'pi bilan shuncha yubora oladi

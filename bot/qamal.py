@@ -69,7 +69,7 @@ async def targets(at, busy=()) -> list:
             continue
         streets, power = [], 0
         for p in await game.alliance_members(a["cid"]):
-            if p["banned"] or p["last_seen"] <= ts - RAID_ACTIVE_DAYS * DAY:            # o'ynamayotganlar yordamga kelolmaydi: kuchi ham hisobga kirmaydi
+            if p["banned"] or p["boss"] or p["last_seen"] <= ts - RAID_ACTIVE_DAYS * DAY:            # o'ynamayotganlar yordamga kelolmaydi: kuchi ham hisobga kirmaydi
                 continue
             power += await db.val(f"SELECT COALESCE(SUM({game.POWER_SQL}),0) FROM members m WHERE m.owner_id=? AND m.secret=0 AND m.status IN ('home','guard')", p["user_id"])
             if p["shield_until"] > at or await game.territory_count(p["user_id"]) < 2 or await db.val("SELECT 1 FROM raids WHERE target=? AND done=0", p["user_id"]):

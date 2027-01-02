@@ -469,3 +469,11 @@ async def startup(bot) -> None:
         if plan and plan["w"] and game.now() < opening(max(SEASON_NIGHTS)):
             await warplan.save(plan | {"w": {}, "alt": list(WAR_ALT)})
             await db.set_setting("season_plan", 1)
+    elif await db.get_setting("season_plan") == "1":          # bir marta: admin bexosdan o'chirib qo'ygan kunora jadval 3-yanvardan tiklanadi
+        plan = await warplan.load()
+        if not (plan["w"] or plan["once"] or plan.get("alt")) and game.now() < opening(max(SEASON_NIGHTS)):
+            plan["alt"] = [(await warplan.first_alt()).isoformat(), *WAR_ALT[1:]]
+            await warplan.save(plan)
+            await warplan.skip_now(plan)
+            log.info("kunora urush jadvali tiklandi: %s", plan["alt"][0])
+        await db.set_setting("season_plan", 2)

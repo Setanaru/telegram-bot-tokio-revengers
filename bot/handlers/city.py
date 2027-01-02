@@ -368,7 +368,7 @@ async def cb_invasion(cb: CallbackQuery, player, step=None):
     tr = await db.one("SELECT tr_atk, tr_def FROM players WHERE user_id=?", uid)
     lines = [f"🚨 <b>{esc(inv['don'])} ({esc(inv['city'])}) {'KELYAPTI!' if inv['arrive_at'] > game.now() else 'CHEGARADA!'}</b>\n{invasion.clock(inv)}\n",
              await invasion.summary(inv),
-             f"Dushman tarkibi: {game.count_str(invasion.units_of(inv))}" + (f" · {BIKES[bike]['name']} bilan" if (bike := invasion.opts_of(inv)["bike"]) else "")
+             f"Dushman tarkibi: {game.count_str(invasion.units_of(inv))}" + (f" · {BIKES[bike]['name']} bilan" if (bike := invasion.opts_of(inv)["bike"]) else "") + invasion.might_text(invasion.opts_of(inv))
              + "".join(f"\n{heroes.name({'key': k})}: 🔥 «{HERO_SKILLS[k][0]}»" for k in ([] if await invasion.left(inv) else invasion.opts_of(inv)["heroes"])) + "\n",
              f"🛡 Chegaradagi odamlaringiz: {game.count_str(mine)}" + "".join(f" va {heroes.name(h)}" for h in hs if h["status"] == "border"), f"🏠 Uyda: {game.count_str(home)}",
              f"🏋️ Mashg'ulot: {tr['tr_atk']}/{tr['tr_def']}\n",
@@ -376,7 +376,7 @@ async def cb_invasion(cb: CallbackQuery, player, step=None):
              "🚶 Mototsikl shart emas: uydagi va ko'chalarni qo'riqlayotgan hamma odamni yuborsa bo'ladi.\n🔒 Yuborilgan odamni qaytarib bo'lmaydi: jang tugaguncha chegarada turadi.\n",
              f"G'alabada o'lja bo'linadi: 80% yuborgan kuchga qarab, 20% teng. "
              "☠️ Chegarada kasalxona yo'q: yiqilgan odam halok bo'ladi va qaytmaydi! "
-             f"Yutsak ham chegaradagilarning kamida {round(INV_DEATH_MIN * 100)}% i halok bo'ladi, ko'p kuch yuborgan to'da ko'proq foizini yo'qotadi.", invasion.threat(invasion.opts_of(inv))]
+             f"Yutsak ham chegaradagilarning kamida {invasion.opts_of(inv)['dead']}% i halok bo'ladi, ko'p kuch yuborgan to'da ko'proq foizini yo'qotadi.", invasion.threat(invasion.opts_of(inv))]
     if invasion.shut_at(inv) <= game.now():
         await show(cb, "\n".join(lines), [[("🔄 Yangilash", f"inv:{step}"), BACK]])
         return

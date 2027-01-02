@@ -22,7 +22,7 @@ num, money = game.num, game.money
 NO = "yo'q"
 STEPS_INV = (1, 10, 50, 100, 500)
 BACK_INV = [("⬅️ Bosqin", "adm_inv"), ("🛠 Admin panel", "adm")]
-START = {"units": {}, "who": -1, "hours": 3, "step": 10} | invasion.OPTS | {"heroes": -1}
+START = {"units": {}, "who": -1, "hours": 3, "step": 10, "cal": 0} | invasion.OPTS | {"heroes": -1}
 
 
 async def draft() -> dict:
@@ -33,6 +33,8 @@ async def draft() -> dict:
         d["streets"] = -1
     if d["zm"] not in INV_PACTS:
         d["zm"] = invasion.OPTS["zm"]
+    for k, (_, usual, low, top, *_) in INV_TUNE.items():
+        d[k] = max(low, min(top, d[k])) if isinstance(d[k], int) else usual
     d["heroes"] = -1            # personajlar har bosqinda keladi: uchlik yoki tanlangan shahar jamoasi
     if INV_CREWS.get(d.get("crew"), {}).get("who") != d["who"]:
         d["crew"] = ""
@@ -50,7 +52,7 @@ def turn(options, now_):
 
 
 def streets_text(n) -> str:
-    return "tegilmaydi" if not n else f"{max(INV_STREETS, -n / 100):.0%} iga hujum" if n < 0 else f"ko'pi bilan {n} tasiga hujum"
+    return "tegilmaydi" if not n else f"{invasion.street_part(n):.0%} iga hujum" if n < 0 else f"ko'pi bilan {n} tasiga hujum"
 
 
 def pact_line(zm, alone=0, real="") -> str:
@@ -58,6 +60,13 @@ def pact_line(zm, alone=0, real="") -> str:
     name, what = INV_PACTS[zm]
     return (f"📜 Uchlik sharti: <b>{name}</b> — {what}" + (f". Uchliksiz kuchi: <b>{num(alone)}</b>" if alone and zm != "end" else "")
             + ("\n⚠️ Ko'chalarga ham, Shibuyaga ham hujum o'chiq: uchlikning shaharda boradigan joyi yo'q, chegaradan qaytadi." if real and real != zm else ""))
+
+
+async def coming() -> str:
+    """Taqvimdagi bosqin qanday tarkibda keladi."""
+    d = await invasion.planned()
+    c = d["units"] if d else await invasion.level_units("2")
+    return "📅 Taqvimdagi bosqin: " + ("<b>siz tuzgan tarkib</b>, " if d else "<b>avtomatik</b>, hozirgi hisobda ") + f"{num(sum(c.values()))} kishi ({game.count_str(c)})"
 
 
 def when(inv) -> str:
@@ -82,9 +91,11 @@ async def cb_inv(cb: CallbackQuery, state: FSMContext):
         text = (f"Hozir: <b>{esc(inv['don'])}</b> ({esc(inv['city'])})\n{invasion.clock(inv)}\n"
                 f"Tarkibi: {game.count_str(invasion.units_of(inv))}\n" + (pact_line(zm) + "\n" if (zm := invasion.pact(inv)) else "") + "\n" + await invasion.summary(inv))
         rows += [[("❌ Bosqinni bekor qilish", "adm_inv:off?")], [("⚔️ Jangni boshlash", "adm_inv:now?"), ("🔄 Yangilash", "adm_inv")]]
+        if boss and inv["arrive_at"] > game.now():
+            rows.insert(0, [("✏️ Tarkibi va kuchini o'zgartirish", "adm_ic:load")])
     else:
-        text = "Hozir bosqin yo'q."
-        rows.append([("🛠 Yangi bosqin tayyorlash", "adm_ic")])
+        text = "Hozir bosqin yo'q.\n\n" + await coming()
+        rows.append([("🛠 Bosqinni sozlash", "adm_ic")])
     if past:
         text += "\n\n📜 Oxirgi bosqinlar — bekor qilish mumkin:\n" + "\n".join(
             f"• {when(x)} — {esc(x['don'])} ({esc(x['city'])}): " + ("🏆 qaytarilgan" if x["result"] == "win" else "💀 yengilganmiz") for x in past)
@@ -153,15 +164,25 @@ async def cb_free_hq(cb: CallbackQuery, state: FSMContext):
 
 
 # ------------------------------------------------------------------ bosqin tuzish
+def verdict(part) -> str:
+    """Uchliksiz kuchi shahar kuchining qanchasi bo'lsa, jang qanday kechishi (haqiqiy bazadagi sinov janglariga qarab)."""
+    for top, text in ((.15, "🟢 Shahar odamining yarmi chiqsa ham yengadi"), (.21, "🟡 Teng jang: yarmi chiqsa bilinmaydi, ko'proq chiqsa yengadi"), (.3, "🔴 Og'ir: deyarli hamma chiqishi kerak")):
+        if part <= top:
+            return text
+    return "☠️ Shahar deyarli yenga olmaydi"
+
+
 async def power_line(d) -> str:
     n = sum(d["units"].values())
     crew = INV_CREWS.get(d.get("crew"))
     team = crew["keys"] if crew else INV_TRIO
     keys = team if n else ()
-    p, city = invasion.foe_power(d["units"], d["bike"], keys, d["zl"]), await invasion.city_power()
+    p, city = invasion.foe_power(d["units"], d["bike"], keys, d["zl"], invasion.might(d)), await invasion.city_power()
+    alone = invasion.counts_power(d["units"], d["bike"], invasion.might(d))
+    ratio = f" — shahar kuchining <b>{p / city:.0%}</b> i\n{verdict(alone / city)} (taxmin)" if city and n else ""
     note = "yengsa bo'ladi, lekin oxirigacha urishadi" if crew else f"faqat {invasion.hero_names(ZAN_RIVALS)} birga, shu darajada to'xtata oladi"
     monster = "\n☠️ Monster: yiqitgan personajini <b>bir zarbada o'ldiradi</b>" if ZAN_KILL and invasion.zan_level(d["zl"]) > ZAN_MONSTER else ""
-    return f"🦸 {crew['name'] if crew else 'Yollangan uchlik'}: <b>{invasion.hero_names(team)}</b>\n🎚 Sardorining darajasi: <b>{invasion.zan_level(d['zl'])}</b> ({note})\n💪 Kuchi: <b>{num(p)}</b>" + (f" — shahar kuchining <b>{p / city:.0%}</b> i" if city else "") + ("" if crew else monster + "\n" + pact_line(d["zm"], invasion.foe_power(d["units"], d["bike"]), invasion.deal(d)))
+    return f"🦸 {crew['name'] if crew else 'Yollangan uchlik'}: <b>{invasion.hero_names(team)}</b>\n🎚 Sardorining darajasi: <b>{invasion.zan_level(d['zl'])}</b> ({note})\n💪 Kuchi: <b>{num(p)}</b>" + ratio + ("" if crew else monster + "\n" + pact_line(d["zm"], invasion.foe_power(d["units"], d["bike"], power=invasion.might(d)), invasion.deal(d)))
 
 
 async def view(cb, d):
@@ -171,21 +192,39 @@ async def view(cb, d):
             f"🎩 Kim keladi: <b>{who}</b>\n👥 Dushman: <b>{num(sum(units.values()))} kishi</b>\n"
             + "\n".join(f"    {UNITS[u]['emoji']} {UNITS[u]['name']}: <b>{num(n)}</b>" for u, n in units.items())
             + f"\n{await power_line(d)}\n🏍 Mototsikl: <b>{BIKES[d['bike']]['name'] + ' (zarba +%d%%)' % round((BIKES[d['bike']]['bonus'] - 1) * 100) if d['bike'] else NO}</b>\n"
+            f"⚔️ Zarbasi <b>{d['atk']}%</b>, ❤️ chidami <b>{d['hp']}%</b>, ☠️ bizdan kamida <b>{d['dead']}%</b> halok\n"
             f"⏱ Yetib kelishi: <b>{game.left(d['hours'] * 3600 + 1)}</b>\n\n"
             "<b>Chegara yorilsa</b>\n"
             f"🏠 Uylarga hujum (ommaviy qirg'in): <b>{'ha' if d['home'] else NO}</b>\n"
             f"🏙 Ko'chalar: <b>{streets_text(d['streets'])}</b>\n"
-            f"💸 Naqd pulning {INV_LOOT:.0%} ini talash: <b>{'ha' if d['loot'] else NO}</b>\n"
-            f"🎩 {DON_STREET[1]}ni egallash (shahar odamlarining {INV_GARRISON:.0%} i qadar himoya): <b>{'ha' if d['hq'] else NO}</b>")
+            f"💸 Naqd pulning {d['cut']}% ini talash: <b>{'ha' if d['loot'] else NO}</b>\n"
+            f"🎩 {DON_STREET[1]}ni egallash (shahar odamlarining {d['gar']}% i qadar himoya): <b>{'ha' if d['hq'] else NO}</b>\n\n"
+            f"📅 Taqvimdagi bosqin: <b>{'shu tarkib bilan keladi' if d['cal'] else 'avtomatik, soni shahar kuchiga qarab'}</b>")
     rows = [[(("✅ " if s == k else "") + str(s), f"adm_ic:s:{s}") for s in STEPS_INV]]
     rows += [[(f"➖{k} {UNITS[u]['emoji']}", f"adm_ic:u:{u}:-{k}"), (f"{UNITS[u]['emoji']} {n}", "noop"), (f"➕{k} {UNITS[u]['emoji']}", f"adm_ic:u:{u}:{k}")] for u, n in units.items()]
     rows += [[("✍️ Aniq sonini yozish", "adm_ic:t"), ("♻️ Tozalash", "adm_ic:x")],
              [(name, f"adm_ic:l:{lv}") for lv, (name, _) in INV_LEVELS.items()],
              [("🎩 Kim keladi", "adm_ic:w"), ("🏍 Mototsikl", "adm_ic:b"), ("⏱ Vaqti", "adm_ic:h")],
              [("🏠 Uylar", "adm_ic:o:home"), ("🏙 Ko'chalar", "adm_ic:o:streets"), ("💸 Talash", "adm_ic:o:loot")], [("🎩 Shibuya", "adm_ic:o:hq"), ("🦸 Kim bilan", "adm_ic:c"), ("🎚 Darajasi", "adm_ic:p")]] + ([] if d["crew"] else [[(f"📜 Uchlik sharti: {INV_PACTS[d['zm']][0]}", "adm_ic:m")]])
-    if sum(units.values()):
+    rows.append([("🎛 Kuchi va zarari (foizlar)", "adm_ic:z")])
+    inv = await invasion.current()
+    if cb.from_user.id in ADMIN_IDS:
+        rows.append([("📅 Taqvimdagisi: " + ("✅ shu tarkib" if d["cal"] else "avtomatik"), "adm_ic:cal")])
+        if inv and inv["arrive_at"] > game.now() and sum(units.values()):
+            rows.append([("♻️ Yo'ldagi bosqinga qo'llash", "adm_ic:set")])
+    if sum(units.values()) and not inv:
         rows.append([("🚀 Bosqinni boshlash", "adm_ic:go")])
     await show(cb, text, rows + [BACK_INV])
+
+
+async def percents(d) -> tuple:
+    """Dushman nima qila olishi: har bir foiz alohida."""
+    off = {"cut": not d["loot"], "dmg": not d["streets"], "homep": not d["home"] or not d["streets"], "hqp": not d["hq"] or not (d["home"] or d["streets"]), "gar": not d["hq"]}
+    text = "🎛 <b>Dushman kuchi va zarari</b>\n\n" + "\n".join(f"{name}: <b>{d[k]}%</b>" + (f" (odatda {usual}%)" if d[k] != usual else "") + (" — hozir ishlamaydi, hujumi o'chiq" if off.get(k) else "") + f"\n      <i>{why}</i>"
+                                                                    for k, (name, usual, *_, why) in INV_TUNE.items())
+    return (text + f"\n\n{await power_line(d)}",
+            [[(f"➖{v[4]}", f"adm_ic:k:{k}:-"), (f"{v[0].split()[0]} {d[k]}%", "noop"), (f"➕{v[4]}", f"adm_ic:k:{k}:+")] for k, v in INV_TUNE.items()]
+            + [[("♻️ Odatdagi", "adm_ic:d"), ("⬅️ Tarkibi", "adm_ic")], BACK_INV])
 
 
 @router.callback_query(F.data == "adm_ic")
@@ -202,7 +241,40 @@ async def cb_draft(cb: CallbackQuery, state: FSMContext):
 async def cb_edit(cb: CallbackQuery, state: FSMContext):
     act, *arg = cb.data[7:].split(":")
     d = await draft()
-    if act == "s" and arg[0].isdigit() and int(arg[0]) in STEPS_INV:
+    if act in ("cal", "load", "set") and cb.from_user.id not in ADMIN_IDS:
+        return
+    if act == "cal":
+        d["cal"] = 0 if d["cal"] else 1
+        await log(cb.from_user.id, "Taqvimdagi bosqin: " + ("admin tuzgan tarkib bilan" if d["cal"] else "soni avtomatik"))
+        await alert(cb, "📅 Endi taqvimdagi va shanba bosqini aynan shu tarkib va sozlama bilan keladi. Vaqti taqvimdagidek qoladi." if d["cal"] else
+                    "📅 Endi taqvimdagi bosqin soni shahar kuchiga qarab o'zi hisoblanadi, foizlari odatdagidek.")
+    elif act == "load":
+        if not (inv := await invasion.current()):
+            await alert(cb, "Hozir bosqin yo'q.")
+            return
+        o = invasion.opts_of(inv)
+        d |= {k: o[k] for k in invasion.OPTS if k != "heroes"} | {"units": invasion.units_of(inv)}
+        d["crew"] = next((k for k, c in INV_CREWS.items() if set(c["keys"]) == set(o["heroes"])), "")
+        d["who"] = INV_CREWS[d["crew"]]["who"] if d["crew"] else -1
+    elif act == "set":
+        if inv := await invasion.change(cb.bot, d):
+            await keep(d)
+            await log(cb.from_user.id, f"Yo'ldagi bosqin o'zgartirildi: {inv['don']}, {sum(d['units'].values())} kishi")
+            await alert(cb, "♻️ Yo'ldagi bosqin o'zgardi, shaharga razvedka xabari ketdi.")
+        else:
+            await alert(cb, "Kech: dushman chegaraga yetib kelgan yoki bosqin yo'q.")
+        await cb_inv(cb, state)
+        return
+    elif act in ("z", "k", "d"):
+        if act == "k" and arg[0] in INV_TUNE and arg[1] in ("-", "+"):
+            _, _, low, top, step, _ = INV_TUNE[arg[0]]
+            d[arg[0]] = max(low, min(top, d[arg[0]] + (step if arg[1] == "+" else -step)))
+        elif act == "d":
+            d |= {k: v[1] for k, v in INV_TUNE.items()}
+        await keep(d)
+        await show(cb, *await percents(d))
+        return
+    elif act == "s" and arg[0].isdigit() and int(arg[0]) in STEPS_INV:
         d["step"] = int(arg[0])
     elif act == "u" and arg[0] in UNITS and re.fullmatch(r"-?[0-9]{1,4}", arg[1]):
         d["units"][arg[0]] = max(0, min(INV_MAX, d["units"][arg[0]] + int(arg[1])))

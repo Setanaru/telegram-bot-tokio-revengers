@@ -10,7 +10,7 @@ from ..data import *  # noqa: F401,F403
 from ..invasion import next_zm
 from ..progress import local
 from ..ui import BACK, alert, grid, show
-from .invade import pact_line
+from .invade import coming, pact_line
 
 router = Router()
 
@@ -71,7 +71,7 @@ def kinds(d, now="") -> tuple:
 async def one(d) -> tuple:
     key, hm = nights.plan()[d]
     off, ts = d in await nights.off(), nights.opening(d)
-    warn = f"\n\n⚠️ Bu haqiqiy bosqin: odamlar halok bo'lishi mumkin. E'londan {nights.road(d)} soat keyin chegarada bo'ladi.\n{pact_line(await next_zm())}\n🛠 Shartni va sardor darajasini «🚨 Bosqin» → «Yangi bosqin tayyorlash» sahifasida tanlab qo'yasiz." if key == "inv" else \
+    warn = f"\n\n⚠️ Bu haqiqiy bosqin: odamlar halok bo'lishi mumkin. E'londan {nights.road(d)} soat keyin chegarada bo'ladi.\n{await coming()}\n{pact_line(await next_zm())}\n🛠 Tarkibi, kuchi, sharti va zararini «🚨 Bosqin» → «🛠 Bosqinni sozlash» sahifasida o'zingiz tanlaysiz." if key == "inv" else \
         f"\n\n🤕 Mushtlashgan personajlar {STROLL_REST_H} soat dam oladi." if key == "stroll" else "\n\n🕊 Hech kim hech narsa yo'qotmaydi."
     if warplan.on_day(await warplan.load(), local(ts).date()):
         warn += "\n\n⚔️ Diqqat: shu kuni urush ham bor."

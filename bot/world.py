@@ -266,7 +266,7 @@ async def week_boss(bot):
     if t.weekday() == 5 and t.hour >= 18 and await db.get_setting("inv_auto", "0") == "1" \
             and await db.get_setting("boss_week") != week:
         await db.set_setting("boss_week", week)
-        await invasion.spawn(bot, *INV_AUTO)
+        await invasion.spawn(bot, *INV_AUTO, plan=await invasion.planned())
 
 
 @db.whole

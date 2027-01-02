@@ -244,6 +244,7 @@ ACTS = [(re.compile(rx), say, ask, back) for rx, say, ask, back in (
     (r"adm_bn:(\d+):(\d+):(\w+)", ban, 0, "st_ban"), (r"st_ban:(\d+):0", free, 0, "st_ban"), (r"(pmdel|mottodel|allydel:\w+|adm_fc:x):(\d+)(?::.*)?", drop, 0, "adm"),
     (r"ap:(\d+):(m|un)-(\w+)-(\d+)", gift, 0, "adm"), (r"adm_pt:(\d+):(-?\d+):\d+", pool, 0, "adm_pool"),
     (r"adm_home", const("🏠 Hududsiz to'dalarga ko'cha berilsin", "Hududi yo'q har bir to'daga bittadan ko'cha tegadi."), 1, "adm_g:pl"),
+    (r"adm_ic:set", const("♻️ Yo'ldagi bosqin shu tarkibga o'zgarsin", "Hamma o'yinchiga razvedka xabari ketadi."), 1, "adm_ic"),
     (r"adm_inv:(?:now|off)|adm_ic:yes", bosqin, 0, "adm_inv"), (r"(vok|vno):(\d+)", order, 0, "adm_ordh"),
     # faqat bosh admindagilar
     (r"ap:(\d+):(pk-\w+|vip0|lx-\d+)", card, 1, "ap:{}:view"), (r"adm_gift:go:(\d+)", present, 1, "adm_gift"), (r"adm_st:(\d+):off", fire, 1, "adm_st:{}"),

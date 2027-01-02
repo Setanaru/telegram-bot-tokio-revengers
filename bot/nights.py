@@ -165,7 +165,7 @@ async def begin(bot, key, d="") -> str:
         from . import invasion
         if await rest():
             return "Mavsum yakunlangan."
-        return "" if await invasion.spawn(bot, hours=road(d)) else "Hozir ham bosqin ketyapti."
+        return "" if await invasion.spawn(bot, hours=road(d), plan=await invasion.planned()) else "Hozir ham bosqin ketyapti."
     ts = game.now()
     s = {"on": 1, "key": key, "id": ts, "act": 0, "next": ts + (CUP_REG_MIN if key == "cup" else NIGHT_STEP_MIN) * 60, "picks": [], "story": []}
     await save(s)

@@ -63,7 +63,7 @@ Q += [_n(f"{b['name'].lower()} yo'lovchisiga qancha zarba qo'shadi?", round((b["
 Q += [
     _n("bosqin paytida chegaradagi jang necha daqiqa davom etadi?", INV_FIGHT_SEC // 60, 5, 10, 30, 45),
     _n("bosqin jangi boshlangach, chegaraga necha daqiqa odam yuborsa bo'ladi?", INV_OPEN_SEC // 60, 3, 5, 15, 20),
-    _n("chegarada yutilganda ham jangchilarning kamida necha foizi halok bo'ladi?", round(INV_DEATH_MIN * 100), 5, 10, 25, 60, unit="%"),
+    _n("chegarada yutilganda ham jangchilarning odatda kamida necha foizi halok bo'ladi?", round(INV_DEATH_MIN * 100), 5, 10, 25, 60, unit="%"),
     _n("urush yo'q paytda qo'riqchini kamida necha soat chaqirib olib bo'lmaydi?", GUARD_LOCK_HOURS, 1, 2, 8, 24),
     _n("bir sardor birdaniga ko'pi bilan nechta hujum yubora oladi?", ATTACKS_MAX, 1, 2, 5, 10),
     _n("jangda egallangan ko'chaga necha daqiqa tinchlik beriladi?", CAPTURE_SHIELD_MIN, 10, 30, 60, 120),

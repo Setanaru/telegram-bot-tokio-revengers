@@ -353,7 +353,7 @@ INV_AUTO = (3, "2")               # shanba kungi avtomatik bosqin (admin yoqsa):
 INV_MIN = 20                      # dushman soni kamida
 INV_MAX = 5000                    # admin bitta turdan ko'pi bilan shuncha yubora oladi
 INV_HOURS = (10 / 60, 0.5, 1, 2, 3, 6, 12, 24)                 # yig'ilish vaqti tanlovi, soat
-INV_STREET_PICK = (-1, -75, -100, 0)                           # ko'chalarga hujum: -1 — INV_STREETS bo'yicha, -75 — 75% iga, 0 — tegilmaydi
+INV_STREET_PICK = (-1, -10, -25, -75, -100, 0)                      # ko'chalarga hujum: -1 — INV_STREETS bo'yicha, -75 — 75% iga, 0 — tegilmaydi
 INV_HOME_PART = 0.7               # chegarani yorib o'tgan dushmanning shuncha qismi uylarga, qolgani ko'chalarga boradi
 INV_HQ_PART = 0.3                 # chegarani yorib o'tgan dushmanning shuncha qismi Don hududiga boradi va qo'riqchilari bilan urishadi
 INV_SURPRISE = 0.5                # uyda o'tirganlar jangga tayyor emas: kuchining shuncha qismi bilan urishadi
@@ -370,7 +370,18 @@ INV_POOL_MAX = 400_000            # hammaga jami ko'pi bilan shuncha: shaharda p
 INV_LOOT = 0.15                   # mag'lubiyatda har to'daning naqd pulidan
 INV_DAMAGE = (20, 40)             # mag'lubiyatda ko'chalar zarari: (yordam berganlar, bermaganlar)
 INV_GARRISON = 0.30               # yengilsak, bosqinchi Don Shibuya chorrahasiga shahardagi hamma odamning shuncha qismicha qo'riqchi qo'yadi
-INV_STREETS = 0.50                # mag'lubiyatda hujum qilinadigan ko'chalarning eng kam ulushi (bitta ko'chasi borlarga tegilmaydi)
+# admin har bosqinda o'zgartira oladigan foizlar: (nomi, odatdagisi, eng kami, eng ko'pi, qadami, izohi)
+INV_TUNE = {
+    "atk": ("⚔️ Zarbasi", 100, 25, 400, 25, "har bir dushmanning zarbasi, odatdagiga nisbatan"),
+    "hp": ("❤️ Chidami", 100, 25, 400, 25, "har bir dushmanning joni, odatdagiga nisbatan"),
+    "dead": ("☠️ Talofat", round(INV_DEATH_MIN * 100), 10, 90, 10, "chegaradagi odamlarimizning kamida shuncha qismi halok bo'ladi, yutsak ham"),
+    "cut": ("💸 Talash", round(INV_LOOT * 100), 5, 100, 5, "har kimning qo'lidagi pulidan (seyf va bankdagiga tegmaydi)"),
+    "dmg": ("🏚 Vayrona", INV_DAMAGE[1], 0, 100, 10, "har bir ko'chaga yetadigan zarar, yordam berganlarnikiga yarmi"),
+    "homep": ("🏠 Uylarga", round(INV_HOME_PART * 100), 10, 90, 10, "yorib o'tganlarning uylarga boradigan qismi, qolgani ko'chalarga"),
+    "hqp": ("🎩 Taxtga", round(INV_HQ_PART * 100), 10, 90, 10, "yorib o'tganlarning avval Shibuyaga boradigan qismi"),
+    "gar": ("🛡 Garnizon", round(INV_GARRISON * 100), 5, 100, 5, "taxtni olsa qo'yadigan qo'riqchisi, shahar odamlariga nisbatan"),
+}
+INV_STREETS = 0.50                # mag'lubiyatda hujum qilinadigan ko'chalarning odatdagi ulushi (bitta ko'chasi borlarga tegilmaydi)
 
 # --- yordamchi admin ochadigan promokod (bosh adminda chegara yo'q)
 PROMO_HELPER = (1000, 1000, 100)  # bitta kodda ko'pi bilan: bir kishiga yuan, oziq va necha kishiga

@@ -10,7 +10,7 @@ from .data import *  # noqa: F401,F403
 from .progress import reward, track
 
 log = logging.getLogger(__name__)
-OPTS = {"bike": "", "home": 1, "streets": -1, "loot": 1, "hq": 1, "heroes": (), "zl": INV_HERO_STAT, "zm": "border"}      # streets: -1 — odatdagidek, 0 — tegilmaydi, N — ko'pi bilan N ta ko'chaga hujum
+OPTS = {"bike": "", "home": 1, "streets": -1, "loot": 1, "hq": 1, "heroes": (), "zl": INV_HERO_STAT, "zm": "border"} | {k: v[1] for k, v in INV_TUNE.items()}      # streets: -1 — odatdagidek, 0 — tegilmaydi, N — ko'pi bilan N ta ko'chaga hujum
 UNSURE = "🌫 Kim yutishini hech kim bilmaydi: buni faqat jang ko'rsatadi. Har bir odam hal qilishi mumkin!"
 esc, money, now, num = game.esc, game.money, game.now, game.num
 
@@ -28,15 +28,30 @@ def opts_of(inv) -> dict:
     return OPTS | json.loads(inv["opts"] or "{}")
 
 
-def counts_power(c, bike="") -> int:
+def counts_power(c, bike="", might=(100, 100)) -> int:
+    """might — dushmanning zarbasi va joni foizda (odatdagisi 100)."""
+    a = (might[0] * might[1]) ** .5 / 100
     k = BIKES[bike]["bonus"] ** .5 if bike else 1       # mopedchining o'z mopedi bor, unga mototsikl qo'shilmaydi
-    return int(sum(game.unit_power(u) * n * (1 if u == "mopedchi" else k) for u, n in c.items()))
+    return int(sum(game.unit_power(u) * n * a * (1 if u == "mopedchi" else k) for u, n in c.items()))
 
 
-def foe_side(c, bike="", keys=(), zl=INV_HERO_STAT) -> list:
+def might_text(o) -> str:
+    """Odatdagidan kuchli yoki kuchsiz dushman haqida ochiq ma'lumot."""
+    return "".join(f"\n{name} odatdagidan {o[k] - 100:+d}%" for k, name in (("atk", "⚔️ Zarbasi"), ("hp", "❤️ Chidami")) if o[k] != 100)
+
+
+def might(o) -> tuple:
+    """Dushman odamlarining zarbasi va joni, foizda."""
+    return o["atk"], o["hp"]
+
+
+def foe_side(c, bike="", keys=(), zl=INV_HERO_STAT, power=(100, 100)) -> list:
     """Dushman safi: odamlari va personajlari."""
     k = BIKES[bike]["bonus"] if bike else 1.0
     units = [game.make_unit({"id": 0, "owner_id": 0, "type": u}, 1.0 if u == "mopedchi" else k) for u, n in c.items() for _ in range(n)]
+    for u in units if power != (100, 100) else ():
+        u["mult"] *= power[0] / 100
+        u["hp"] = u["max"] = u["max"] * power[1] / 100
     for key in keys:
         heroes.join({"id": 0, "user_id": 0, "key": key, "status": "foe", "weapon": "", "armor": "", "charm": ""} | dict.fromkeys(HERO_STATS, zl if key in INV_LEADS else INV_HERO_STAT) | {"agi": 0, "iq": 0}, units)
         if key == INV_TRIO[0]:
@@ -86,9 +101,9 @@ def deal(o) -> str:
 
 def foe_units(inv, face="") -> list:
     o = opts_of(inv)
-    units = foe_side(units_of(inv), o["bike"], free_keys(inv, face), o["zl"])
+    units = foe_side(units_of(inv), o["bike"], free_keys(inv, face), o["zl"], might(o))
     if p := pact(inv):
-        plain = {x["type"]: x for x in foe_side(dict.fromkeys(UNIT_ORDER, 1), o["bike"])}
+        plain = {x["type"]: x for x in foe_side(dict.fromkeys(UNIT_ORDER, 1), o["bike"], power=might(o))}
         for u in men(units):                # uchlik bergan buff alohida yoziladi: ular ketsa, buff ham ketadi
             u["aura"] = (u["mult"] / plain[u["type"]]["mult"], u["max"] / plain[u["type"]]["max"])
         for u in units if p == "time" else ():
@@ -124,9 +139,15 @@ def zan_info(inv) -> str:
     return f"Uchlik sardori <b>{heroes.name({'key': INV_TRIO[0]})}</b> haqida hech kim aniq gapirmaydi. Uni ko'rganlar esa jim yuradi."
 
 
-def foe_power(c, bike="", keys=(), zl=INV_HERO_STAT) -> int:
+def foe_power(c, bike="", keys=(), zl=INV_HERO_STAT, power=(100, 100)) -> int:
     """Dushman kuchi personajlari bilan."""
-    return counts_power(c, bike) + int(sum(u.get("gain", 0) for u in foe_side(c, bike, keys, zl))) if keys else counts_power(c, bike)
+    return counts_power(c, bike, power) + int(sum(u.get("gain", 0) for u in foe_side(c, bike, keys, zl, power)) if keys else 0)
+
+
+async def planned() -> dict | None:
+    """Taqvimdagi va shanba avtomatik bosqini admin tuzgan tarkib bilan kelsinmi (yo'q bo'lsa — None: soni shahar kuchiga qarab)."""
+    d = json.loads(await db.get_setting("inv_draft") or "{}")
+    return d if d.get("cal") and sum(d.get("units", {}).values()) else None
 
 
 async def next_zl() -> int:
@@ -227,7 +248,8 @@ async def summary(inv) -> str:
 
 def threat(o) -> str:
     """Yengilsak nima bo'lishi — o'yinchilarga ogohlantirish."""
-    x = (["pulimiz talanadi"] if o["loot"] else []) + (["ko'chalar boy beriladi"] if o["streets"] else []) + (["dushman uylarga bostirib kiradi: uyda berkinganlar ham omon qolmaydi"] if o["home"] else []) \
+    o = OPTS | o
+    x = ([f"qo'limizdagi pulning {o['cut']}% i talanadi"] if o["loot"] else []) + ([f"ko'chalar boy beriladi va {o['dmg']}% gacha zararlanadi"] if o["streets"] else []) + (["dushman uylarga bostirib kiradi: uyda berkinganlar ham omon qolmaydi"] if o["home"] else []) \
         + ([f"dushman {DON_STREET[1]}ga boradi: qo'riqchilari yengilsa, taxt bosqinchi Donniki bo'ladi"] if o["hq"] else [])
     return f"💀 Yengilsak, {', '.join(x)}!" if x else ""
 
@@ -247,7 +269,7 @@ async def spawn(bot, hours=3, level="2", plan=None):
     o = {k: plan.get(k, v) for k, v in OPTS.items()} | {"heroes": list(crew["keys"] if crew else INV_TRIO) if plan.get("heroes", -1) else [], "zl": plan.get("zl") or await next_zl(), "zm": plan.get("zm") or await next_zm()}
     ts = now()
     iid = await db.run("INSERT INTO invasion(city, don, units, power, created, arrive_at, warned, opts) VALUES(?,?,?,?,?,?,?,?)",
-                       city, don, json.dumps(c), foe_power(c, o["bike"], o["heroes"], o["zl"]), ts, ts + int(hours * 3600), 2 if hours <= 0.25 else 0, json.dumps(o))
+                       city, don, json.dumps(c), foe_power(c, o["bike"], o["heroes"], o["zl"], might(o)), ts, ts + int(hours * 3600), 2 if hours <= 0.25 else 0, json.dumps(o))
     inv = await db.one("SELECT * FROM invasion WHERE id=?", iid)
     boss = await game.get_hq()
     ours = await game.get_player(boss["owner_id"]) if boss["owner_id"] else None
@@ -257,6 +279,22 @@ async def spawn(bot, hours=3, level="2", plan=None):
                             f"U to'dalari bilan Tokioni egallash uchun yo'lga chiqdi.\n⏱ {game.left(hours * 3600)}dan keyin chegarada bo'ladi.\n\n"
                             + await summary(inv) + "\n\n"
                             + (f"🎩 Tokio Doni <b>{esc(ours['name'])}</b> hammani chegaraga chaqiradi!\n" if ours else "") + threat(o))
+    return inv
+
+
+@db.whole
+async def change(bot, d):
+    """Yo'ldagi bosqin tarkibi va oqibatlari o'zgaradi (shahri, Doni va personajlari o'sha-o'sha). Dushman chegaraga yetib kelgan bo'lsa — None."""
+    inv = await current()
+    c = {u: int(d["units"].get(u, 0)) for u in UNIT_ORDER}
+    if not inv or inv["arrive_at"] <= now() or not sum(c.values()):
+        return None
+    was = opts_of(inv)
+    o = was | {k: d[k] for k in OPTS if k in d and k != "heroes"}
+    await db.run("UPDATE invasion SET units=?, opts=?, power=? WHERE id=?", json.dumps(c), json.dumps(o), foe_power(c, o["bike"], o["heroes"], o["zl"], might(o)), inv["id"])
+    inv = await current()
+    with msg.about(inv["id"]):
+        await announce(bot, f"🔭 <b>RAZVEDKA XABARI!</b>\n\n{esc(inv['don'])} ({esc(inv['city'])}) yo'lda safini o'zgartirdi.\n{clock(inv)}\n\n{await summary(inv)}\n\n{threat(o)}")
     return inv
 
 
@@ -425,8 +463,8 @@ async def unfinished(bot, inv):
     await msg.broadcast(bot, text)
 
 
-def border_dead(units) -> list:
-    """Chegarada halok bo'ladiganlar: jangda yiqilganlar sonicha, lekin kamida INV_DEATH_MIN ulush.
+def border_dead(units, least=INV_DEATH_MIN) -> list:
+    """Chegarada halok bo'ladiganlar: jangda yiqilganlar sonicha, lekin kamida least ulush.
     To'dalarga kuchiga qarab bo'linadi: ko'p yuborgan to'da odamlarining kattaroq foizini yo'qotadi."""
     side = {}
     for u in units:
@@ -435,7 +473,7 @@ def border_dead(units) -> list:
     total = sum(map(len, side.values()))
     if not total:
         return []
-    dead = max(sum(u["hp"] <= 0 for us in side.values() for u in us), math.ceil(total * INV_DEATH_MIN))
+    dead = max(sum(u["hp"] <= 0 for us in side.values() for u in us), math.ceil(total * least))
     cap = max(INV_DEATH_CAP, min(1, dead / total * 1.2))
     weight = {o: sum(game.unit_power(u["type"]) for u in us) ** INV_DEATH_BIG for o, us in side.items()}
     want = lambda k: {o: len(us) * min(cap, k * weight[o]) for o, us in side.items()}
@@ -500,7 +538,7 @@ async def decide(inv):
         return None
     side, st = await game.run_battle(foe_u, our_u)
     wound(foe_u)
-    return await saga.keep(inv["id"], side == "def", st, our_u, foe_u, face, collections.Counter(u["owner"] for u in border_dead(our_u)))
+    return await saga.keep(inv["id"], side == "def", st, our_u, foe_u, face, collections.Counter(u["owner"] for u in border_dead(our_u, opts_of(inv)["dead"] / 100)))
 
 
 @db.tagged("inv")
@@ -520,7 +558,7 @@ async def battle(bot, inv, rec):
     await db.set_setting("saga_out", "")
     from . import clash
     await db.after(clash.finish, -inv["id"], [f"{esc(inv['don'])} ({esc(inv['city'])})", "Tokio"], int(win), st and st["trace"])
-    losses = await game.handle_wounded(border_dead(our_u), True, 1)       # chegarada kasalxona yo'q: yiqilgan halok bo'ladi
+    losses = await game.handle_wounded(border_dead(our_u, opts_of(inv)["dead"] / 100), True, 1)       # chegarada kasalxona yo'q: yiqilgan halok bo'ladi
     mates = [u for u in our_u if u.get("hero")]
     for u in mates:                 # yiqilgani dam oladi: bosqin bekor qilinsa, darrov tuzaladi va postiga qaytadi
         if u["hp"] <= 0:
@@ -639,25 +677,25 @@ async def sack(inv, foes, border, helped, rec, trio=()) -> tuple:
     came = [u["hero"]["key"] for u in trio]
     tell = lambda uid, line: own.setdefault(uid, []).append(line)
     if o["loot"]:
-        for r in await db.all("SELECT user_id, CAST(yuan*? AS INTEGER) y FROM players WHERE banned=0 AND boss=0 AND shield_until<?", INV_LOOT, ts):
+        for r in await db.all("SELECT user_id, CAST(yuan*? AS INTEGER) y FROM players WHERE banned=0 AND boss=0 AND shield_until<?", o["cut"] / 100, ts):
             if r["y"] > 0:
                 rec["yuan"][r["user_id"]] = -r["y"]
                 tell(r["user_id"], f"💸 Sizdan talangan naqd pul: {money(r['y'])}")
         await db.many("UPDATE players SET yuan=MAX(0, yuan+?) WHERE user_id=?", [(y, u) for u, y in rec["yuan"].items()])
-        text.append(f"💸 Hammadan {int(INV_LOOT * 100)}% naqd pul talandi")
+        text.append(f"💸 Hammadan {o['cut']}% naqd pul talandi")
     foes = random.sample(foes, len(foes))
     n = await db.val("SELECT COUNT(*) FROM territories t JOIN players p ON p.user_id=t.owner_id WHERE t.special=0 AND p.shield_until<? AND t.shield_until<?", ts, ts) if o["streets"] else 0
     n = street_quota(o["streets"], n) if n else 0
     to_hq = 0
     if o["hq"] and foes:        # chorrahaga boradiganlar ko'chalar ulushini kamaytirib qo'ymasin
-        to_hq = max(1, min(math.ceil(len(foes) * INV_HQ_PART), len(foes) - n)) if o["home"] or o["streets"] else len(foes)
+        to_hq = max(1, min(math.ceil(len(foes) * o["hqp"] / 100), len(foes) - n)) if o["home"] or o["streets"] else len(foes)
     hq_squad, foes = foes[:to_hq], foes[to_hq:]
-    k = round(len(foes) * INV_HOME_PART) if o["home"] and o["streets"] else len(foes) if o["home"] else 0
+    k = round(len(foes) * o["homep"] / 100) if o["home"] and o["streets"] else len(foes) if o["home"] else 0
     if k and o["streets"]:      # uylarga ketadiganlar ko'chalar ulushini kamaytirib qo'ymasin
         k = max(0, min(k, len(foes) - n))
     people = {r["type"]: r["c"] for r in await db.all("SELECT m.type, COUNT(*) c FROM members m JOIN players p ON p.user_id=m.owner_id WHERE p.banned=0 AND p.boss=0 GROUP BY m.type")}
     if o["streets"]:
-        text.append(await sack_streets(o["streets"], foes[k:], helped, rec, tell, trio))
+        text.append(await sack_streets(o["streets"], foes[k:], helped, rec, tell, trio, hurt(o)))
     if came:
         text.append(saga.march(inv["id"], came, [u["hero"]["key"] for u in trio], o["hq"]))
     if o["hq"]:
@@ -668,9 +706,9 @@ async def sack(inv, foes, border, helped, rec, trio=()) -> tuple:
 
 
 async def seize_hq(inv, people, squad, rec, tell, trio=()) -> str:
-    """Dushman Don hududiga keladi: avval qo'riqchilari bilan urishadi, yengsagina egallaydi. G'olib bosqinchi Don hududini egallaydi va shahardagi hamma odamning INV_GARRISON qismicha o'z odamini qo'yadi.
+    """Dushman Don hududiga keladi: avval qo'riqchilari bilan urishadi, yengsagina egallaydi. G'olib bosqinchi Don hududini egallaydi va shahardagi hamma odamning «gar» foizicha o'z odamini qo'yadi.
     O'yinchilarning odami kamaymaydi: soni va turlari shunga qarab hisoblanadi, xolos."""
-    units = {u: round(people.get(u, 0) * INV_GARRISON) for u in UNIT_ORDER}
+    units = {u: round(people.get(u, 0) * opts_of(inv)["gar"] / 100) for u in UNIT_ORDER}
     if not sum(units.values()):
         units[UNIT_ORDER[0]] = 1
     hq = await game.get_hq()
@@ -752,19 +790,29 @@ async def return_throne(rec) -> None:
         await db.set_setting("don_decree", h["decree"])
 
 
+def hurt(o) -> tuple:
+    """Ko'chalar zarari, foizda: (yordam berganlarniki — ikki baravar kam, bermaganlarniki)."""
+    return o["dmg"] // 2, o["dmg"]
+
+
+def street_part(pick) -> float:
+    """Manfiy tanlov — shahar ko'chalarining qancha ulushi."""
+    return INV_STREETS if pick == -1 else -pick / 100
+
+
 def street_quota(pick, n) -> int:
     """Nechta ko'chaga hujum bo'ladi: musbat son — aynan shuncha, manfiy — shahar ko'chalarining ulushi."""
-    return pick if pick > 0 else math.ceil(n * max(INV_STREETS, -pick / 100))
+    return pick if pick > 0 else math.ceil(n * street_part(pick))
 
 
-async def sack_streets(limit, foes, helped, rec, tell, trio=()) -> str:
+async def sack_streets(limit, foes, helped, rec, tell, trio=(), harm=INV_DAMAGE) -> str:
     ts = now()
     single = {r["owner_id"] for r in await db.all("SELECT owner_id FROM territories WHERE owner_id IS NOT NULL GROUP BY owner_id HAVING COUNT(*)<2")}
     for t in await db.all("SELECT t.* FROM territories t JOIN players p ON p.user_id=t.owner_id WHERE p.shield_until<? AND t.shield_until<?", ts, ts):     # himoyadagi to'da va bozorda olingan ko'chaga tegilmaydi
         if t["owner_id"] in single:     # bitta ko'chasi borga umuman tegilmaydi
             continue
         await game.settle(t)        # zarar faqat bundan keyingi daromadni kamaytirsin
-        dmg = min(MAX_DAMAGE, t["damage"] + INV_DAMAGE[0 if t["owner_id"] in helped else 1])
+        dmg = min(MAX_DAMAGE, t["damage"] + harm[0 if t["owner_id"] in helped else 1])
         rec["damage"][t["id"]] = [dmg - t["damage"], t["owner_id"]]
         await db.run("UPDATE territories SET damage=? WHERE id=?", dmg, t["id"])
     owned = await db.all("SELECT t.*, EXISTS(SELECT 1 FROM members m WHERE m.territory_id=t.id AND m.status='guard') g "
@@ -1130,7 +1178,7 @@ async def rebuild(inv) -> dict:
     for t in await db.all("SELECT t.id, t.owner_id, t.damage FROM territories t JOIN players p ON p.user_id=t.owner_id WHERE p.shield_until<?", at):
         old = base["terr"].get(t["id"]) if base else None
         if t["id"] not in took and (t["damage"] or old and old["owner_id"] == t["owner_id"]):
-            rec["damage"][t["id"]] = [INV_DAMAGE[0 if t["owner_id"] in helped else 1], t["owner_id"]]
+            rec["damage"][t["id"]] = [hurt(opts_of(inv))[0 if t["owner_id"] in helped else 1], t["owner_id"]]
     rec["hurt"] = [[m["id"], None, None] for m in await db.all("SELECT id FROM members WHERE status='hospital' AND until BETWEEN ? AND ?",
                                                                hit + HOSPITAL_HOURS * 3600, hit + HOSPITAL_HOURS * 3600 + 90)]
     # chegarada halok bo'lganlar. Nusxa bor: undagi, hozir esa yo'q odamlar. Nusxa yo'q: o'sha soatda kamaygan odam va kuchga qarab

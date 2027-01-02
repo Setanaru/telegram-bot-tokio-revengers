@@ -213,6 +213,8 @@ FAREWELL = ["Yiqildi, turdi. Yana yiqildi, yana turdi. Zankuro har safar kutib t
             "— Yotaver, — dedi Zankuro. U esa baribir o'rnidan turdi. Bu uning <b>oxirgi turishi</b> bo'ldi.",
             "Eski yaralari bitmagan edi. Buni Zankuro ham bilardi, u ham. Lekin hech biri orqaga yurmadi.",
             "— Uchrashuvlarimiz ko'payib ketdi, — dedi Zankuro va ceketini uning ustiga yopib ketdi."]
+MONSTER = ["Bitta zarba. Ikkinchisi kerak bo'lmadi.", "— Yaxshi turgan eding, — dedi Zankuro. Zarbaning ovozi esa shundan keyin eshitildi.",
+           "U zarbani ko'rdi. To'sishga ham ulgurdi. <b>Foydasi bo'lmadi.</b>", "Ko'prikdagilar keyin ham bahslashdi: Zankuro urdimi yoki shunchaki yonidan o'tdimi?"]
 
 
 def wound(h) -> str:
@@ -220,12 +222,12 @@ def wound(h) -> str:
     if not ZAN_KILL or not h["zan"]:
         return ""
     left = max(1, ZAN_KILL - h["zan"])
-    return f"🩸 Zankurodan og'ir yara: {h['zan']} ta. " + ("Yana bir marta unga yiqilsa, <b>halok bo'ladi</b>" if left == 1 else f"Yana {left} marta unga yiqilsa, halok bo'ladi")
+    return f"🩸 Zankurodan og'ir yara: {h['zan']} ta. " + ("Yana bir marta unga yiqilsa, <b>halok bo'ladi</b>" if left == 1 else f"Ko'pi bilan yana {left} marta unga yiqilsa, halok bo'ladi")
 
 
 def danger() -> str:
     """Zankuro bilan jang xavfi: qoida bitta joyda yoziladi (chegara, qo'llanma, pack sahifasi)."""
-    return f"🩸 Zankuro bilan jangda {ZAN_KILL} marta yiqilgan personaj halok bo'ladi" if ZAN_KILL else ""
+    return f"🩸 Zankuro bilan jangda {ZAN_KILL} marta yiqilgan personaj halok bo'ladi, juda kuchayganida esa bir zarbada ham" if ZAN_KILL else ""
 
 
 async def slay(h) -> dict:
@@ -253,7 +255,7 @@ async def revive(row) -> int:
 @db.whole
 async def after_battle(units, rec=None) -> dict:
     """Yiqilgan personaj dam oladi, hujumdan omon chiqqani uyga qaytadi. {egasi: matn} — yiqilganlar haqida.
-    "zan" belgisi bori Zankuro bilan urishgan: yiqilsa og'ir yara oladi, ZAN_KILL-chisida halok bo'ladi. rec — bosqin yozuvi (bekor qilish uchun)."""
+    "zan" belgisi bori Zankuro bilan urishgan: yiqilsa og'ir yara oladi, ZAN_KILL-chisida halok bo'ladi (2 — Zankuro Monster darajasida: birinchisidayoq). rec — bosqin yozuvi (bekor qilish uchun)."""
     out = {}
     for u in units:
         h = u.get("hero")
@@ -264,11 +266,12 @@ async def after_battle(units, rec=None) -> dict:
                          game.now() + HERO_REST_H * 3600, h["id"])
             line = f"🤕 {name(h)} yaralandi: {HERO_REST_H} soat dam oladi."
             if u.get("zan") and ZAN_KILL and h["user_id"] not in db.BOSS:
-                if h["zan"] + 1 >= ZAN_KILL:
+                if u["zan"] > 1 or h["zan"] + 1 >= ZAN_KILL:
                     row = await slay(h)
                     if rec is not None:
                         rec.setdefault("slain", []).append(row)
-                    line = (f"🕯 <b>{name(h)} halok bo'ldi.</b>\n<i>{random.choice(FAREWELL)}</i>" + ("\n💍 Artefaktlari sumkangizda." if any(row[s] for s in HERO_SLOTS) else "")
+                    words = MONSTER if h["zan"] + 1 < ZAN_KILL else FAREWELL
+                    line = (f"🕯 <b>{name(h)} halok bo'ldi.</b>\n<i>{random.choice(words)}</i>" + ("\n💍 Artefaktlari sumkangizda." if any(row[s] for s in HERO_SLOTS) else "")
                             + ("" if info(h)["pro"] else "\n🎲 Yangi bepul personajni 🦸 Personajlar bo'limidan olasiz."))
                 else:
                     await db.run("UPDATE heroes SET zan=zan+1 WHERE id=?", h["id"])

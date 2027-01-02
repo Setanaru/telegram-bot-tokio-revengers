@@ -18,6 +18,7 @@ CALL, SHUT = 8, 9                   # «oxirgi chaqiriq» va «chegara yopildi»
 FOG = 15                            # shu bobdan boshlab tarozi yashirinadi: kim yutayotgani ko'rinmaydi
 LEAVE = 14                          # vaqti cheklangan uchlik shu bobning oxirida ketadi, keyingi boblarda ular yo'q
 LOUD = (0, SHUT, len(TIMES) - 1)    # hamma bob guruhga chiqadi (kanalga emas), lekin ovoz bilan faqat shular
+SEEN = 1 / 3                        # chang qoplaguncha hisoblangan jangning shuncha qismi ko'rinadi: haqiqiy yo'qotish chiqadi, lekin g'olib bilinmaydi
 ASIDE = range(FALL, FOG)            # bu boblarda ⚡️ lavhalar bor: haqiqiy to'dalar jangning boshqa joylarida
 
 # Dushman personajlarining o'ziga xos harakatlari: gate — to'siqni buzadi, block — safdoshiga berilgan zarbani to'sadi, hit — orqadan uradi, eye — nigohi.
@@ -355,13 +356,34 @@ async def outcome(iid):
 
 
 @db.whole
-async def keep(iid, win, st, ours, foes, face="") -> dict:
-    """Natijani yashirin saqlaydi: kim yiqilgani, qolgan jon, skillar va jang borishi."""
+async def keep(iid, win, st, ours, foes, face="", down=None) -> dict:
+    """Natijani yashirin saqlaydi: kim yiqilgani, qolgan jon, skillar va jang borishi. down — {to'da: jang oxirida nechta odami halok bo'ladi}."""
     hp = lambda u: round(max(0.0, u["hp"]), 1)
     o = {"id": iid, "win": win, "trace": [[round(x, 1) for x in t] for t in st["trace"]], "skills": [[i, h["key"]] for i, h in st["skills"]], "tricks": [[i, h["key"], iq, k] for i, h, iq, k in st["tricks"]],
-         "ours": {str(u["id"]): hp(u) for u in ours if not u.get("hero")}, "heads": {str(u["hero"]["id"]): hp(u) for u in ours if u.get("hero")}, "foes": [hp(u) for u in foes], "boss": boss_kills(foes), "face": face}
+         "ours": {str(u["id"]): hp(u) for u in ours if not u.get("hero")}, "heads": {str(u["hero"]["id"]): hp(u) for u in ours if u.get("hero")}, "foes": [hp(u) for u in foes], "boss": boss_kills(foes), "face": face, "down": {str(u): n for u, n in (down or {}).items()}}
     await db.set_setting("saga_out", json.dumps(o))
     return o
+
+
+def fallen(o, past) -> dict:
+    """Jang boshlanganidan past soniya o'tib har to'dadan nechta odam yiqilgani {egasi: soni}: hisoblangan jangning borishidan, yakundagi talofatdan oshmaydi."""
+    left = [t[1] for t in (o or {}).get("trace") or ()]
+    if len(left) < 2 or left[0] <= left[-1]:
+        return {}
+    x = (len(left) - 1) * SEEN * min(1, max(0, (past - INV_OPEN_SEC) / (TIMES[FOG] - INV_OPEN_SEC)))
+    i = int(x)
+    power = left[i] + (left[min(i + 1, len(left) - 1)] - left[i]) * (x - i)
+    part = min(1, max(0, (left[0] - power) / (left[0] - left[-1])))
+    return {int(u): k for u, n in (o.get("down") or {}).items() if (k := int(n * part))}
+
+
+def toll(o, past, gangs) -> str:
+    """Bob ostidagi satr: shu paytgacha haqiqatan yiqilganlar. gangs — {egasi: (to'da nomi, odami)}."""
+    down = {u: n for u, n in fallen(o, past).items() if u in gangs}
+    if not down:
+        return ""
+    worst = max((u for u in down if u not in db.BOSS), key=down.get, default=0)
+    return f"🩸 Tokiodan shu paytgacha <b>{num(sum(down.values()))} kishi</b> yiqildi." + (f" Eng og'ir zarba <b>{esc(gangs[worst][0])}</b>ga tushdi: {num(down[worst])} kishi." if worst and len(down) > 1 else "")
 
 
 def boss_kills(foes) -> int:
@@ -560,6 +582,8 @@ async def tick(bot, inv):
     trio = opts_of(inv)["heroes"]
     d["hire"] = random.Random(inv["id"]).choice(hired(d)).format(trio=", ".join(f"<b>{heroes.name({'key': k})}</b>" for k in trio), **{k: d[k] for k in ("don", "city", "man", "lead", "wall", "back", "zl")}) if trio else ""
     title, text = tell(n, d, random.Random(inv["id"] * 100 + n), o)
+    if SHUT < n < FOG and (line := toll(o, TIMES[n], view["gangs"])):
+        text += f"\n\n{line}"
     if (await invasion.current() or {}).get("id") != inv["id"]:        # shu orada admin bekor qildi
         return
     s["who"] = {k: d[k] for k in ("chief", "h1", "solo", "gangs", "ours")} if d["ours"] else {}

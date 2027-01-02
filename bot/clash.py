@@ -117,7 +117,7 @@ async def border(iid, end):
     shut = invasion.shut_at(inv) <= game.now()
     out = await saga.outcome(iid) if shut else None
     return {"inv": inv, "end": end, "names": [f"{game.esc(inv['don'])} ({game.esc(inv['city'])})", "Tokio"],
-            "shut": shut, "face": face, "saga": (await saga.load(iid))["log"], "sizes": [len(invasion.men(foe)), len(ours)], "heroes": ("vaqti tugab, ketdi" if await invasion.left(inv) else invasion.hero_names(invasion.opts_of(inv)["heroes"]), heroes.flock([*leads.values(), *extra.values()])), "gangs": {u: (who[u]["gang"], len(by[u])) for u in rank}, "guards": 0}
+            "shut": shut, "face": face, "saga": (await saga.load(iid))["log"], "sizes": [len(invasion.men(foe)), len(ours)], "heroes": ("vaqti tugab, ketdi" if await invasion.left(inv) else invasion.hero_names(invasion.opts_of(inv)["heroes"]), heroes.flock([*leads.values(), *extra.values()])), "gangs": {u: (who[u]["gang"], len(by[u])) for u in rank}, "guards": 0, "down": saga.fallen(out, game.now() - inv["arrive_at"])}
 
 
 def render_border(s, f, uid) -> str:
@@ -126,10 +126,14 @@ def render_border(s, f, uid) -> str:
              + (f"\nPersonajlari: {s['heroes'][0]}" if s["heroes"][0] else ""),
              f"🔵 <b>Tokio</b> — {game.num(s['sizes'][1])} kishi, {len(s['gangs'])} ta to'da" + (f"\nPersonajlari: {s['heroes'][1]}" if s["heroes"][1] else ""), ""]
     lines += [invasion.UNSURE if not saga.foggy(s["inv"]) else saga.DUST] if s["sizes"][1] else ["⚠️ <b>Chegarada hech kim yo'q!</b> " + ("Dushman shaharga jangsiz kiryapti." if s["shut"] else "Odam yuborilmasa, dushman shaharga jangsiz kiradi.")]
+    down, dust = s["down"], saga.foggy(s["inv"])
+    if down and not dust:
+        lines.append(f"🩸 Tokiodan yiqildi: <b>{game.num(sum(down.values()))} kishi</b>")
     if s["gangs"]:
-        lines += ["", "🎖 <b>Eng katta kuch</b>"] + [f"{i}. {game.esc(g)} — {game.num(n)} kishi" for i, (g, n) in enumerate(list(s["gangs"].values())[:3], 1)]
+        lines += ["", "🎖 <b>Eng katta kuch</b>"] + [f"{i}. {game.esc(g)} — {game.num(n)} kishi" + (f", {game.num(down[u])} tasi yiqildi" if down.get(u) and not dust else "") for i, (u, (g, n)) in enumerate(list(s["gangs"].items())[:3], 1)]
     if uid in s["gangs"]:
-        lines.append(f"👤 Sizdan: <b>{game.num(s['gangs'][uid][1])} kishi</b>")
+        n, k = s["gangs"][uid][1], down.get(uid, 0)
+        lines.append(f"👤 Sizdan: <b>{game.num(n)} kishi</b>" + ("" if not s["shut"] else ", chang ichida ko'rinmay qoldi" if dust else f": {game.num(n - k)} tasi oyoqda, {game.num(k)} tasi yiqildi" if k else ", hammasi oyoqda"))
     if f["news"] and not s["shut"]:
         lines += [""] + [x for x, _ in f["news"][-3:]]
     for i, title, text in s["saga"]:

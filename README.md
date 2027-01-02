@@ -61,7 +61,7 @@ Zipda `.env` va `tokyo.db` yo'q, shuning uchun ustidan ochsangiz ham sozlama va 
 | `bot/game.py` | O'yin mantiqi: daromad, jang algoritmi, hujum natijasi, fon vazifalari |
 | `bot/world.py` | Ishlar, arena, urush jadvali, haftalik mukofot |
 | `bot/season.py`, `bot/handlers/seasons.py` | 🎩 Don taxti, mavsum ochkolari, chempionlar tarixi, mavsumni yangilash va rejalash |
-| `bot/saga.py` | 📖 Bosqin hikoyasi: 20 daqiqalik jang (18 bob va epilog, hammasi guruh va jonli xabarda, kanalga chiqmaydi), chegara yopilishi, yashirin natija (`INV_FIGHT_SEC`, `INV_OPEN_SEC`) |
+| `bot/saga.py` | 📖 Bosqin hikoyasi: 20 daqiqalik jang (18 bob va epilog, hammasi guruh va jonli xabarda, kanalga chiqmaydi), chang qoplaguncha haqiqiy yo'qotishlar (`SEEN`), chegara yopilishi, yashirin natija (`INV_FIGHT_SEC`, `INV_OPEN_SEC`) |
 | `bot/nights.py`, `bot/nights_text.py` | 🎬 Mavsum ssenariysi: urushsiz kechalarda voqea (`SEASON_NIGHTS`): 5 sahnali tanlovli hikoyalar, personajlar turniri, Uchlik, bosqin. Admin panel → Voqealar → Mavsum taqvimi |
 | `bot/trouble.py` | 🌩 Kulfatlar: urushsiz kunlarda qiyinchilik, vaqtida chorasi ko'rilmasa zarar yoki ertagacha kuchsizlanish (`TROUBLE_*`). Admin panel → Voqealar → Mavsum taqvimi → Kulfatlar |
 | `bot/twist.py` | ⚡️ Urush ichidagi burilishlar: tuman, jala, qo'shimcha hujum, nishon ko'cha (`TWIST_*`) |
@@ -169,7 +169,7 @@ VIP (faqat 👑 VIP obunada): hududlardan +15% yuan va oziq, daromad 24 soatgach
 Kuchaytirish narxi (`HERO_COST*`): bepul 200 ¥, premium 1 000 ¥, rare va legendar 2 000 ¥ × daraja raqami.
 🔥 Skillar (`HERO_SKILLS`, `HERO_SKILL_*`): premium personajniki 5-darajada ochiladi, bosqinchilarniki doim ochiq; jang qizigach yonadi, personaj yiqilsa o'chadi. Skill ko'rsatilgan quvvatga qo'shilmaydi.
 
-🩸 Zankuro bilan jangda yiqilgan personaj og'ir yara oladi, `ZAN_KILL` (3) marta yiqilgani halok bo'ladi: o'zi ketadi, artefaktlari sumkaga qaytadi. Yaralari soni sahifasida ko'rinadi, mavsum oxirigacha tuzalmaydi. Bosqin bekor qilinsa, yara ham, halok bo'lgan personaj ham qaytadi.
+🩸 Zankuro bilan jangda yiqilgan personaj og'ir yara oladi, `ZAN_KILL` (3) marta yiqilgani halok bo'ladi (darajasi `ZAN_MONSTER` (40) dan yuqori bo'lsa, birinchi yiqilishdayoq): o'zi ketadi, artefaktlari sumkaga qaytadi. Yaralari soni sahifasida ko'rinadi, mavsum oxirigacha tuzalmaydi. Bosqin bekor qilinsa, yara ham, halok bo'lgan personaj ham qaytadi.
 
 🧠 Ko'rsatkichlar (`HERO_SELF`): har personajda zarba, himoya, chidamlilik, tezlik va IQ bor, bir toifadagilarning umumiy kuchi teng. Mikey va Drakenning kuchi faqat bosqinda, darajasi oshgan sari keskin ochiladi (`HERO_PEAK`). IQ si raqib personajinikidan baland bo'lsa, kuchsizroq saf (raqibning kamida 60%) ham 35% gacha ehtimol bilan yutish yo'lini topadi (`HERO_IQ_*`, `battle.outwit`).
 

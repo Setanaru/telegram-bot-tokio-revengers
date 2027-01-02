@@ -160,7 +160,8 @@ async def power_line(d) -> str:
     keys = team if n else ()
     p, city = invasion.foe_power(d["units"], d["bike"], keys, d["zl"]), await invasion.city_power()
     note = "yengsa bo'ladi, lekin oxirigacha urishadi" if crew else f"faqat {invasion.hero_names(ZAN_RIVALS)} birga, shu darajada to'xtata oladi"
-    return f"🦸 {crew['name'] if crew else 'Yollangan uchlik'}: <b>{invasion.hero_names(team)}</b>\n🎚 Sardorining darajasi: <b>{invasion.zan_level(d['zl'])}</b> ({note})\n💪 Kuchi: <b>{num(p)}</b>" + (f" — shahar kuchining <b>{p / city:.0%}</b> i" if city else "") + ("" if crew else "\n" + pact_line(d["zm"], invasion.foe_power(d["units"], d["bike"]), invasion.deal(d)))
+    monster = "\n☠️ Monster: yiqitgan personajini <b>bir zarbada o'ldiradi</b>" if ZAN_KILL and invasion.zan_level(d["zl"]) > ZAN_MONSTER else ""
+    return f"🦸 {crew['name'] if crew else 'Yollangan uchlik'}: <b>{invasion.hero_names(team)}</b>\n🎚 Sardorining darajasi: <b>{invasion.zan_level(d['zl'])}</b> ({note})\n💪 Kuchi: <b>{num(p)}</b>" + (f" — shahar kuchining <b>{p / city:.0%}</b> i" if city else "") + ("" if crew else monster + "\n" + pact_line(d["zm"], invasion.foe_power(d["units"], d["bike"]), invasion.deal(d)))
 
 
 async def view(cb, d):

@@ -172,7 +172,7 @@ RULES = {
     "back": Rule("war", "🏚 Ko'chasizga kutish", " soat", (1, 12), 1, 96, *num("COMEBACK_WAIT_H"), "Hamma ko'chasini yo'qotgan to'da shuncha soatda yangisini oladi."),
     "msh": Rule("war", "🏘 Xarid himoyasi", " soat", (1, 12), 0, 96, *num("MARKET_SHIELD_H"), "Bozordan olingan ko'chaga shuncha soat hujum qilib bo'lmaydi."),
     "cop": Rule("war", "🚔 Politsiya ehtimoli", "%", (5, 20), 0, 90, *num("POLICE_MAX", 0.01), "Katta jangga politsiya kelish ehtimolining eng yuqorisi."),
-    "zan": Rule("war", "🩸 Zankuro yarasi", " marta", (1, 2), 0, 10, *num("ZAN_KILL"), "Zankuro bilan jangda shuncha marta yiqilgan personaj halok bo'ladi. 0 — hech qachon o'lmaydi, faqat dam oladi."),
+    "zan": Rule("war", "🩸 Zankuro yarasi", " marta", (1, 2), 0, 10, *num("ZAN_KILL"), f"Zankuro bilan jangda shuncha marta yiqilgan personaj halok bo'ladi. Darajasi {data.ZAN_MONSTER} dan yuqori bo'lsa, birinchisidayoq o'ldiradi. 0 — hech qachon o'lmaydi, faqat dam oladi."),
     "hosp": Rule("war", "🏥 Kasalxona", " soat", (1, 3), 1, 24, *num("HOSPITAL_HOURS"), "Yaralangan yigit shuncha vaqt yotadi."),
     "a_lvl": Rule("ally", "👑 Ochish darajasi", "-daraja", (1, 5), 1, 50, *num("ALLIANCE_LEVEL"), "Shu darajadan ittifoq ochiladi, undan pastdagilar ochiq ittifoqqa qo'shiladi."),
     "a_str": Rule("ally", "🗺 Ochish uchun hudud", " ta", (1, 2), 0, 15, *num("ALLIANCE_STREETS"), "Ittifoq ochish uchun nechta hudud kerak. Hudud chegarasidan oshmasin."),

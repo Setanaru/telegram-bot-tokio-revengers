@@ -1,4 +1,5 @@
 """🏴 Bosqin: boshqa shahar Doni Tokioga bostirib keladi, hamma to'dalar chegaraga odam yuboradi."""
+import collections
 import json
 import logging
 import math
@@ -474,12 +475,14 @@ def wound(foes):
             u["hp"] = u["max"] * u.pop("left", 1)
 
 
-def faced(ours, foes, face="") -> list:
-    """Personajlarimizdan qaysi biri Zankuro bilan urishgani belgilanadi: u erkin bo'lsa — hammasi, juftlik band qilgan bo'lsa — faqat juftlik."""
-    free = any(u.get("hero") and u["hero"]["key"] == INV_TRIO[0] for u in foes)
+def faced(ours, foes, face="", zl=0) -> list:
+    """Personajlarimizdan qaysi biri Zankuro bilan urishgani belgilanadi: u erkin bo'lsa — hammasi, juftlik band qilgan bo'lsa — faqat juftlik.
+    1 — yiqilsa yara oladi, 2 — Zankuro ZAN_MONSTER dan kuchli: yiqilsa halok bo'ladi. zl — juftlik band qilgan (safda ko'rinmaydigan) sardorning kuchi."""
+    boss = next((u["hero"] for u in foes if u.get("hero") and u["hero"]["key"] == INV_TRIO[0]), None)
+    mark = 2 if zan_level(boss["atk"] if boss else zl) > ZAN_MONSTER else 1
     for u in ours:
-        if u.get("hero") and (free or face == "hold" and u["hero"]["key"] in ZAN_RIVALS):
-            u["zan"] = 1
+        if u.get("hero") and (boss or face == "hold" and u["hero"]["key"] in ZAN_RIVALS):
+            u["zan"] = mark
     return ours
 
 
@@ -497,7 +500,7 @@ async def decide(inv):
         return None
     side, st = await game.run_battle(foe_u, our_u)
     wound(foe_u)
-    return await saga.keep(inv["id"], side == "def", st, our_u, foe_u, face)
+    return await saga.keep(inv["id"], side == "def", st, our_u, foe_u, face, collections.Counter(u["owner"] for u in border_dead(our_u)))
 
 
 @db.tagged("inv")
@@ -522,7 +525,7 @@ async def battle(bot, inv, rec):
     for u in mates:                 # yiqilgani dam oladi: bosqin bekor qilinsa, darrov tuzaladi va postiga qaytadi
         if u["hp"] <= 0:
             rec["heroes"].append([u["hero"]["id"], u["hero"]["territory_id"], 0])
-    hurt = await heroes.after_battle(faced(our_u, foe_u, face), rec)
+    hurt = await heroes.after_battle(faced(our_u, foe_u, face, opts_of(inv)["zl"]), rec)
     gone = len(rec["slain"])
     if win:
         await back_to_post("invasion_id=?", inv["id"])
@@ -563,11 +566,16 @@ async def battle(bot, inv, rec):
         head += f"\nDushman personajlari: {hero_names(bosses)}" + (f", yiqitildi: {hero_names(fell)}" if fell else ", hech biri yiqilmadi") + (f". Jang yarmida ketdi: {hero_names(k for k in bosses if k not in fell)}" if way == "time" and our_u and set(bosses) - set(fell) else "")
     if leads:
         head += f"\nBiz tomonda {len(mates)} ta personaj jang qildi: {heroes.flock(u['hero'] for u in mates)}"
+        lost = {r["id"] for r in rec["slain"]}
+        if out := [u["hero"] for u in mates if u["hp"] <= 0 and u["hero"]["id"] not in lost]:
+            head += "\n🤕 Yaralandi: " + ", ".join(f"{heroes.name(h)} ({esc(owners[h['user_id']]['gang'])})" for h in out[:10]) + (f" va yana {len(out) - 10} ta" if len(out) > 10 else "")
     if st and (st["skills"] or st["tricks"]):
         head += "\n" + "\n".join(heroes.fired(st, ["Dushman", "Tokio"]))
     if shown:
         head += "\n\n🎖 <b>Eng ko'p kuch yuborganlar:</b>\n" + "\n".join(
             f"{i}. {esc(owners[u]['gang'])} — {num(sent[u])} kishi" for i, u in enumerate(shown[:5], 1))
+    if hard := sorted((u for u in shown if u in losses and sum(losses[u][::2])), key=lambda u: -sum(losses[u][::2]))[:3]:
+        head += "\n\n🩸 <b>Eng og'ir yo'qotish:</b>\n" + "\n".join(f"{i}. {esc(owners[u]['gang'])} — {num(sent[u])} kishidan {num(sum(losses[u][::2]))} tasi" for i, u in enumerate(hard, 1))
 
     pool, total = min(INV_POOL_MAX, inv["power"] * INV_POOL_PER_POWER), sum(power.values()) or 1
     hq = await game.get_hq()

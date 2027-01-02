@@ -33,6 +33,8 @@ async def draft() -> dict:
         d["streets"] = -1
     if d["zm"] not in INV_PACTS:
         d["zm"] = invasion.OPTS["zm"]
+    if d["kill"] not in ZAN_SLAY:
+        d["kill"] = -1
     for k, (_, usual, low, top, *_) in INV_TUNE.items():
         d[k] = max(low, min(top, d[k])) if isinstance(d[k], int) else usual
     d["heroes"] = -1            # personajlar har bosqinda keladi: uchlik yoki tanlangan shahar jamoasi
@@ -172,6 +174,11 @@ def verdict(part) -> str:
     return "☠️ Shahar deyarli yenga olmaydi"
 
 
+def slays(k) -> str:
+    """Zankuro nechta personajni o'ldiradi."""
+    return "odatdagidek" if k < 0 else "o'ldirmaydi" if not k else f"{k} personajni o'ldiradi"
+
+
 async def power_line(d) -> str:
     n = sum(d["units"].values())
     crew = INV_CREWS.get(d.get("crew"))
@@ -206,6 +213,8 @@ async def view(cb, d):
              [(name, f"adm_ic:l:{lv}") for lv, (name, _) in INV_LEVELS.items()],
              [("🎩 Kim keladi", "adm_ic:w"), ("🏍 Mototsikl", "adm_ic:b"), ("⏱ Vaqti", "adm_ic:h")],
              [("🏠 Uylar", "adm_ic:o:home"), ("🏙 Ko'chalar", "adm_ic:o:streets"), ("💸 Talash", "adm_ic:o:loot")], [("🎩 Shibuya", "adm_ic:o:hq"), ("🦸 Kim bilan", "adm_ic:c"), ("🎚 Darajasi", "adm_ic:p")]] + ([] if d["crew"] else [[(f"📜 Uchlik sharti: {INV_PACTS[d['zm']][0]}", "adm_ic:m")]])
+    if cb.from_user.id in ADMIN_IDS and not d["crew"]:       # yordamchilar bilmaydi: ular ham o'yinchi
+        rows.append([(f"☠️ Zankuro: {slays(d['kill'])}", "adm_ic:n")])
     rows.append([("🎛 Kuchi va zarari (foizlar)", "adm_ic:z")])
     inv = await invasion.current()
     if cb.from_user.id in ADMIN_IDS:
@@ -241,7 +250,7 @@ async def cb_draft(cb: CallbackQuery, state: FSMContext):
 async def cb_edit(cb: CallbackQuery, state: FSMContext):
     act, *arg = cb.data[7:].split(":")
     d = await draft()
-    if act in ("cal", "load", "set") and cb.from_user.id not in ADMIN_IDS:
+    if act in ("cal", "load", "set", "n") and cb.from_user.id not in ADMIN_IDS:
         return
     if act == "cal":
         d["cal"] = 0 if d["cal"] else 1
@@ -253,12 +262,12 @@ async def cb_edit(cb: CallbackQuery, state: FSMContext):
             await alert(cb, "Hozir bosqin yo'q.")
             return
         o = invasion.opts_of(inv)
-        d |= {k: o[k] for k in invasion.OPTS if k != "heroes"} | {"units": invasion.units_of(inv)}
+        d |= {k: o[k] for k in invasion.OPTS if k not in ("heroes", "kill")} | {"units": invasion.units_of(inv)}
         d["crew"] = next((k for k, c in INV_CREWS.items() if set(c["keys"]) == set(o["heroes"])), "")
         d["who"] = INV_CREWS[d["crew"]]["who"] if d["crew"] else -1
     elif act == "set":
         if inv := await invasion.change(cb.bot, d):
-            await keep(d)
+            await keep(d | {"kill": -1})
             await log(cb.from_user.id, f"Yo'ldagi bosqin o'zgartirildi: {inv['don']}, {sum(d['units'].values())} kishi")
             await alert(cb, "♻️ Yo'ldagi bosqin o'zgardi, shaharga razvedka xabari ketdi.")
         else:
@@ -293,6 +302,10 @@ async def cb_edit(cb: CallbackQuery, state: FSMContext):
         d["zl"] = turn(range(INV_HERO_STAT, HERO_STAT_MAX + 1), d["zl"])
     elif act == "m":
         d["zm"] = turn(INV_PACTS, d["zm"])
+    elif act == "n":
+        d["kill"] = turn(ZAN_SLAY, d["kill"])
+        if d["kill"] >= 0:
+            await cb.answer("Keyingi bitta bosqinga. Faqat siz bilasiz, o'yinchilar jangda ko'radi.")
     elif act == "h":
         d["hours"] = turn(INV_HOURS, d["hours"])
     elif act == "o" and arg[0] in ("home", "loot", "hq"):

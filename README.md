@@ -61,7 +61,8 @@ Zipda `.env` va `tokyo.db` yo'q, shuning uchun ustidan ochsangiz ham sozlama va 
 | `bot/game.py` | O'yin mantiqi: daromad, jang algoritmi, hujum natijasi, fon vazifalari |
 | `bot/world.py` | Ishlar, arena, urush jadvali, haftalik mukofot |
 | `bot/season.py`, `bot/handlers/seasons.py` | 🎩 Don taxti, mavsum ochkolari, chempionlar tarixi, mavsumni yangilash va rejalash |
-| `bot/saga.py` | 📖 Bosqin hikoyasi: 20 daqiqalik jang (18 bob va epilog, hammasi guruh va jonli xabarda, kanalga chiqmaydi), chang qoplaguncha haqiqiy yo'qotishlar (`SEEN`), chegara yopilishi, yashirin natija (`INV_FIGHT_SEC`, `INV_OPEN_SEC`) |
+| `bot/saga.py` | 📖 Bosqin hikoyasi: 1 soatlik jang (18 bob va epilog, hammasi guruh va jonli xabarda, kanalga chiqmaydi), chang qoplaguncha haqiqiy yo'qotishlar (`SEEN`), chegara yopilishi, yashirin natija (`INV_FIGHT_SEC`, `INV_OPEN_SEC`) |
+| `bot/front.py` | 📡 Jang jurnali va xaritasi: chegaradagi 5 joyda har daqiqada nima bo'layotgani, kelganlar va haqiqiy yo'qotishlar |
 | `bot/nights.py`, `bot/nights_text.py` | 🎬 Mavsum ssenariysi: urushsiz kechalarda voqea (`SEASON_NIGHTS`): 5 sahnali tanlovli hikoyalar, personajlar turniri, Uchlik, bosqin. Admin panel → Voqealar → Mavsum taqvimi |
 | `bot/trouble.py` | 🌩 Kulfatlar: urushsiz kunlarda qiyinchilik, vaqtida chorasi ko'rilmasa zarar yoki ertagacha kuchsizlanish (`TROUBLE_*`). Admin panel → Voqealar → Mavsum taqvimi → Kulfatlar |
 | `bot/twist.py` | ⚡️ Urush ichidagi burilishlar: tuman, jala, qo'shimcha hujum, nishon ko'cha (`TWIST_*`) |

@@ -12,7 +12,7 @@ from .data import *  # noqa: F401,F403
 
 esc, num = game.esc, game.num
 # jang boshlanganidan necha soniyada qaysi bob chiqadi
-TIMES = (15, 83, 151, 219, 287, 355, 423, 491, INV_OPEN_SEC - 95) + tuple(INV_OPEN_SEC + 60 * i for i in range(9))
+TIMES = tuple(15 + 190 * i for i in range(8)) + (INV_OPEN_SEC - 300,) + tuple(INV_OPEN_SEC + 200 * i for i in range(9))
 FALL, RISE = 4, 7                   # «orqadagi soya» (yiqilish) va «yiqilganlar turdi» boblari (0 dan)
 CALL, SHUT = 8, 9                   # «oxirgi chaqiriq» va «chegara yopildi»
 FOG = 15                            # shu bobdan boshlab tarozi yashirinadi: kim yutayotgani ko'rinmaydi
@@ -343,7 +343,7 @@ async def load(iid) -> dict:
 @db.whole
 async def forget(iid):
     """Bosqin bekor qilindi: hikoyasi va yashirin natijasi ham o'chadi."""
-    for key in ("saga", "saga_out"):
+    for key in ("saga", "saga_out", "front"):
         if json.loads(await db.get_setting(key) or "{}").get("id") == iid:
             await db.set_setting(key, "")
     await book.forget(iid)
@@ -356,11 +356,11 @@ async def outcome(iid):
 
 
 @db.whole
-async def keep(iid, win, st, ours, foes, face="", down=None) -> dict:
+async def keep(iid, win, st, ours, foes, face="", down=None, slay=()) -> dict:
     """Natijani yashirin saqlaydi: kim yiqilgani, qolgan jon, skillar va jang borishi. down — {to'da: jang oxirida nechta odami halok bo'ladi}."""
     hp = lambda u: round(max(0.0, u["hp"]), 1)
     o = {"id": iid, "win": win, "trace": [[round(x, 1) for x in t] for t in st["trace"]], "skills": [[i, h["key"]] for i, h in st["skills"]], "tricks": [[i, h["key"], iq, k] for i, h, iq, k in st["tricks"]],
-         "ours": {str(u["id"]): hp(u) for u in ours if not u.get("hero")}, "heads": {str(u["hero"]["id"]): hp(u) for u in ours if u.get("hero")}, "foes": [hp(u) for u in foes], "boss": boss_kills(foes), "face": face, "down": {str(u): n for u, n in (down or {}).items()}}
+         "ours": {str(u["id"]): hp(u) for u in ours if not u.get("hero")}, "heads": {str(u["hero"]["id"]): hp(u) for u in ours if u.get("hero")}, "foes": [hp(u) for u in foes], "boss": boss_kills(foes), "face": face, "slay": [[u["hero"]["id"], u["hero"]["key"], u["hero"]["user_id"]] for u in slay], "down": {str(u): n for u, n in (down or {}).items()}}
     await db.set_setting("saga_out", json.dumps(o))
     return o
 

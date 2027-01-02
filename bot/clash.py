@@ -10,7 +10,7 @@ import time
 
 from aiogram.exceptions import TelegramBadRequest, TelegramNetworkError, TelegramRetryAfter
 
-from . import db, game, heroes, invasion, msg, saga
+from . import db, front, game, heroes, invasion, msg, saga
 from .chats import CHATS
 from .battle import matchup, side_power
 from .data import BARRICADE, KIS_BLUFF
@@ -117,7 +117,7 @@ async def border(iid, end):
     shut = invasion.shut_at(inv) <= game.now()
     out = await saga.outcome(iid) if shut else None
     return {"inv": inv, "end": end, "names": [f"{game.esc(inv['don'])} ({game.esc(inv['city'])})", "Tokio"],
-            "shut": shut, "face": face, "saga": (await saga.load(iid))["log"], "sizes": [len(invasion.men(foe)), len(ours)], "heroes": ("vaqti tugab, ketdi" if await invasion.left(inv) else invasion.hero_names(invasion.opts_of(inv)["heroes"]), heroes.flock([*leads.values(), *extra.values()])), "gangs": {u: (who[u]["gang"], len(by[u])) for u in rank}, "guards": 0, "down": saga.fallen(out, game.now() - inv["arrive_at"])}
+            "shut": shut, "face": face, "saga": (await saga.load(iid))["log"], "sizes": [len(invasion.men(foe)), len(ours)], "heroes": ("vaqti tugab, ketdi" if await invasion.left(inv) else invasion.hero_names(invasion.opts_of(inv)["heroes"]), heroes.flock([*leads.values(), *extra.values()])), "gangs": {u: (who[u]["gang"], len(by[u])) for u in rank}, "guards": 0, "heads": [*leads.items(), *extra.items()], "front": await front.load(iid), "down": saga.fallen(out, game.now() - inv["arrive_at"])}
 
 
 def render_border(s, f, uid) -> str:
@@ -132,11 +132,13 @@ def render_border(s, f, uid) -> str:
     if s["gangs"]:
         lines += ["", "🎖 <b>Eng katta kuch</b>"] + [f"{i}. {game.esc(g)} — {game.num(n)} kishi" + (f", {game.num(down[u])} tasi yiqildi" if down.get(u) and not dust else "") for i, (u, (g, n)) in enumerate(list(s["gangs"].items())[:3], 1)]
     if uid in s["gangs"]:
+        if str(uid) in s["front"]["at"]:
+            lines.append(f"📍 Joyingiz: <b>{front.place(s['front']['at'][str(uid)])}</b>")
         n, k = s["gangs"][uid][1], down.get(uid, 0)
         lines.append(f"👤 Sizdan: <b>{game.num(n)} kishi</b>" + ("" if not s["shut"] else ", chang ichida ko'rinmay qoldi" if dust else f": {game.num(n - k)} tasi oyoqda, {game.num(k)} tasi yiqildi" if k else ", hammasi oyoqda"))
-    if f["news"] and not s["shut"]:
-        lines += [""] + [x for x, _ in f["news"][-3:]]
-    for i, title, text in s["saga"]:
+    if live := front.lines(s["front"]):
+        lines += ["", "📡 <b>Jonli lavhalar</b>"] + live
+    for i, title, text in s["saga"][-1:]:
         lines += ["", f"📖 <b>{i}-bob. {title}</b>", text]
     if s["shut"]:
         return "\n".join(lines + ["", "🔒 Chegara yopildi. Natija jang tugagach ma'lum bo'ladi."])

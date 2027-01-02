@@ -200,6 +200,7 @@ async def reset(days=SEASON_DAYS, plan=None) -> tuple:
     await db.run("DELETE FROM keep WHERE kind IN ('race','scene')")
     await db.set_setting("saga", "")            # bosqin raqamlari boshidan boshlanadi: eski hikoya yangisiga aralashmasin
     await db.set_setting("saga_out", "")
+    await db.set_setting("front", "")
     await bank.wipe()
     await db.after(twist.remember, {})
     await heroes.wipe()

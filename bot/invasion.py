@@ -5,12 +5,12 @@ import logging
 import math
 import random
 
-from . import book, db, game, girls, heroes, kisaki, msg, progress, saga
+from . import book, db, front, game, girls, heroes, kisaki, msg, progress, saga
 from .data import *  # noqa: F401,F403
 from .progress import reward, track
 
 log = logging.getLogger(__name__)
-OPTS = {"bike": "", "home": 1, "streets": -1, "loot": 1, "hq": 1, "heroes": (), "zl": INV_HERO_STAT, "zm": "border"} | {k: v[1] for k, v in INV_TUNE.items()}      # streets: -1 — odatdagidek, 0 — tegilmaydi, N — ko'pi bilan N ta ko'chaga hujum
+OPTS = {"bike": "", "home": 1, "streets": -1, "loot": 1, "hq": 1, "heroes": (), "zl": INV_HERO_STAT, "zm": "border", "kill": -1} | {k: v[1] for k, v in INV_TUNE.items()}      # streets: -1 — odatdagidek, 0 — tegilmaydi, N — ko'pi bilan N ta ko'chaga hujum
 UNSURE = "🌫 Kim yutishini hech kim bilmaydi: buni faqat jang ko'rsatadi. Har bir odam hal qilishi mumkin!"
 esc, money, now, num = game.esc, game.money, game.now, game.num
 
@@ -161,6 +161,12 @@ async def next_zm() -> str:
     return zm if zm in INV_PACTS else "border"
 
 
+async def next_kill() -> int:
+    """Admin tanlagan: Zankuro nechta personajni o'ldirsin (-1 — odatdagi qoida)."""
+    k = json.loads(await db.get_setting("inv_draft") or "{}").get("kill", -1)
+    return k if k in ZAN_SLAY else -1
+
+
 async def left(inv) -> bool:
     """Vaqti cheklangan uchlik jangni tashlab ketdimi (hikoyada aytilgan bo'lsa)."""
     if pact(inv) != "time" or not inv["fight"]:
@@ -267,6 +273,9 @@ async def spawn(bot, hours=3, level="2", plan=None):
     who = crew["who"] if crew else plan.get("who", -1)
     city, don = INVADERS[who] if 0 <= who < len(INVADERS) else random.choice(INVADERS)
     o = {k: plan.get(k, v) for k, v in OPTS.items()} | {"heroes": list(crew["keys"] if crew else INV_TRIO) if plan.get("heroes", -1) else [], "zl": plan.get("zl") or await next_zl(), "zm": plan.get("zm") or await next_zm()}
+    o["kill"] = plan["kill"] if "kill" in plan else await next_kill()
+    if await next_kill() != -1:         # tanlov faqat bitta bosqinga: keyingisi odatdagi qoida bilan keladi
+        await db.set_setting("inv_draft", json.dumps(json.loads(await db.get_setting("inv_draft")) | {"kill": -1}))
     ts = now()
     iid = await db.run("INSERT INTO invasion(city, don, units, power, created, arrive_at, warned, opts) VALUES(?,?,?,?,?,?,?,?)",
                        city, don, json.dumps(c), foe_power(c, o["bike"], o["heroes"], o["zl"], might(o)), ts, ts + int(hours * 3600), 2 if hours <= 0.25 else 0, json.dumps(o))
@@ -291,6 +300,8 @@ async def change(bot, d):
         return None
     was = opts_of(inv)
     o = was | {k: d[k] for k in OPTS if k in d and k != "heroes"}
+    if o["kill"] < 0:           # tanlanmagan: avvalgisi qoladi
+        o["kill"] = was["kill"]
     await db.run("UPDATE invasion SET units=?, opts=?, power=? WHERE id=?", json.dumps(c), json.dumps(o), foe_power(c, o["bike"], o["heroes"], o["zl"], might(o)), inv["id"])
     inv = await current()
     with msg.about(inv["id"]):
@@ -513,14 +524,27 @@ def wound(foes):
             u["hp"] = u["max"] * u.pop("left", 1)
 
 
-def faced(ours, foes, face="", zl=0) -> list:
+def marked(inv, ours, foes, face="") -> list:
+    """Zankuro o'ldiradigan personajlar: avval jangda yiqilganlar, yetmasa eng holdan toyganlari. Ko'pi bilan chegaradagi personajlarning yarmi.
+    Juftlik uni band qilgan bo'lsa (face), boshqalarga yetolmaydi."""
+    n = opts_of(inv)["kill"]
+    here = [u for u in ours if u.get("hero") and u["hero"]["user_id"] not in db.BOSS]
+    if n <= 0 or face in ("hold", "beat") or not any(u.get("hero") and u["hero"]["key"] == INV_TRIO[0] for u in foes):
+        return []
+    out = sorted(here, key=lambda u: max(0, u["hp"]) / u["max"] * u.get("left", 1))[:min(n, math.ceil(len(here) / 2))]
+    for u in out:
+        u["hp"] = 0
+    return out
+
+
+def faced(ours, foes, face="", zl=0, slain=()) -> list:
     """Personajlarimizdan qaysi biri Zankuro bilan urishgani belgilanadi: u erkin bo'lsa — hammasi, juftlik band qilgan bo'lsa — faqat juftlik.
     1 — yiqilsa yara oladi, 2 — Zankuro ZAN_MONSTER dan kuchli: yiqilsa halok bo'ladi. zl — juftlik band qilgan (safda ko'rinmaydigan) sardorning kuchi."""
     boss = next((u["hero"] for u in foes if u.get("hero") and u["hero"]["key"] == INV_TRIO[0]), None)
     mark = 2 if zan_level(boss["atk"] if boss else zl) > ZAN_MONSTER else 1
     for u in ours:
         if u.get("hero") and (boss or face == "hold" and u["hero"]["key"] in ZAN_RIVALS):
-            u["zan"] = mark
+            u["zan"] = 2 if u["hero"].get("id") in slain else mark
     return ours
 
 
@@ -538,7 +562,8 @@ async def decide(inv):
         return None
     side, st = await game.run_battle(foe_u, our_u)
     wound(foe_u)
-    return await saga.keep(inv["id"], side == "def", st, our_u, foe_u, face, collections.Counter(u["owner"] for u in border_dead(our_u, opts_of(inv)["dead"] / 100)))
+    slain = marked(inv, our_u, foe_u, face)
+    return await saga.keep(inv["id"], side == "def", st, our_u, foe_u, face, collections.Counter(u["owner"] for u in border_dead(our_u, opts_of(inv)["dead"] / 100)), slain)
 
 
 @db.tagged("inv")
@@ -549,11 +574,14 @@ async def battle(bot, inv, rec):
         face = await rivals(inv)
     ours, owners, our_u, leads, foe_u = await muster(inv, face)
     st, win = None, False
+    slain = set()
     if our_u and ready:
         win, st = saga.replay(ready, our_u, foe_u)
+        slain = {x[0] for x in ready.get("slay", ())}
     elif our_u:
         side, st = await game.run_battle(foe_u, our_u)
         wound(foe_u)
+        slain = {u["hero"]["id"] for u in marked(inv, our_u, foe_u, face)}
         win = side == "def"
     await db.set_setting("saga_out", "")
     from . import clash
@@ -563,7 +591,7 @@ async def battle(bot, inv, rec):
     for u in mates:                 # yiqilgani dam oladi: bosqin bekor qilinsa, darrov tuzaladi va postiga qaytadi
         if u["hp"] <= 0:
             rec["heroes"].append([u["hero"]["id"], u["hero"]["territory_id"], 0])
-    hurt = await heroes.after_battle(faced(our_u, foe_u, face, opts_of(inv)["zl"]), rec)
+    hurt = await heroes.after_battle(faced(our_u, foe_u, face, opts_of(inv)["zl"], slain), rec)
     gone = len(rec["slain"])
     if win:
         await back_to_post("invasion_id=?", inv["id"])
@@ -955,6 +983,7 @@ async def step(bot):
                 await clash_start(bot, inv)
             else:
                 await db.each("bosqin hikoyasi", [inv], lambda r: saga.tick(bot, r), saga.skip)
+                await db.each("jang jurnali", [inv], lambda r: front.tick(bot, r), front.skip)
         else:
             await remind(bot, inv)
 

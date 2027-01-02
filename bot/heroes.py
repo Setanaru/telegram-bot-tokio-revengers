@@ -265,7 +265,7 @@ async def after_battle(units, rec=None) -> dict:
             await db.run("UPDATE heroes SET status='rest', territory_id=NULL, attack_id=NULL, until=? WHERE id=?",
                          game.now() + HERO_REST_H * 3600, h["id"])
             line = f"🤕 {name(h)} yaralandi: {HERO_REST_H} soat dam oladi."
-            if u.get("zan") and ZAN_KILL and h["user_id"] not in db.BOSS:
+            if u.get("zan") and (ZAN_KILL or u["zan"] > 1) and h["user_id"] not in db.BOSS:
                 if u["zan"] > 1 or h["zan"] + 1 >= ZAN_KILL:
                     row = await slay(h)
                     if rec is not None:

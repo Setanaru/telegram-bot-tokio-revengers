@@ -6,7 +6,7 @@ from aiogram import F, Router
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 
-from .. import book, db, don, game, heroes, invasion, progress, raiders, season
+from .. import book, db, don, front, game, heroes, invasion, progress, raiders, season
 from .. import msg as msg_
 from ..data import *  # noqa: F401,F403
 from ..progress import day_key
@@ -377,8 +377,9 @@ async def cb_invasion(cb: CallbackQuery, player, step=None):
              f"G'alabada o'lja bo'linadi: 80% yuborgan kuchga qarab, 20% teng. "
              "☠️ Chegarada kasalxona yo'q: yiqilgan odam halok bo'ladi va qaytmaydi! "
              f"Yutsak ham chegaradagilarning kamida {invasion.opts_of(inv)['dead']}% i halok bo'ladi, ko'p kuch yuborgan to'da ko'proq foizini yo'qotadi.", invasion.threat(invasion.opts_of(inv))]
+    journal = [[("🗺 Jang xaritasi va jurnali", "invj:0")]] if inv["fight"] else []
     if invasion.shut_at(inv) <= game.now():
-        await show(cb, "\n".join(lines), [[("🔄 Yangilash", f"inv:{step}"), BACK]])
+        await show(cb, "\n".join(lines), [*journal, [("🔄 Yangilash", f"inv:{step}"), BACK]])
         return
     rows = [[(("✅ " if s == step else "") + f"{s} tadan", f"inv:{s}") for s in STEPS]]
     for u in UNIT_ORDER:
@@ -391,7 +392,18 @@ async def cb_invasion(cb: CallbackQuery, player, step=None):
         rows.append([(f"🛡 Qo'riqchilardan yuborish ({guards})", "ibg")])
     if await heroes.border_free(uid, hs):
         rows.append([("🦸 Personaj yuborish", "ibh")])
-    await show(cb, "\n".join(lines), rows + [[("🔄 Yangilash", f"inv:{step}"), BACK]])
+    await show(cb, "\n".join(lines), rows + journal + [[("🔄 Yangilash", f"inv:{step}"), BACK]])
+
+
+@router.callback_query(F.data.regexp(r"^invj:[0-9]{1,2}$"))
+async def cb_journal(cb: CallbackQuery):
+    inv, back = await invasion.current(), int(cb.data[5:])
+    if not inv or not inv["fight"]:
+        await alert(cb, "Hozir chegarada jang yo'q.")
+        return
+    text, more = await front.page(inv, back)
+    rows = [([("⬅️ Oldingilari", f"invj:{back + 1}")] if more else []) + ([("Yangilari ➡️", f"invj:{back - 1}")] if back else [])]
+    await show(cb, text, [r for r in rows if r] + [[("🔄 Yangilash", "invj:0"), ("🚧 Chegara", "inv")]])
 
 
 @router.callback_query(F.data.startswith("ib:"))

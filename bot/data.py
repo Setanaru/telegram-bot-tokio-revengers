@@ -344,8 +344,8 @@ TRIBUTE_HOUR = 12                 # Toshkent vaqti bilan soat
 # --- Bosqin (boshqa shahar Doni Tokioga bostirib keladi) ------------------
 INVADERS = [("Kioto", "Don Murasame"), ("Osaka", "Don Gorohachi"), ("Nagoya", "Don Takeshiro"), ("Sapporo", "Don Yukimaru"),
             ("Fukuoka", "Don Hayabusa"), ("Yokohama", "Don Isonami"), ("Kobe", "Don Kagetora"), ("Xirosima", "Don Homura")]
-INV_FIGHT_SEC = 1200              # chegaradagi jang shuncha davom etadi (📖 saga.py hikoyasi bilan)
-INV_OPEN_SEC = 660                # shundan birinchi shuncha soniyasida odam yuborsa bo'ladi, keyin chegara yopilib, hal qiluvchi jang boshlanadi
+INV_FIGHT_SEC = 3600              # chegaradagi jang shuncha davom etadi (📖 saga.py hikoyasi bilan)
+INV_OPEN_SEC = 1800               # shundan birinchi shuncha soniyasida odam yuborsa bo'ladi, keyin chegara yopilib, hal qiluvchi jang boshlanadi
 # dushman odamlarining kuchi = faol to'dalar kuchining ulushi (uchlikdan tashqari, qiyinlik 130% da yana × 1.3). Haqiqiy qatnashuvga moslangan: 76 ta to'da odamining yarmini
 # yuborsa, o'rtachada shahar taxminan teng urishadi; ko'proq yuborilsa yutadi
 INV_LEVELS = {"1": ("🟢 Oson", 0.10), "2": ("🟡 O'rtacha", 0.14), "3": ("🔴 Og'ir", 0.19)}
@@ -759,6 +759,7 @@ HERO_FOOD = 500                          # 0% dan 100% gacha to'ydirish; 100% da
 HERO_MIN_FOOD = 35                       # qorni shu foizdan kam bo'lsa, hujum va himoyaga yaramaydi
 HERO_REST_H = 4                          # yiqilgan personaj shuncha soat dam oladi
 ZAN_KILL = 3                             # Zankuro bilan jangda shuncha marta yiqilgan personaj halok bo'ladi (0 — o'lmaydi). Yarasi mavsum oxirigacha tuzalmaydi
+ZAN_SLAY = (-1, 0, 1, 2, 3, 5)           # admin tanlovi: Zankuro bosqinda nechta personajni o'ldirsin (-1 — odatdagi qoida, chegaradagi personajlarning yarmidan oshmaydi)
 ZAN_MONSTER = 40                         # Zankuroning darajasi shundan yuqori bo'lsa, yiqilgan personaj bir zarbada halok bo'ladi
 # --- mavsum ssenariysi (nights.py): urush kunora, orasidagi kechalarda voqea. Vaqtlar Toshkent bo'yicha
 WAR_ALT = ("2026-12-30", 20 * 60, 120)        # birinchi urush kuni, kun boshidan daqiqa, davomiyligi; keyin har ikkinchi kun

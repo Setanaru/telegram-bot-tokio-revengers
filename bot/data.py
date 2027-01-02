@@ -405,10 +405,25 @@ KIS_MASKS = ("Qora Niqob", "Tungi Qarg'alar", "Kumush Ilon", "Qizil Chayon", "Ku
 KIS_TRIES = 3                     # Don shuncha urushda turib bersa, Kisaki qochadi
 KIS_BETRAY_MIN = 10               # yangi Don taxtda shuncha o'tiradi
 KIS_TURN = 0.25                   # xiyonatda har sherikning o'z odamlaridan shuncha qismi Kisaki tomonga o'tib, chorrahani qo'riqlaydi
-# bir martalik: 2027-01-01 00:00 dan 20:00 gacha (Toshkent) taxtdagi Kisakiga har soat boshida shuncha odam qo'shiladi (20 marta, jami 200)
-KIS_MORE_AT, KIS_MORE_HOURS, KIS_MORE = 1798743600, 20, {"kaltakchi": 6, "mopedchi": 4}
-# bir martalik: 2027-01-01 14:00–18:00 taxtdagi Kisaki o'rtancha sardorlarni aldaydi, 22:00 gacha hammasi tugaydi (pawns.py)
-PAWN_AT, PAWN_CLOSE, PAWN_END = 1798794000, 1798808400, 1798822800
+# rejalari (schemes.py)
+KIS_POWER = 1.0                   # sheriklarga beradigan va taxtga yig'adigan odamlari soni shuncha barobar (🎛 Qoidalar → Qiyinlik)
+KIS_DAYS = (0, 1, 2, 3)           # haftalik hikoya shu kunlardan birida boshlanadi (0 — dushanba): taxt uchun kurash ham, uni qaytarib olish ham shu haftaga sig'adi
+KIS_EDGE, KIS_HOPE = 1.3, 0.9     # taxtga himoyadan shuncha barobar kuchli guruh boradi; hammasi birga ham shunga yetmasa, taxtga tegmaydi
+KIS_STREET_EDGE, KIS_WALL = 1.25, 1.5       # ko'chaga shuncha barobar ustun guruh yuboriladi; to'siqning bitta HP si qancha kuchga teng
+KIS_SHARES = (0.15, 0.25, 0.35, 0.5, 0.65, 0.8, 1)       # bitta vazifaga sherikning uydagi odamidan qancha ulushi boradi
+KIS_FEINT, KIS_FEINT_MIN = 0.15, 6       # aldoq ko'chaga boradigan ulush; taxtga zarba undan shuncha daqiqa keyin: Don odamini o'sha yerga jo'natib ulgursin
+KIS_STRIKE_MIN = 45               # zarba urush tugashiga kamida shuncha daqiqa qolganda boshlanadi
+KIS_AGAIN_MIN, KIS_AGAIN_PREP, KIS_AGAIN = 22, 2, 1.0      # ikkinchi zarba: kamida shuncha daqiqa qolsa; tayyorgarligi; har sherikka ko'pi bilan qo'shimcha odam (bergan odamining ulushi)
+KIS_EXTRA = 0.5                   # taxtga kuch yetmasa, zarba oldidan har sherikka bergan odamining shuncha ulushigacha qo'shadi (har urinishda chegara shuncha oshadi)
+KIS_BRIBES, KIS_BRIBE_H, KIS_BRIBE = 2, 3, (1500, 5000)      # nechta ittifoqdoshga pora; yarmi — uning shuncha soatlik daromadi, lekin shu oraliqda
+KIS_BRIBE_MIN, KIS_LOYAL_XP = 5, 30       # pora olgan sardor urush boshidan shuncha daqiqada Donning hududidan yigitlarini qaytaradi; poraxo'rni Donga aytganga obro'
+KIS_BAITS, KIS_TIES = 2, 3        # Donning nechta ko'chasiga aldamchi bezorilar chiqadi; nechta ittifoqdoshi band qilinadi
+KIS_RAID, KIS_RAID_EDGE = (12, 120), 1.25     # bitta guruhda necha kishi; qo'riqchilardan shuncha barobar kuchli
+KIS_WEAK, KIS_AWAY, KIS_ASLEEP_MIN = 0.7, 0.5, 15     # qulay payt: taxt himoyasi shunchasiga tushdi, Don odamining shunchasi uyida yo'q yoki Don shuncha daqiqa kirmadi
+KIS_BACK, KIS_BACK_MAX = 0.3, 6          # taxtdagi Kisakining qasosi: hujumchi yuborgan kuchning shuncha qismi uning ko'chasiga boradi; bir urushda ko'pi bilan
+KIS_ADD = {"kaltakchi": 0.6, "mopedchi": 0.4}         # admin taxtdagi Kisakiga qo'shadigan odam qaysi turdan
+# taxtdagi Kisakining hiylasi (pawns.py): urush kuni o'rtancha sardorlarni aldaydi. Takliflar urushdan necha soat oldin boshlanadi va yopiladi, hammasi urush boshidan necha soatda tugaydi
+PAWN_LEAD_H, PAWN_STOP_H, PAWN_END_H = 6, 2, 2
 PAWN_OFFERS, PAWN_MOST = 10, 5    # nechta odamga yozadi va ko'pi bilan nechtasi kiradi
 PAWN_LAST_MIN = 30                # oxirgi taklif yopilishdan shuncha oldin boradi
 PAWN_ACTIVE_H = 24                # shuncha soat ichida kirganlar orasidan

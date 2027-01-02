@@ -209,8 +209,19 @@ async def bosqin(m):
 
 
 async def kis(m):
-    return {"go": ("🐍 Kisaki hozir ish boshlasin", "Nomzodlarga bugunoq taklif yuboradi."), "fast": ("🐍 Kisaki rejasi tezlashsin", "Keyingi qadam kutilmasdan bajariladi."),
-            "hit": ("🐍 Kisaki hozir zarba bersin", ""), "now": ("🐍 Kisaki hozir hujum qilsin", ""), "stop": ("🐍 Kisakining hamma rejasi to'xtatilsin", "Bitimlar yopiladi.")}.get(m[1])
+    act, n = m[1], m[2] or ""
+    if act == "run":
+        from . import kisaki, schemes
+        steps = ((await kisaki.state() or {}).get("scheme") or {}).get("steps", ())
+        return (f"🐍 Qadam hozir bajarilsin: {schemes.STEPS[steps[int(n)]['k']][0]}", schemes.STEPS[steps[int(n)]["k"]][1]) if n and int(n) < len(steps) else None
+    if act == "wr":
+        p = await game.get_player(int(n or 0))
+        return (f"📨 Kisaki <b>{game.esc(p['gang'])}</b>ga hozir taklif yuborsin", "") if p else None
+    return {"go": ("🐍 Kisaki hozir ish boshlasin", "Nomzodlarga bugunoq taklif yuboradi."), "fast": ("⏩ Yig'ish tugatilsin", "Javobsiz takliflar yopiladi, rozi bo'lganlarga qolgan hamma odam va pul birdan beriladi."),
+            "hit": ("⚔️ Zarba hozir boshlansin", f"Rejadagi vaqt kutilmaydi. Sheriklarga tayyorgarlik xabari boradi, {KIS_PREP_MIN} daqiqadan keyin hujum."), "now": ("🎭 Kisaki hozir xiyonat qilsin", "Taxtni yangi Dondan tortib oladi."),
+            "stop": ("🛑 Kisaki hikoyasi to'xtatilsin", "Bergan odamlari to'dalardan ketadi, pul qoladi. Kisaki taxtda bo'lsa, taxtga eng kuchli faol sardor o'tiradi."),
+            "pawn0": ("♟ Yolg'on va'da hiylasi to'xtatilsin", "Aldanganlardan Kisaki odamlari va mototsikllari qaytarib olinadi, o'z odamlari o'zida qoladi."),
+            "add": (f"➕ Har bir sherikka {n} kishi berilsin", "Sheriklar biladi, boshqalar bilmaydi."), "tha": (f"➕ Taxtdagi Kisakiga {n} kishi qo'shilsin", "O'yinchilarga aytilmaydi.")}.get(act)
 
 
 def const(what, note=""):
@@ -238,7 +249,7 @@ ACTS = [(re.compile(rx), say, ask, back) for rx, say, ask, back in (
     (r"adm_tn:z", const("🎛 Hamma qoidalar asl holatiga qaytarilsin", "Qiyinlik ham, o'zgartirilgan narx va limitlar ham."), 1, "adm_tn"),
     (r"adm_maint", maint, 1, "adm_g:set"), (r"adm_unsub:(\w+)", lambda m: const("📢 " + ("Kanal" if m[1] == "channel" else "Guruh") + " uzilsin", "Obuna so'ralmaydi, yangiliklar u yerga chiqmay qo'yadi.")(m), 1, "adm_subs"),
     (r"rt:k:(\w+)", close, 1, "rt:l"), (r"adm_don", const("🎩 Yangi Don hozir aniqlansin", "Taxtga eng kuchli faol sardor o'tiradi."), 1, "adm_g:ev"),
-    (r"adm_kis:(go|fast|hit|now|stop)", kis, 1, "adm_kis"), (r"adm_al:x:(\d+)", lambda m: const("🤝 Ittifoq tarqatilsin", "Hamma kapitanlar mustaqil sardor bo'ladi, yordamdagi odamlar uyiga qaytadi.")(m), 1, "adm_al"),
+    (r"adm_kis:(go|fast|hit|now|stop|pawn0|run|wr|add|tha)(?::(\d+))?", kis, 1, "adm_kis"), (r"adm_al:x:(\d+)", lambda m: const("🤝 Ittifoq tarqatilsin", "Hamma kapitanlar mustaqil sardor bo'ladi, yordamdagi odamlar uyiga qaytadi.")(m), 1, "adm_al"),
 )]
 
 

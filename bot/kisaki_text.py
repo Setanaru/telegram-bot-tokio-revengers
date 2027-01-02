@@ -129,6 +129,51 @@ FACES = {
 
 # Zarba usullari (faqat admin ko'radi)
 WAYS = {
-    "birdan": "hamma ko'chasiga bir vaqtda, keyin taxtga",
-    "aldov": "ko'chalariga ikki to'lqinda, keyin taxtga",
-    "taxt": "birinchi zarba to'g'ri taxtga"}
+    "birdan": "ko'chalariga bir vaqtda, keyin hamma birga taxtga",
+    "aldov": "ko'chalariga ikki to'lqinda, keyin hamma birga taxtga",
+    "taxt": "hamma birga darhol taxtga, ortgan kuch ko'chalariga",
+    "tuzoq": "avval xatda aytilgan ko'chaga shovqin bilan, Don u yerga qaraganda hamma birga taxtga"}
+
+# ------------------------------------------------------------------ rejalardagi notanish raqam (schemes.py). Birovning nomi aytilmaydi.
+ANON = "📵 <b>Notanish raqam</b>"
+LETTERS = (         # Donga yolg'on xat: {street} — shovqinli zarba boradigan ko'cha
+    "— Sizni tanimayman, lekin bir marta meni politsiyadan qutqargansiz. Qarzim bor.\n\nBugun <b>{street}</b>ga hujum bo'ladi. Ko'pchilik bo'lib kelishadi, <b>odamni o'sha yerga yig'ing</b>. Bu raqamga javob yozmang.",
+    "— Garajda gap eshitib qoldim: «Hammasi <b>{street}</b>dan boshlanadi». Yuzini ko'rmadim, faqat etiklarini ko'rdim. O'n juftdan ko'p edi.\n\nMen aytmadim, siz eshitmadingiz. Lekin u yerga <b>qo'riqchi qo'ying</b>.",
+    "— Ukam ularga qo'shilib qolgan. Bugun <b>{street}</b>ga borishadi. U yerda <b>kuchli kutib oling</b>, qo'rqib uyga qaytsin.\n\nFaqat uni qattiq urmang. Ko'k shapkada bo'ladi.")
+CALMS = (           # Donni tinchlantirish: zarba oxirgi soatda
+    "— Xotirjam bo'ling. Sizga qarshi yig'ilganlar pul talashib urishib qolibdi, yarmi uyiga ketdi. <b>Bugun hech kim kelmaydi.</b>\n\nYigitlarga dam bering, ertaga kerak bo'ladi.",
+    "— Ularning sardori oyog'ini sindiribdi. Mototsikldan emas, zinadan yiqilib. <b>Bugungi hujum bekor.</b>\n\nChoyingizni bemalol iching.",
+    "— Bugun hamma mayda ko'chalar bilan band, taxt hech kimning esida yo'q. <b>Odamni chorrahada bekor turg'azmang</b>, ish topib bering.")
+BRIBES = (          # Donning ittifoqdoshiga: {half} — yarmi
+    "— <b>{gang}</b>, bitta savol: qo'mondoningizdan oxirgi marta qachon rahmat eshitgansiz?\n\nBugungi urushda uning hududlarida <b>yigitlaringiz turmasin</b>. Evaziga hozir <b>{half}</b>, urushdan keyin yana <b>{half}</b>.\n\nHech narsa qilmaslik uchun bundan ko'p to'lashmaydi.",
+    "— <b>{gang}</b>, bugun kechqurun yigitlaringizni kinoga olib boring. Uzun kino, ikki soatlik.\n\nYa'ni urush paytida qo'mondoningiz hududlarida <b>birorta odamingiz bo'lmasin</b>. Chipta puli mendan: hozir <b>{half}</b>, urushdan keyin yana <b>{half}</b>.")
+BRIBE_BTN = (("🤐 Kelishdik", "kb:yes"), ("✋ Kerak emas", "kb:no"), ("📣 Qo'mondonga aytaman", "kb:tell"))
+BRIBE_SAY = {
+    "yes": "— Aqlli tanlov. Birinchi yarmi sizda: <b>+{half}</b>.\n\nUrush boshlangach {min} daqiqa ichida uning hududlaridan yigitlaringizni qaytaring. Oxirigacha u yerda <b>birortasi ham ko'rinmasa</b>, ikkinchi yarmi ham keladi.",
+    "no": "— Tushunarli. Bu suhbat bo'lmagan.",
+    "tell": "<i>Raqam o'chib qoldi.</i>\n\n🎖 Qo'mondoningiz hammasini bildi. Sodiqlik uchun <b>+{xp} obro'</b>.",
+    "broke": "— Yigitlaringiz baribir qo'mondoningiz yonida ekan. Ikkinchi yarmini unuting. <b>Men esa bu kunni unutmayman.</b>",
+    "paid": "— Va'da — va'da. Mana ikkinchi yarmi: <b>+{half}</b>. Kino yoqdimi?",
+    "gone": "📵 <i>Bu raqam endi mavjud emas.</i>"}
+LOYAL = ("🎖 <b>{gang} sizga sodiq qoldi!</b>\n\nNotanish raqam unga pul taklif qilib, bugungi urushda sizga yordam bermaslikni so'rabdi. U esa hammasini sizga aytdi.\n\n"
+         "⚠️ Demak, bugun kimdir sizga qarshi tayyorlanyapti. {street}ga odam qo'ying!")
+AGAIN = ("— Birinchisi shunchaki sinov edi. U g'alabani nishonlayotganda <b>yana uramiz</b>. Yigitlaringni uydan chiqarma, hozir yozaman.",
+         "Birinchi urinish kutilganidek bo'lmadi, lekin hali vaqt bor. <b>Yana bir marta</b> chiqamiz: odamlaringizni uyda saqlang, hozir yozaman.")       # siz — ikkinchisi
+
+# ------------------------------------------------------------------ taxtdagi Kisakining aldovi (pawns.py): lie — va'dasi, offer — taklif, why — «nega men?», end — fosh bo'lganda
+LIES = (
+    {"lie": "Bugun seni Don qilaman",
+     "offer": "— <b>{gang}</b>, seni anchadan beri kuzataman. Kuchlilar seni ko'rmaydi. Men ko'raman.\n\nBugun senga <b>Don unvonini</b> beraman. Seni qo'llab turaman, odam va mototsikl beraman. Evaziga dushmanlarimni yo'q qilasan. Keyin <b>Shibuya chorrahasi seniki</b>.",
+     "why": "— Kuchlilarga Donlik bersam, ertaga menga qarshi chiqadi. Sen esa kim ko'targanini unutmaysan.\n\nShibuyada o'tirish menga zerikarli. Menga taxt emas, taxtda <b>o'z odamim</b> kerak. Xo'sh?",
+     "yes": "— To'g'ri tanlading, <b>bo'lajak Don</b>.",
+     "end": "— Sen rostdan ham Don bo'laman deb o'yladingmi? <b>Don bitta bo'ladi.</b> Dushmanlarimni urib berding, endi ular <b>seni</b> qidiradi. Rahmat."},
+    {"lie": "Taxtni senga qoldiraman",
+     "offer": "— <b>{gang}</b>, men charchadim. Taxt baland, lekin u yerda gaplashadigan odam yo'q ekan. Ketmoqchiman.\n\nBo'sh qoldirsam, kuchlilar talashadi. Shuning uchun <b>senga qoldiraman</b>. Hozircha odam va mototsikl olib tur. Ketishimdan oldin eski hisoblarimni yopib bersang, kalit seniki.",
+     "why": "— Chunki sen hali hech kimni sotmagansan. Bu shaharda bunaqasi kam qoldi.\n\nKuchlilardan birini tanlasam, qolgani bir kunda yeb qo'yadi. Sendan esa <b>hech kim shubhalanmaydi</b>. Olasanmi?",
+     "yes": "— Bilardim. Kalitni hozircha o'zimda olib turaman, <b>merosxo'r</b>.",
+     "end": "— Merosxo'r deganimga ishondingmi? <b>Men ketmayman.</b> Eski hisoblarimni yopib berding, endi ular sening hisobing. Kalit esa umuman yo'q edi."},
+    {"lie": "Taxtni teng bo'lamiz",
+     "offer": "— <b>{gang}</b>, ochiq gaplashaman: bugun chorrahamga kelishadi. Yolg'iz ham turaman, lekin menga orqadan uradigan qo'l kerak.\n\nShartim chiroyli: <b>taxt teng ikkiga</b>, daromad ham. Senga odam va mototsikl beraman. Sen men aytgan ko'chalarga kirasan, xolos.",
+     "why": "— Hisob oddiy: kuchlilar hammasini so'raydi, kuchsizlar qo'rqadi. Sen o'rtadasan, <b>menga aynan shunaqasi kerak</b>.\n\nYarim taxt ham taxt. O'ylab ko'r, lekin uzoq o'ylama.",
+     "yes": "— Kelishdik, <b>sherik</b>. Yarmi seniki.",
+     "end": "— Teng ikkiga degandim, to'g'rimi? <b>Menga taxt, senga dushmanlar.</b> Aynan teng bo'ldi. Rahmat, sherik."})

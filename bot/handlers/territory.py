@@ -135,10 +135,10 @@ async def terr_view(cb, player, t):
         lines.append(f"\n🚨 <b>{esc(att['gang'])}</b>: {game.attack_state(a, t)}")
     r = await raiders.incoming(t["id"])
     if r:
-        who, ts_ = game.count_str(json.loads(r["units"])), game.now()
-        lines.append(f"\n🥷 <b>Bezorilar ko'changizda yuribdi</b>: {who}!\n⏳ {game.left(max(60, r['hold_until'] - ts_))} ichida haydamasangiz, ko'cha egasiz qoladi" if r["stage"] == "hold"
-                     else f"\n🥷 <b>Bezorilar</b> bilan jang: {who}! ⏱ {game.left(max(0, r['until'] - ts_) + 59)}" if r["stage"] == "clash"
-                     else f"\n😡 <b>Bezorilar</b> kelyapti: {who}! ⏱ {game.left(max(0, r['arrive_at'] - ts_) + 59)}")
+        who, ts_, (icon, name, _) = game.count_str(json.loads(r["units"])), game.now(), raiders.who(r)
+        lines.append(f"\n{icon} <b>{name} ko'changizda yuribdi</b>: {who}!\n⏳ {game.left(max(60, r['hold_until'] - ts_))} ichida haydamasangiz, ko'cha egasiz qoladi" if r["stage"] == "hold"
+                     else f"\n{icon} <b>{name}</b> bilan jang: {who}! ⏱ {game.left(max(0, r['until'] - ts_) + 59)}" if r["stage"] == "clash"
+                     else f"\n{icon if icon != '🥷' else '😡'} <b>{name}</b> kelyapti: {who}! ⏱ {game.left(max(0, r['arrive_at'] - ts_) + 59)}")
     btn = [("🛡 Qo'riqchilar", f"g:{t['id']}")]
     cost = game.less(p, game.upgrade_cost(t))
     if cost:

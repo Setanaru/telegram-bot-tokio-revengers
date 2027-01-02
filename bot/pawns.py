@@ -1,24 +1,33 @@
-"""🐍 Taxtdagi Kisakining ikkinchi hiylasi (bir martalik, 2027-01-01): o'rtancha sardorlarga «seni Don qilaman» deb yozadi.
+"""🐍 Taxtdagi Kisakining hiylasi: u taxtda turgan har urush kuni o'rtancha sardorlarga yolg'on va'da beradi (kisaki_text.LIES, har safar boshqasi).
 
-PAWN_AT–PAWN_CLOSE: takliflar bittadan boradi, rozi bo'lganga vaqtincha odam (members.secret=1) va kuchli mototsikl beriladi.
+Urushdan PAWN_LEAD_H soat oldin takliflar bittadan bora boshlaydi, PAWN_STOP_H soat qolganda yopiladi. Rozi bo'lganga vaqtincha odam (members.secret=1) va kuchli mototsikl beriladi.
 Urushda chorrahaga hujum qilganlarning ko'chalariga orqadan zarba beradi: olingan ko'cha egasiz bo'lib, mahalliy bezorilar qo'riqiga o'tadi (planned). Keyin aldaydi: bergan hamma narsasini olib ketadi, har birining o'z odamlaridan
 KIS_TURN qismini ham og'dirib, taxt himoyasiga qo'shadi. Taxtga o'zi hujum qilgan sherik shu zahoti «sotqin» bo'ladi.
-Holat — settings.kis_pawns: {"stage": offer|war|done, "plan": [taklif vaqtlari], "men": {uid: {"st": offer|in|no|late|out, "at", "bikes", "job", "hits"}}, "foes": {uid: zarbalar}, "aids": [hujumlar]}."""
+Holat — settings.kis_pawns: {"stage": offer|war|done, "war": urush vaqti, "close": takliflar yopilishi, "end": hammasi tugashi, "lie": LIES raqami, "old": oldin aldanganlar,
+"plan": [taklif vaqtlari], "men": {uid: {"st": offer|in|no|late|out, "at", "bikes", "job", "hits"}}, "foes": {uid: zarbalar}, "aids": [hujumlar], "from": urush qachon boshlandi}."""
 import json
 import random
 
-from . import db, game, msg
+from . import db, game, msg, schemes, warplan
 from .data import *  # noqa: F401,F403
+from .kisaki_text import LIES
+from .progress import local
 
 now, esc, num = game.now, game.esc, game.num
 WHO = "🐍 <b>Kisaki</b>"
 GONE = "📵 <i>Bu raqam endi mavjud emas.</i>"
 YES, WHY, NO = ("🤝 Roziman", "kp:yes"), ("❓ Nega aynan men?", "kp:why"), ("✋ Yo'q", "kp:no")
-OFFER = ("{who}\n\n— <b>{gang}</b>, seni anchadan beri kuzataman. Kuchlilar seni ko'rmaydi. Men ko'raman.\n\n"
-         "Bugun senga <b>Don unvonini</b> beraman. Seni qo'llab turaman, odam va mototsikl beraman. Evaziga dushmanlarimni yo'q qilasan. Keyin <b>Shibuya chorrahasi seniki</b>.\n\n"
-         "Bitta shartim bor: <b>meni sotma</b>. Sotsang, seni yo'q qilaman.\n\n<i>Javobni soat 18:00 gacha kutaman.</i>")
-WHY_TEXT = ("{who}\n\n— Kuchlilarga Donlik bersam, ertaga menga qarshi chiqadi. Sen esa kim ko'targanini unutmaysan.\n\n"
-            "Shibuyada o'tirish menga zerikarli. Menga taxt emas, taxtda <b>o'z odamim</b> kerak. Xo'sh?")
+OFFER = "{who}\n\n{offer}\n\nBitta shartim bor: <b>meni sotma</b>. Sotsang, seni yo'q qilaman.\n\n<i>Javobni soat {till} gacha kutaman.</i>"
+
+
+def lie(s) -> dict:
+    return LIES[s.get("lie", 0) % len(LIES)]
+
+
+def fresh(s) -> int:
+    """Keyingi yolg'onning raqami: oldingisi takrorlanmaydi."""
+    return (s.get("lie", 0) + 1) % len(LIES) if s else 0
+
 
 async def state() -> dict:
     return json.loads(await db.get_setting("kis_pawns") or "{}")
@@ -50,10 +59,10 @@ async def ranks() -> list:
 
 
 async def middle(s) -> list:
-    """O'rtancha sardorlar: eng kuchlilari ham, yangi boshlaganlari ham emas. Oldingi hikoyada taklif olganlar, himoyadagilar kirmaydi."""
+    """O'rtancha sardorlar: eng kuchlilari ham, yangi boshlaganlari ham emas. Oldin taklif olganlar, himoyadagilar kirmaydi."""
     rows = await ranks()
     a, b = (round(len(rows) * x) for x in PAWN_RANK)
-    knew = {r["user_id"] for r in await db.all("SELECT user_id FROM kisaki_deals")} | {int(u) for u in s["men"]}
+    knew = {r["user_id"] for r in await db.all("SELECT user_id FROM kisaki_deals")} | {int(u) for u in s["men"]} | set(s.get("old", ()))
     return [r for r in rows[a:b] if r["user_id"] not in knew and r["shield_until"] <= now() and r["pw"] > 0]
 
 
@@ -69,7 +78,7 @@ async def invite(bot, s) -> None:
     s["plan"] = due[len(who):] + [t for t in s["plan"] if t > now()]         # mos odam topilmasa, keyinroq yana qidiradi
     for p in who:
         s["men"][str(p["user_id"])] = {"st": "offer", "at": now()}
-        await whisper(bot, p["user_id"], OFFER.format(who=WHO, gang=esc(p["gang"])), [[YES], [WHY], [NO]], max(60, PAWN_CLOSE - now()), 1)
+        await whisper(bot, p["user_id"], OFFER.format(who=WHO, offer=lie(s)["offer"].format(gang=esc(p["gang"])), till=f"{local(s['close']):%H:%M}"), [[YES], [WHY], [NO]], max(60, s["close"] - now()), 1)
     await save(s)
 
 
@@ -91,10 +100,10 @@ async def answer(bot, uid, act) -> tuple:
         return GONE, None
     if m["st"] == "in":
         return f"{WHO}\n\n— Kelishganmiz. Urushni kut, o'zim yozaman.", None
-    if m["st"] != "offer" or now() >= PAWN_CLOSE or not await throne():
+    if m["st"] != "offer" or now() >= s["close"] or not await throne():
         return f"{WHO}\n\n— Kech qolding. Joying boshqaga ketdi.", None
     if act == "why":
-        return WHY_TEXT.format(who=WHO), [[YES], [NO]]
+        return f"{WHO}\n\n{lie(s)['why']}", [[YES], [NO]]
     if act != "yes":
         m["st"] = "no"
         await save(s)
@@ -109,8 +118,8 @@ async def answer(bot, uid, act) -> tuple:
         await close(s)
     await save(s)
     p = await game.get_player(uid)
-    await tell_admins(bot, f"♟ <b>{esc(p['gang'])}</b> «seni Don qilaman» degan gapga ishondi. Sheriklar: {len(crew(s))}/{PAWN_MOST}" + (", joy to'ldi." if full else ""))
-    return (f"{WHO}\n\n— To'g'ri tanlading, <b>bo'lajak Don</b>.\n\n🥷 +{sum(PAWN_UNITS.values())} yigit: {game.count_str(PAWN_UNITS)}\n🏍 +{m['bikes']} {BIKES['kuchli']['name']}\n\n"
+    await tell_admins(bot, f"♟ <b>{esc(p['gang'])}</b> «{lie(s)['lie']}» degan gapga ishondi. Sheriklar: {len(crew(s))}/{PAWN_MOST}" + (", joy to'ldi." if full else ""))
+    return (f"{WHO}\n\n{lie(s)['yes']}\n\n🥷 +{sum(PAWN_UNITS.values())} yigit: {game.count_str(PAWN_UNITS)}\n🏍 +{m['bikes']} {BIKES['kuchli']['name']}\n\n"
             "<i>Ular uyingizda. Oziq yemaydi va reytingda ko'rinmaydi.</i>\n\n— Bugun urush boshlansa, kimni urishni o'zim aytaman. Hech kimga og'iz ochma."), None
 
 
@@ -176,9 +185,9 @@ async def orders(bot, s) -> None:
         s["men"][str(uid)]["job"] = {"tid": t["id"], "foe": foe, "at": now()}
         name, street = esc((await game.get_player(foe))["gang"]), esc(game.tfull(t))
         say = (f"— <b>{name}</b> chorrahamga hujum qildi. Hozir odamlari o'sha yerda, orqasi ochiq.\n\nKo'chasiga kir: <b>{street}</b>. Orqadan zarbani hech kim kutmaydi." if rebel else
-               f"— Vaqt keldi. Dushmanim: <b>{name}</b>. Ko'chasi: <b>{street}</b>.\n\nOdamlarimni olib chiq. Bu sening Donlik yo'lingdagi qadam.")
+               f"— Vaqt keldi. Dushmanim: <b>{name}</b>. Ko'chasi: <b>{street}</b>.\n\nOdamlarimni olib chiq. Kelishuvimiz shu.")
         await whisper(bot, uid, f"{WHO}\n\n{say}\n\n⏳ <b>{PAWN_FORCE_MIN} daqiqa</b> vaqting bor. Chiqmasang, odamlarimni o'zim olib chiqaman.\n"
-                                "<i>Ko'cha senga kerak emas, uni mahalliy bolalarga tashlab ket. Seniki — Shibuya.</i>", [[("⚔️ Uramiz", "kp:go")]], 15 * 60)
+                                "<i>Ko'cha senga kerak emas, uni mahalliy bolalarga tashlab ket. Seniki — Shibuyada.</i>", [[("⚔️ Uramiz", "kp:go")]], 15 * 60)
     await save(s)
 
 
@@ -233,7 +242,7 @@ async def drop(bot, s, uid, why) -> int:
         units = g["units"] | {u: g["units"].get(u, 0) + k for u, k in lost.items()}
         await db.run("UPDATE territories SET garrison=? WHERE id=?", json.dumps(g | {"units": units}), (await game.get_hq())["id"])
     await save(s)
-    say = {"end": "— Sen rostdan ham Don bo'laman deb o'yladingmi? <b>Don bitta bo'ladi.</b> Dushmanlarimni urib berding, endi ular <b>seni</b> qidiradi. Rahmat.",
+    say = {"end": lie(s)["end"],
            "sold": "— Shartim bitta edi: <b>meni sotma</b>. Sen esa taxtimga hujum qilding. Endi hisob-kitob.",
            "fall": "— Meni taxtdan tushirishdi. Demak, senga va'da bergan odam endi yo'q.",
            "stop": "— Reja o'zgardi. Bitimimiz bekor."}[why]
@@ -255,28 +264,42 @@ async def finish(bot, why) -> int:
     all_, hits = list(crew(s)), sum(m.get("hits", 0) for m in crew(s).values())
     left = sum([await drop(bot, s, u, why) for u in all_])
     if all_ and why == "end":
-        await msg.group_post(bot, f"🎭 <b>KISAKI YANA ALDADI!</b>\n\nBugun kunduzi {len(all_)} ta sardor bitta gapga ishondi: «Bugun seni Don qilaman»." + (f" Uning dushmanlariga {hits} marta hujum qilishdi." if hits else "") + "\n\n"
+        await msg.group_post(bot, f"🎭 <b>KISAKI YANA ALDADI!</b>\n\nBugun kunduzi {len(all_)} ta sardor bitta gapga ishondi: «{lie(s)['lie']}»." + (f" Uning dushmanlariga {hits} marta hujum qilishdi." if hits else "") + "\n\n"
                                   f"— Taxt bitta, — dedi Kisaki ko'zoynagini artib. — Men buni {len(all_)} kishiga va'da qildim.\n\n"
                                   + (f"🐍 Odamlarini olib ketdi, sheriklarining {num(left)} ta yigitini ham og'dirib, {DON_STREET[1]}ga qo'ydi." if left else "🐍 Bergan odamlarini olib, yana chorrahaga yopindi."), channel=False)
     if not all_ and why == "end":
-        await tell_admins(bot, "♟ «Seni Don qilaman» taklifiga hech kim ko'nmadi.")
+        await tell_admins(bot, f"♟ «{lie(s)['lie']}» taklifiga hech kim ko'nmadi.")
     if all_:
-        await tell_admins(bot, f"♟ «Seni Don qilaman» hiylasi tugadi: {len(all_)} ta sherikdan odam va mototsikllar qaytarib olindi" + (f", {num(left)} kishi Kisakiga o'tdi." if left else "."))
+        await tell_admins(bot, f"♟ «{lie(s)['lie']}» hiylasi tugadi: {len(all_)} ta sherikdan odam va mototsikllar qaytarib olindi" + (f", {num(left)} kishi Kisakiga o'tdi." if left else "."))
     return len(all_)
+
+
+async def window():
+    """Navbatdagi hiyla: (urush, takliflar boshlanishi, yopilishi). Kisaki taxtda bo'lmasa yoki admin o'chirgan bo'lsa — None."""
+    from . import kisaki
+    k, n = await kisaki.state(), await warplan.coming()
+    if not k or k["stage"] != "throne" or not n or not await schemes.tricky("pawn") or not await throne():
+        return None
+    return n[0], n[0] - PAWN_LEAD_H * 3600, n[0] - PAWN_STOP_H * 3600
+
+
+@db.whole
+async def begin(bot, war, close) -> None:
+    """Takliflar boshlanadi: birinchisi hozir, qolganlari yopilishigacha tasodifiy vaqtlarda."""
+    was, ts = await state(), now()
+    last = max(ts, close - PAWN_LAST_MIN * 60)
+    await save({"stage": "offer", "war": war, "close": close, "end": war + PAWN_END_H * 3600, "lie": fresh(was),
+                "old": was.get("old", []) + [int(u) for u, m in was.get("men", {}).items() if m["st"] in ("out", "no")],
+                "plan": sorted([ts] + [random.randint(ts, last) for _ in range(PAWN_OFFERS - 1)]), "men": {}})
+    await invite(bot, await state())
 
 
 @db.whole
 async def step(bot) -> None:
     s, ts = await state(), now()
-    if not s:
-        from . import kisaki
-        k = await kisaki.state()
-        if PAWN_AT <= ts < PAWN_CLOSE - PAWN_LAST_MIN * 60 and k and k["stage"] == "throne" and await throne():
-            end = PAWN_CLOSE - PAWN_LAST_MIN * 60
-            await save({"stage": "offer", "plan": sorted([ts] + [random.randint(ts, end) for _ in range(PAWN_OFFERS - 1)]), "men": {}})
-            await invite(bot, await state())
-        return
-    if s["stage"] == "done":
+    if not s or s["stage"] == "done":
+        if (w := await window()) and w[0] != s.get("war") and w[1] <= ts < w[2] - PAWN_LAST_MIN * 60:
+            await begin(bot, w[0], w[2])
         return
     if not await throne():
         await finish(bot, "fall")
@@ -287,7 +310,7 @@ async def step(bot) -> None:
         if await db.val("SELECT 1 FROM attacks WHERE attacker_id=? AND territory_id=? AND created>=?", uid, hq["id"], m["at"]):
             await drop(bot, s, uid, "sold")
     if s["stage"] == "offer":
-        if ts < PAWN_CLOSE:
+        if ts < s.get("close", 0) and not await game.war_enabled():
             await invite(bot, s)
             return
         await close(s)
@@ -297,11 +320,11 @@ async def step(bot) -> None:
         await finish(bot, "end")
         return
     if not await game.war_enabled():
-        if quiet and (s.get("from") or ts >= PAWN_END):        # urush tugadi yoki bugun umuman bo'lmadi
+        if quiet and (s.get("from") or ts >= s.get("end", 0)):        # urush tugadi yoki bugun umuman bo'lmadi
             await finish(bot, "end")
         return
     if not s.get("from"):
-        s["from"] = max(PAWN_CLOSE, int(await db.get_setting("war_start", 0) or 0))
+        s["from"] = int(await db.get_setting("war_start", 0) or 0) or ts
         await save(s)
     until = int(await db.get_setting("war_until", 0) or 0)
     end = min(s["from"] + PAWN_BETRAY_MIN * 60, until - 300 if until else s["from"] + PAWN_BETRAY_MIN * 60)
@@ -319,9 +342,11 @@ async def step(bot) -> None:
 
 async def lines() -> str:
     """Admin sahifasi uchun."""
-    s = await state()
+    s, w = await state(), await window()
+    if (not s or s["stage"] == "done") and w and w[0] != s.get("war") and now() < w[2]:
+        return f"\n\n♟ <b>Yolg'on va'da</b>: {warplan.when(max(w[1], now()))} dan o'rtancha sardorlarga «{LIES[fresh(s)]['lie']}» deb yozadi, urushda ularni taxtga hujum qilganlarga qarshi ishlatadi."
     if not s:
-        return "\n\n♟ Bugun 14:00–18:00 da o'rtancha sardorlarga «seni Don qilaman» deb yozadi." if now() < PAWN_CLOSE - PAWN_LAST_MIN * 60 else ""
+        return ""
     names = {"offer": "⏳ javobi kutilyapti", "in": "🤝 rozi, odamlari yonida", "no": "✋ rad etdi", "late": "⌛ ulgurmadi", "out": "💔 aldandi, hammasi qaytarib olindi"}
     out = [f"• {esc(p['gang'])}: {names[m['st']]}" + (f" · ⚔️ {m['hits']} zarba" if m.get("hits") else "") for u, m in s["men"].items() if (p := await game.get_player(int(u)))]
-    return f"\n\n♟ <b>«Seni Don qilaman» hiylasi</b> ({ {'offer': 'takliflar boryapti', 'war': 'urush bosqichi', 'done': 'tugadi'}[s['stage']] })\n" + ("\n".join(out) or "Hali hech kimga yozmadi.")
+    return f"\n\n♟ <b>«{lie(s)['lie']}» hiylasi</b> ({ {'offer': 'takliflar boryapti', 'war': 'urush bosqichi', 'done': 'tugadi'}[s['stage']] })\n" + ("\n".join(out) or "Hali hech kimga yozmadi.")

@@ -58,9 +58,10 @@ async def get_player(uid):
 
 
 async def attacker(a):
-    """Hujumchi jangda qanday ko'rinsa, shunday: soxta nom bilan kelgan bo'lsa, nomi ham, sardor ismi ham soxta."""
+    """Hujumchi jangda qanday ko'rinsa, shunday: soxta nom bilan kelgan bo'lsa, nomi ham, sardor ismi ham soxta.
+    Niqoblilar (Kisaki sheriklari) o'z ittifoqdoshiga begona, bir-biri bilan esa bitta tomon: taxtga bir musht bo'lib kirishadi."""
     p = await get_player(a["attacker_id"])
-    return p | {"gang": a["alias"], "name": a["alias"], "commander_id": None} if p and a["alias"] else p          # niqobli o'z ittifoqdoshiga ham begona: bir tomonda chiqsa, kimligi bilinib qoladi
+    return p | {"gang": a["alias"], "name": a["alias"], "commander_id": -1} if p and a["alias"] else p
 
 
 async def get_player_by_gang(gang):
@@ -1073,12 +1074,12 @@ async def alarm(bot, p, t, aid):
     defender = await get_player(t["owner_id"]) if t["owner_id"] else None
     if not defender:
         return
-    a = await db.one("SELECT alias, kis, (SELECT COUNT(*) FROM members m WHERE m.attack_id=attacks.id) c FROM attacks WHERE id=?", aid)
+    a = await db.one("SELECT alias, kis, arrive_at, (SELECT COUNT(*) FROM members m WHERE m.attack_id=attacks.id) c FROM attacks WHERE id=?", aid)
     await notify(bot, defender["user_id"],
                  f"🚨 <b>HUJUM!</b>\n\n<b>{esc(a['alias'] or p['gang'])}</b> to'dasi bikelarini minib "
                  f"<b>{esc(tname(t))}</b> hududingizga yo'lga chiqdi!\n"
                  f"👥 Hujumchilar: {bluff(a, a['c'])} kishi\n"
-                 f"⏱ {WAR_TRAVEL_MIN} daqiqadan keyin yetib keladi, jang {FIGHT_SEC // 60} daqiqa davom etadi.\n"
+                 f"⏱ {max(WAR_TRAVEL_MIN, round((a['arrive_at'] - now()) / 60))} daqiqadan keyin yetib keladi, jang {FIGHT_SEC // 60} daqiqa davom etadi.\n"
                  f"🛡 Hozir hududda: {len(await guards_at(t['id']))} qo'riqchi", kb(defence_rows(defender, t["id"], aid)))
 
 
@@ -1542,7 +1543,7 @@ async def resolve_attack(bot, aid):
             if g:               # yiqilganlar o'rni to'lmaydi: shahar ularni to'lqin-to'lqin charchatishi mumkin
                 g["units"] = count_members([u for u in folk[D] if u["hp"] > 0])
                 await db.run("UPDATE territories SET garrison=? WHERE id=?", json.dumps(g) if left_npc else "", tid)
-                lines.append(f"🥷 {names[D]} chorrahani bermadi: <b>{num(left_npc)} kishi</b> qoldi. Yiqilganlar o'rniga yangisi kelmaydi — yana hujum qiling!")
+                lines.append(f"🥷 {names[D]} chorrahani bermadi: <b>{num(left_npc)} kishi</b> qoldi. Yiqilganlari safdan chiqdi — yana hujum qiling!")
             elif t["garrison"]:
                 await db.run("UPDATE territories SET garrison=? WHERE id=?", json.dumps({"units": count_members([u for u in def_u if u["hp"] > 0])}) if left_npc else "", tid)
                 lines.append(f"🥷 Mahalliy bezorilar ko'chani bermadi: <b>{left_npc} kishi</b> qoldi.")

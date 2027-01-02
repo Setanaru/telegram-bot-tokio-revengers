@@ -52,8 +52,8 @@ async def editor(kind, key, m, d, boss=True) -> tuple:
         rows = [[("◀️ Kun", go(f"{day - timedelta(days=1):%Y%m%d}", m, d)), (f"{day:%d.%m}", "noop"), ("Kun ▶️", go(f"{day + timedelta(days=1):%Y%m%d}", m, d))]]
     text = (f"🗓 <b>Urush: {title}</b>\n\n⏰ <b>{span(m, d)}</b>\n\nVaqtni va davomiyligini tanlab, «Saqlash»ni bosing. Saqlanmaguncha hech narsa o'zgarmaydi.")
     s = await kisaki.state()
-    if boss and d < 120 and s and s["stage"] in ("offer", "ready"):
-        text += "\n\n🐍 Kisaki rejasi ketyapti: unga kamida 2 soatlik urush kerak."
+    if boss and d < 60 and s and s["stage"] in ("offer", "ready"):
+        text += "\n\n🐍 Kisaki rejasi ketyapti: unga kamida 1 soatlik urush kerak."
     rows += [[("−1 soat", go(key, m - 60, d)), (f"⏰ {hm(m)}", "noop"), ("+1 soat", go(key, m + 60, d))],
              [("−10 daq", go(key, m - 10, d)), ("+10 daq", go(key, m + 10, d))]]
     opts = [((("✅ " if x == d else "") + SHORT.get(x, f"{x // 60} soat")), go(key, m, x)) for x in DURS]

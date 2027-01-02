@@ -826,6 +826,7 @@ MIGRATIONS = [
     ("attacks", "kis", "INTEGER NOT NULL DEFAULT 0"),            # Kisaki hujumi (sherik nishonni jangdan keyin biladi): 1 — egasiga odatdagi xabar, 2 — egasi bilmaydi, 3 — aldoq (odam soni oshirib aytiladi)
     ("kisaki_deals", "alias", "TEXT NOT NULL DEFAULT ''"),
     ("kisaki_jobs", "foe", "INTEGER NOT NULL DEFAULT 0"),      # 0 — nishon Don; aks holda rad etgan sardor raqami
+    ("kisaki_jobs", "units", "TEXT NOT NULL DEFAULT ''"),      # shu vazifaga kim boradi: {tur: soni}; bo'sh — uydagi hamma odam
     ("attacks", "fight", "INTEGER NOT NULL DEFAULT 0"),          # jang qachon tugaydi (0 — hali yo'lda yoki kutyapti)
     ("territories", "special", "INTEGER NOT NULL DEFAULT 0"),    # 1 = Don qarorgohi
     ("members", "invasion_id", "INTEGER"),
@@ -839,7 +840,7 @@ MIGRATIONS = [
     ("players", "renamed_at", "INTEGER NOT NULL DEFAULT 0"),
     ("players", "premium_off", "INTEGER NOT NULL DEFAULT 0"),    # VIP o'yinchi premium emojini o'chirgan
     ("territories", "tier", "INTEGER NOT NULL DEFAULT 0"),       # 1–4; 0 — hali belgilanmagan
-    ("raids", "kind", "TEXT NOT NULL DEFAULT 'npc'"),            # npc — quvilgan mahalliy to'da, adm — admin yuborgan bezorilar
+    ("raids", "kind", "TEXT NOT NULL DEFAULT 'npc'"),            # npc — quvilgan mahalliy to'da, adm — admin yuborgan bezorilar, qamal — raqib to'da, kis — Kisaki yuborgan
     ("raids", "stage", "TEXT NOT NULL DEFAULT ''"),             # adm: go — yo'lda, clash — jang kutilyapti, hold — ko'chani egallab yuribdi
     ("raids", "until", "INTEGER NOT NULL DEFAULT 0"),           # adm: clash vaqti
     ("raids", "hold_until", "INTEGER NOT NULL DEFAULT 0"),      # adm: shu vaqtgacha quvilmasa, ko'cha egasiz qoladi

@@ -1,7 +1,7 @@
 """😡 Bezorilar qasosi: egasiz ko'chadan quvilgan mahalliy to'da guruhlarga bo'linib, ertasi kuni o'yinchilar ko'chasiga bosqin qiladi.
 
 Ko'chani tortib olmaydi — yig'ilmagan daromadni talaydi. Urush yopiq kuni ham keladi.
-Pastki qismi — admin yuboradigan mayda bezorilar (kind='adm') va qamalga kelgan to'da (kind='qamal', qamal.py): ular haydalmasa, ko'cha egasiz qoladi."""
+Pastki qismi — admin yuboradigan mayda bezorilar (kind='adm'), qamalga kelgan to'da (kind='qamal', qamal.py) va Kisaki yuborganlar (kind='kis', schemes.py): ular haydalmasa, ko'cha egasiz qoladi."""
 import json
 import math
 import random
@@ -103,8 +103,10 @@ async def set_out(bot, r):
 
 
 def who(r) -> tuple:
-    """Kelganlar kim: (belgisi, nomi, «5 bezori» kabi yozuvchi). Qamalda raqib to'daning nomi yoziladi."""
-    return ("🏴", esc(r["home"]), lambda n: f"{esc(r['home'])}ning {n} yigiti") if r["kind"] == "qamal" else ("🥷", "Bezorilar", lambda n: f"{n} bezori")
+    """Kelganlar kim: (belgisi, nomi, «5 bezori» kabi yozuvchi). Qamalda raqib to'daning nomi yoziladi. Kisaki yuborganlar faqat qasosda o'zini tanitadi (home='Kisaki')."""
+    if r["kind"] == "qamal":
+        return "🏴", esc(r["home"]), lambda n: f"{esc(r['home'])}ning {n} yigiti"
+    return ("🐍", "Kisaki yigitlari", lambda n: f"Kisakining {n} yigiti") if r["kind"] == "kis" and r["home"] else ("🥷", "Bezorilar", lambda n: f"{n} bezori")
 
 
 async def battle(t, units, siege=True, icon="🥷", name="Bezorilar"):
@@ -197,8 +199,8 @@ async def fight(bot, r):
 
 # ------------------------------------------------------------------ admin yuboradigan mayda bezorilar 🥷
 async def occupied(tid) -> bool:
-    """Ko'chada admin yuborgan bezorilar yoki qamalga kelganlar bor (yoki kelyapti) — uni sotib yoki tashlab qutulib bo'lmaydi."""
-    return bool(await db.val("SELECT 1 FROM raids WHERE territory_id=? AND kind IN ('adm','qamal') AND done=0", tid))
+    """Ko'chada haydash kerak bo'lgan bezorilar, qamalga kelganlar yoki Kisaki yigitlari bor (yoki kelyapti) — uni sotib yoki tashlab qutulib bo'lmaydi."""
+    return bool(await db.val("SELECT 1 FROM raids WHERE territory_id=? AND kind!='npc' AND done=0", tid))
 
 
 async def strong_targets(groups) -> list:
@@ -288,7 +290,7 @@ async def roam_step(bot, r):
             await qamal.joined(r)
         won, body, alive, fell, lost, owners = await battle(t, units, first, icon, name)
         d = await hurt(t, ROAM_DAMAGE_WIN if won else ROAM_DAMAGE_LOSE)
-        lines = [f"🏴 <b>QAMAL: {name.upper()}</b>" if sieged else "🥷 <b>MAYDA BEZORILAR HUJUMI</b>", f"📍 {esc(game.tfull(t))}", ""] + body
+        lines = [f"🏴 <b>QAMAL: {name.upper()}</b>" if sieged else "🐍 <b>KISAKI QASOSI</b>" if icon == "🐍" else "🥷 <b>MAYDA BEZORILAR HUJUMI</b>", f"📍 {esc(game.tfull(t))}", ""] + body
         if won:
             await db.run("UPDATE raids SET done=1, result='def' WHERE id=?", r["id"])
             lines.append(await reward_win(bot, p, street, size, fell, lost, owners, name))
@@ -322,7 +324,7 @@ async def roam_step(bot, r):
 
 
 async def lose_street(bot, r, t, p):
-    street, uid, name, by = esc(game.tname(t)), p["user_id"], who(r)[1], esc(r["home"]) + "dan" if r["kind"] == "qamal" else "bezorilardan"
+    street, uid, name, by = esc(game.tname(t)), p["user_id"], (w := who(r)[1]), "bezorilardan" if w == "Bezorilar" else w + "dan"
     if await game.territory_count(uid) < 2:         # oxirgi ko'cha olinmaydi
         y, f = await game.grab_income(t)
         await db.run("UPDATE raids SET done=1, result='loot' WHERE id=?", r["id"])
@@ -347,6 +349,6 @@ async def tick(bot):
     ts = now()
     await db.each("bezorilar jangi", await db.all("SELECT * FROM raids WHERE done=0 AND kind='npc' AND arrive_at>0 AND arrive_at<=?", ts), lambda r: fight(bot, r), gone)
     await db.each("bezorilar yo'li", await db.all("SELECT * FROM raids WHERE done=0 AND kind='npc' AND arrive_at=0 AND at<=? ORDER BY at", ts), lambda r: set_out(bot, r), gone)
-    await db.each("mayda bezorilar", await db.all("SELECT * FROM raids WHERE done=0 AND kind IN ('adm','qamal') AND "
+    await db.each("mayda bezorilar", await db.all("SELECT * FROM raids WHERE done=0 AND kind!='npc' AND "
                                                   "(stage='hold' OR (stage='go' AND arrive_at<=?) OR (stage='clash' AND until<=?))", ts, ts), lambda r: roam_step(bot, r), gone)
     await db.run("DELETE FROM raids WHERE done=1 AND created<?", ts - 7 * DAY)

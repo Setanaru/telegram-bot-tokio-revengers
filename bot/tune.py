@@ -96,6 +96,8 @@ RULES = {
                  see=lambda: f"Gripp −{round(data.TROUBLE_WEAK * 100)}%, oziq −{round(data.TROUBLE_FOOD * 100)}%, pul −{round(data.TROUBLE_CASH * 100)}%, yong'in +{data.TROUBLE_FIRE}%"),
     "h_qm": Rule("hard", "🏴 Qamal kuchi", "%", (10, 50), 30, 300, *pct("QAMAL_PART"), "Urush kuni ittifoq ko'chalariga bostirib keladigan to'daning kuchi.",
                  see=lambda: f"Dushman kuchi ittifoq kuchining {round(data.QAMAL_PART * 100)}%iga teng"),
+    "h_kis": Rule("hard", "🐍 Kisaki kuchi", "%", (10, 50), 30, 300, *pct("KIS_POWER", "KIS_THRONE_PART", "KIS_THRONE_MIN"), "Sheriklariga beradigan va taxtga yig'adigan odamlari soni. Faqat siz ko'rasiz.",
+                  see=lambda: f"Sheriklariga tanlangan sondan {data.KIS_POWER:g} barobar, taxtga shahar odamining {round(data.KIS_THRONE_PART * 100)}%i (kamida {data.KIS_THRONE_MIN} kishi)"),
     "inc": Rule("eco", "🏙 Ko'cha daromadi", "%", (10, 50), 20, 400, *pct("LEVEL_INCOME"), "Hamma ko'chalarning soatlik yuan daromadi (Don hududidan tashqari).", True,
                 lambda: "3-toifa, soatiga: " + ", ".join(f"⭐{k} {v} ¥" for k, v in data.LEVEL_INCOME.items())),
     "don": Rule("eco", "🎩 Don hududi daromadi", " ¥/soat", (10, 50), 0, 5000, *num("DON_INCOME"), land=True),
@@ -141,7 +143,7 @@ RULES = {
     "s_gm": Rule("help", "🎁 24 soatda odam", " ta", (5, 20), 0, 1000, *item("GIFT_HELPER", 2), "Sovg'a beradigan yordamchi hammaga jami shuncha bera oladi."),
 }
 USES = {"INV_LEVELS", "TIERS", "TROUBLE_WEAK", "TROUBLE_FOOD", "TROUBLE_CASH", "TROUBLE_CASH_MAX", "TROUBLE_FIRE", "TROUBLE_JAIL", "TROUBLE_JAIL_MAX", "TROUBLE_BIKES", "RAID_SMALL", "RAID_BIG",
-        "RAID_BIG_NEEDS", "QAMAL_PART", "LEVEL_INCOME", "DON_INCOME", "FOOD_INCOME", "UNITS", "BIKES", "FOOD_BUY_PRICE", "FOOD_SELL_PRICE", "TRAIN_COST", "SPIES", "MISSION_DAILY", "ARENA_DAILY", "RACE_DAILY",
+        "RAID_BIG_NEEDS", "QAMAL_PART", "KIS_POWER", "KIS_THRONE_PART", "KIS_THRONE_MIN", "LEVEL_INCOME", "DON_INCOME", "FOOD_INCOME", "UNITS", "BIKES", "FOOD_BUY_PRICE", "FOOD_SELL_PRICE", "TRAIN_COST", "SPIES", "MISSION_DAILY", "ARENA_DAILY", "RACE_DAILY",
         "CASINO_DAILY", "MARKET_PER_DAY", "LOAN_MAX", "DEPOSIT_MAX", "REF_REWARD", "ATTACKS_MAX", "MAX_TERRITORIES", "WAR_TRAVEL_MIN", "GUARD_HOURS", "GUARD_LOCK_HOURS", "NEWBIE_SHIELD_H",
         "COMEBACK_WAIT_H", "MARKET_SHIELD_H", "POLICE_MAX", "HOSPITAL_HOURS", "ALLIANCE_LEVEL", "ALLIANCE_STREETS", "ALLIANCE_PRICE", "CAPTAINS_MAX", "ALLIANCE_TAX", "ALLIANCE_BACK_H", "VIP_PACKS",
         "PROMO_HELPER", "PROMO_HELPER_DAY", "GIFT_HELPER"}

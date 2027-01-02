@@ -89,10 +89,10 @@ async def rested(busy=()) -> set:
     return {int(c) for c, at in rest.items() if at > game.now() - QAMAL_REST_D * DAY} | set(busy)
 
 
-def compose(power, main) -> dict:
-    """Shuncha kuchga yetadigan guruh: bitta tur ko'pchilik, ikkinchisi aralash."""
+def compose(power, main, size=QAMAL_SIZE) -> dict:
+    """Shuncha kuchga yetadigan guruh: bitta tur ko'pchilik, ikkinchisi aralash. size — kamida va ko'pi bilan necha kishi."""
     other = random.choice([u for u in UNITS if u != main])
-    lo, hi = QAMAL_SIZE
+    lo, hi = size
     k = min(1, hi / max(1, power * QAMAL_MAIN / game.unit_power(main) + power * (1 - QAMAL_MAIN) / game.unit_power(other)))
     units = {main: max(round(lo * QAMAL_MAIN), round(power * k * QAMAL_MAIN / game.unit_power(main))), other: max(round(lo * (1 - QAMAL_MAIN)), round(power * k * (1 - QAMAL_MAIN) / game.unit_power(other)))}
     return {u: units[u] for u in UNITS if u in units}
